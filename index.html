@@ -96,6 +96,16 @@
     border: 2px solid rgba(150,240,170,.9); background: rgba(60,170,90,.28); color: #e6ffec;
   }
   #dodge.down { background: rgba(80,210,120,.55); transform: scale(.94); }
+  /* Founder playtest (iPhone, 20 Dec): phones in landscape are ~390–430 px tall, so the iPad-sized cluster is scaled to 72 % — same layout, same spacing ratios */
+  @media (max-height: 500px) {
+    #strike { right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 75px; height: 75px; line-height: 75px; font-size: 12px; }
+    #cast { right: calc(102px + env(safe-area-inset-right)); bottom: calc(102px + env(safe-area-inset-bottom)); width: 62px; height: 62px; line-height: 62px; font-size: 12px; }
+    #jump { right: calc(20px + env(safe-area-inset-right)); bottom: calc(99px + env(safe-area-inset-bottom)); width: 69px; height: 69px; line-height: 69px; font-size: 12px; }
+    #dodge { right: calc(102px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); width: 69px; height: 69px; line-height: 69px; font-size: 12px; }
+    #parry { right: calc(183px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 58px; height: 58px; line-height: 58px; font-size: 11px; }
+    body.arena #cast .cmn { font-size: 10px; }
+    #stickBase { width: 88px; height: 88px; } #stickKnob { width: 42px; height: 42px; }
+  }
   #hpWrap { position: absolute; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); width: 220px; height: 10px; border-radius: 5px; background: rgba(0,0,0,.4); pointer-events: none; overflow: hidden; }
   #hpBar { height: 100%; width: 100%; background: linear-gradient(90deg, #3ad17a, #9be15d); transition: width .12s; }
   #hpWrap.low #hpBar { background: linear-gradient(90deg, #e2413b, #f08a3c); }
@@ -4783,6 +4793,10 @@ function cmInfuse(e, n, how) {
 // ── the wheel: hold or drag FIRE to open, slide to one wedge (base) or two (fusion), release to select.
 // Selecting never casts. Releasing in the centre cancels. A quick tap on FIRE casts the selected form.
 const CMW = { R: CM_MATRIX.controls.wheel_radius_dp, dead: CM_MATRIX.controls.center_cancel_radius_dp, tap: CM_MATRIX.controls.tap_max_ms / 1000, hold: CM_MATRIX.controls.hold_charge_threshold_ms / 1000, drag: CM_MATRIX.controls.drag_aim_deadzone_dp };
+// Founder playtest (iPhone): on short landscape screens the wheel and the stick shrink with the buttons (72 %)
+const CMW_BASE = { R: CMW.R, dead: CMW.dead, stick: CFG.stickRadius };
+function applyCompactControls() { const c = innerHeight <= 500; CMW.R = Math.round(CMW_BASE.R * (c ? 0.72 : 1)); CMW.dead = Math.round(CMW_BASE.dead * (c ? 0.8 : 1)); CFG.stickRadius = Math.round(CMW_BASE.stick * (c ? 0.79 : 1)); }
+applyCompactControls(); addEventListener('resize', applyCompactControls); addEventListener('orientationchange', () => setTimeout(applyCompactControls, 250));
 function cmWheelDown(p) {
   const r = document.getElementById('cast').getBoundingClientRect();
   CM.wheel = { id: p.id, cx: r.left + r.width / 2, cy: r.top + r.height / 2, x0: p.x, y0: p.y, t0: simTime, open: false, a: null, b: null, cur: null };
@@ -7576,6 +7590,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:calc(env(safe-area-inset-left) + 6px);bottom:calc(env(safe-area-inset-bottom) + 4px);font:600 9px/1 system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999;letter-spacing:.04em">PLAYTEST · v2 step 4 · 81188a5</div>
+<div id="buildTag" style="position:fixed;left:calc(env(safe-area-inset-left) + 6px);bottom:calc(env(safe-area-inset-bottom) + 4px);font:600 9px/1 system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999;letter-spacing:.04em">PLAYTEST · v2 step 4 · iPhone controls · f281f9f</div>
 </body>
 </html>
