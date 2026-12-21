@@ -2584,7 +2584,7 @@ function onDown(e) {
   if (role === 'stick') {
     // keep the floating base fully on screen
     const r = CFG.stickRadius + 4;
-    pointers.set(e.pointerId, { role, ox: Math.max(r, Math.min(w * 0.5 - r, x)), oy: Math.max(r, Math.min(window.innerHeight - r, y)), x, y });
+    pointers.set(e.pointerId, { role, ox: Math.max(r, Math.min(w * 0.5 - r, x)), oy: Math.max(r, Math.min(window.innerHeight - r, y)), x, y, x0: x, y0: y, t0: tapClock() });
   } else pointers.set(e.pointerId, { role, ox: x, oy: y, x, y });
   try { ui.setPointerCapture(e.pointerId); } catch (_) {}
   if (role === 'talk') { recomputeJump(); if (dlg.open) advanceDialog(); else interactWith(nearInteract()); }
@@ -2613,10 +2613,21 @@ function onUp(e) {
   if (e.type === 'pointercancel') stats.cancels++; else stats.pointerUps++;
   pointers.delete(e.pointerId);
   if (p.role === 'cast' && scene === 'arena' && CM.wheel && CM.wheel.id === e.pointerId) cmWheelUp(e.clientX, e.clientY);
-  if (p.role === 'stick') recomputeStick();
+  if (p.role === 'stick') { recomputeStick(); stickTapCheck(p, e); }
   if (p.role === 'jump' || p.role === 'cast' || p.role === 'strike' || p.role === 'dodge' || p.role === 'parry') recomputeJump();
 }
 
+// Founder (20 Dec): double-tap the left side → the camera snaps round behind Maxel, looking where he faces (quick turn-around)
+let lastStickTap = null;
+const tapClock = () => manualClock ? simTime * 1000 : performance.now();   // real time on device; game time under the test harness's manual clock
+function stickTapCheck(p, e) {
+  if (e.type === 'pointercancel') return;
+  const now = tapClock(), quick = now - p.t0 < 280, still = Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 18;
+  if (!quick || !still) { lastStickTap = null; return; }
+  if (lastStickTap && now - lastStickTap.t < 380 && Math.hypot(e.clientX - lastStickTap.x, e.clientY - lastStickTap.y) < 110) { lastStickTap = null; camSnapBehind(); }
+  else lastStickTap = { t: now, x: e.clientX, y: e.clientY };
+}
+function camSnapBehind() { cam.snapYaw = player.facing; cam.snapT = 0.35; stats.camSnaps = (stats.camSnaps || 0) + 1; }
 ui.addEventListener('pointerdown', onDown);
 ui.addEventListener('pointermove', onMove);
 ui.addEventListener('pointerup', onUp);
@@ -2749,6 +2760,11 @@ function stepSim(dt) {
   cam.yaw = wrapAngle(cam.yaw - input.camDX * CFG.camSens);
   cam.pitch = Math.max(CFG.camPitchMin, Math.min(CFG.camPitchMax, cam.pitch + input.camDY * CFG.camSens));
   input.camDX = input.camDY = 0;
+  if (cam.snapT > 0) {                       // double-tap snap: ~0.15 s ease to behind Maxel; the camera finger still wins
+    cam.snapT -= dt; cam.reframeT = 0;
+    if (roleTaken('cam')) cam.snapT = 0;
+    else cam.yaw = wrapAngle(cam.yaw + wrapAngle(cam.snapYaw - cam.yaw) * (1 - Math.exp(-28 * dt)));
+  }
   if (cam.reframeT > 0) {
     cam.reframeT -= dt;
     if (roleTaken('cam')) cam.reframeT = 0;  // the player's own camera input always wins
@@ -7590,6 +7606,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:calc(env(safe-area-inset-left) + 6px);bottom:calc(env(safe-area-inset-bottom) + 4px);font:600 9px/1 system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999;letter-spacing:.04em">PLAYTEST · v2 step 4 · iPhone controls · f281f9f</div>
+<div id="buildTag" style="position:fixed;left:calc(env(safe-area-inset-left) + 6px);bottom:calc(env(safe-area-inset-bottom) + 4px);font:600 9px/1 system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999;letter-spacing:.04em">PLAYTEST · v2 step 4 · double-tap turn · 3e652b6</div>
 </body>
 </html>
