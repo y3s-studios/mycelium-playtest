@@ -212,7 +212,7 @@
   <div id="saveBtn">SAVE POINT</div>
   <div id="menu"><div id="mRestart">Restart mission</div><div id="mDay2">Replay day 2 (from the morning)</div><div id="mCombat">Combat test mode: OFF</div><div id="mArena">Color Magic arena (dev)</div><div id="mClose">Close</div></div>
   <div id="cmWheel"></div><div id="cmSel"></div><div id="cmZone"></div>
-  <div id="cmPanel"><div id="cmPanelTog">ARENA ▾</div><div id="cmReset">RESET TARGETS</div><div id="cmInf">INFUSE: OFF</div><div id="cmRM">REDUCED MOTION: OFF</div><div id="cmEn">ENEMIES ▸</div><div id="cmSurv">SURVIVAL ▸</div><div id="cmGod">INVULNERABLE: OFF</div><div id="cmRound">ROUND 1 ▸</div><div id="cmRoundDn">◂ ROUND DOWN</div><div id="cmCount">FORMS 0/21</div></div>
+  <div id="cmPanel"><div id="cmPanelTog">ARENA ▾</div><div id="cmReset">RESET TARGETS</div><div id="cmInf">INFUSE: OFF</div><div id="cmRM">REDUCED MOTION: OFF</div><div id="cmEn">ENEMIES ▸</div><div id="cmSurv">SURVIVAL ▸</div><div id="cmGod">INVULNERABLE: OFF</div><div id="cmAlly">AI ALLY: OFF</div><div id="cmRound">ROUND 1 ▸</div><div id="cmRoundDn">◂ ROUND DOWN</div><div id="cmCount">FORMS 0/21</div></div>
   <div id="cmList"><div id="cmListBody"></div></div>
   <div id="cmSpawn"></div><div id="cmWave"></div>
   <div id="cmEnd"><b></b><div id="cmRetry">RETRY WAVE</div><div id="cmRestart">RESTART FROM WAVE 1</div><div id="cmQuit">BACK TO TRAINING</div></div>
@@ -3672,6 +3672,7 @@ function triggerBliss(source, at, enemy) {
   addPop(source === 'dodge' ? 'PERFECT DODGE' : 'PERFECT PARRY', 'pop big', at || [player.pos[0], player.pos[1] + 1.6, player.pos[2]]);
   if (bliss.active) return;  // no re-trigger or extension while already in Bliss
   bliss.active = true; bliss.t = 0; bliss.triggers++; bliss.source = source;
+  if (MP.coop) mpEvent('bliss_bubble', { actor_id: 'p1', style: 'global_solo', source, world_scale: CFG.blissWorldScale });   // one human: the existing global Bliss is kept (VIOLET §4.1)
   bliss.dur = source === 'dodge' ? CFG.blissDodge : CFG.blissParry;   // Founder: dodge 2 s, parry 3 s
   bliss.focus = source === 'parry' && enemy ? enemy : null;
   if (CFG.parryCloseUp && bliss.focus && !roleTaken('cam')) {  // swing round to frame the parry
@@ -3754,7 +3755,7 @@ function damageEnemy(e, n, how, at) {
   if (!e.alive) return;
   if (e.iframeT > 0 && how !== 'test') { e.dodgedHits = (e.dodgedHits || 0) + 1; addPop('MISS', 'pop cmres', [e.pos[0], e.pos[1] + 2.2, e.pos[2]]); return; }   // Mirror Maxel's dodge i-frames
   if (e.guardT > 0 && how !== 'magic' && how !== 'test' && how !== 'reflect') {   // Mirror Maxel parries the blow and punishes
-    e.guardT = 0; e.parries = (e.parries || 0) + 1; player.staggerT = Math.max(player.staggerT, 0.6); fx.shake = 0.5;
+    e.guardT = 0; e.parries = (e.parries || 0) + 1; if (CM.hitBy === 'ally' && ally) { ally.staggerT = 0.6; ally.combo = null; } else player.staggerT = Math.max(player.staggerT, 0.6); fx.shake = 0.5;
     addPop('PARRIED', 'pop melee', [player.pos[0], player.pos[1] + 2.0, player.pos[2]]); burst([(e.pos[0] + player.pos[0]) / 2, 1.3, (e.pos[2] + player.pos[2]) / 2], 16, 5, [1, 0.35, 0.5]);
     if (e.ar && e.ar.mirror) mirrorComboStart(e); return;
   }
@@ -3772,12 +3773,12 @@ function damageEnemy(e, n, how, at) {
     addPop('IMMUNE', 'pop melee', [e.pos[0], e.pos[1] + 1.9, e.pos[2]]); burst([e.pos[0], e.pos[1] + 1.1, e.pos[2]], 8, 3, [0.6, 0.9, 1]);
     return;
   }
-  e.hp -= n; e.flash = 1; e.wobble = 1;
+  e.hp -= n; e.flash = 1; e.wobble = 1; if (MP.coop) allyNoteHit(e, n);
   if (how === 'magic' || e.T.static) {    // ASCENSION: Color Magic moves bodies through its own impulses; dummies never move
     if (e.hp <= 0) { e.alive = false; e.state = 'dead'; e.t = 0; e.deadT = 0; fight.kills++; burst([e.pos[0], e.pos[1] + 1.0, e.pos[2]], 30, 6, [0.6, 0.3, 0.8]); addPop('DOWN', 'pop melee big', [e.pos[0], e.pos[1] + 1.8 * e.T.scale, e.pos[2]]); }
     return;
   }
-  const dx = e.pos[0] - player.pos[0], dz = e.pos[2] - player.pos[2], l = Math.hypot(dx, dz) || 1;
+  const HS = CM.hitSrc || player.pos, dx = e.pos[0] - HS[0], dz = e.pos[2] - HS[2], l = Math.hypot(dx, dz) || 1;   // knock away from whoever struck (Maxel or the ally)
   const heavy = how === 'kick' || how === 'dive' || how === 'fire' || how === 'reflect' || how === 'sweep' || how === 'uppercut';
   const kb = (how === 'kick' || how === 'dive' ? 7 : heavy ? 3 : 2.5) / (e.T.armor ? 2.5 : 1);
   e.vel = [dx / l * kb, dz / l * kb];
@@ -3811,6 +3812,7 @@ function staggerFromParry(e) {
 }
 
 function resolveEnemyAttack(e) {
+  if (e.ar && e.tgt === ally && allyStanding()) return allyResolveEnemyAttack(e);   // Phase 1: the blow was aimed at the AI ally
   fight.attacksResolved++;
   const d = eDist(e), ang = Math.abs(wrapAngle(Math.atan2(player.pos[0] - e.pos[0], player.pos[2] - e.pos[2]) - e.facing));
   const dy = player.pos[1] - e.pos[1];
@@ -3865,6 +3867,9 @@ function stepShots(dt) {
         else { damagePlayer((s.dmg || s.owner.T.damage) * (s.owner.home_adv ? 1.3 : 1), s.owner.pos); s.owner.lastOutcome = 'hit'; if (s.el) cmShotHitPlayer(s); burst(np, 14, 5, s.col || [1, 0.45, 0.15]); eShots.splice(i, 1); continue; }
       }
     }
+    if (!s.reflected && !s.lob && allyStanding() && Math.hypot(np[0] - ally.pos[0], np[2] - ally.pos[2]) < ally.r + 0.3 && np[1] > ally.pos[1] - 0.2 && np[1] < ally.pos[1] + CFG.height + 0.2) {
+      const r = allyHurt((s.dmg || s.owner.T.damage) * (s.owner.home_adv ? 1.3 : 1), s.owner.pos, 'shot'); if (r !== 'dodge') { s.owner.lastOutcome = 'hit'; burst(np, 12, 5, s.col || [1, 0.45, 0.15]); eShots.splice(i, 1); continue; }
+    }
     s.p = np;
     if (wall < 1 || s.life <= 0) { if (s.el && !s.reflected) { s.landed = true; cmShotLand(s, s.p); } burst(s.p, 8, 3, s.col || [1, 0.45, 0.15]); eShots.splice(i, 1); continue; }
     if (rand() < 0.7) spawnParticle(s.p, [(rand() - .5), 0.5 + rand() * 0.5, (rand() - .5)], 0.25, 0.2, s.reflected ? [1, 0.8, 0.3] : s.col || [0.95, 0.25, 0.1]);
@@ -3878,6 +3883,7 @@ function startEnemyAttack(e, hits) {
 }
 
 function stepEnemies(dt) {
+  if (scene === 'arena' && ally) allyStep(dt);   // Phase 1 AI ally (world clock, like the enemies)
   if (!ENEMIES.length) return;
   const melees = ENEMIES.filter(e => e.alive && e.state === 'windup').length;
   const casts = ENEMIES.filter(e => e.alive && e.state === 'cast').length;
@@ -4701,7 +4707,11 @@ function cmHurt(e, n, id, quiet) {                             // n in matrix un
   damageEnemy(e, n / 10, 'magic', null);
   if (!quiet || n >= 5) addPop(String(Math.round(n)), 'pop cmnum', [e.pos[0] + (Math.random() - 0.5) * 0.6, e.pos[1] + 1.9 * e.T.scale, e.pos[2]]);
 }
-function cmImpact(c) {
+function cmImpact(c) {   // Phase 1: everything this cast causes is credited to its caster (Maxel = p1, or the ally)
+  const hb = CM.hitBy, hs = CM.hitSrc, an = CM.actorNow; CM.hitBy = c.by || 'p1'; CM.hitSrc = c.by === 'ally' && ally ? ally.pos : null; CM.actorNow = c.by || 'p1';
+  try { return cmImpact0(c); } finally { CM.hitBy = hb; CM.hitSrc = hs; CM.actorNow = an; }
+}
+function cmImpact0(c) {
   const F = CM_FORMS[c.id], dp = F.damage_profile, imp = CM_IMPULSE[dp.stagger_impulse] || {};
   const hitList = [];
   const at = c.to, R = F.aoe_radius_m;
@@ -4903,6 +4913,7 @@ function cmHud() {
   document.getElementById('cmRM').textContent = 'REDUCED MOTION: ' + (CM.reduced ? 'ON' : 'OFF');
   document.getElementById('cmSurv').textContent = SURV.on ? 'END SURVIVAL' : 'SURVIVAL ▸';
   document.getElementById('cmGod').textContent = 'INVULNERABLE: ' + (CM.god ? 'ON' : 'OFF');
+  document.getElementById('cmAlly').textContent = 'AI ALLY: ' + (ally ? 'ON' : 'OFF');
   { const r = CM.trainRound || 1; document.getElementById('cmRound').textContent = `ROUND ${r} ▸ · HP ×${roundHpMult(r).toFixed(2)}`; }
   const sp = document.getElementById('cmSpawn');
   if (sp && !sp.firstChild) { sp.innerHTML = ARCH_IDS.map(id => `<div id="cmSp-${id}" style="--c:${ARCH[id].aff ? CM_COL(ARCH[id].aff) : '#e0507a'}">${ARCH[id].name}<br><small>${ARCH[id].elemental ? 'elemental · ' : ARCH[id].mirror ? 'rival · ' : ''}${ARCH[id].ai}</small></div>`).join('') ; sp.insertAdjacentHTML('afterbegin', '<div id="cmSpClear">CLEAR ENEMIES</div>'); }
@@ -4925,6 +4936,7 @@ function cmUiClick(id) {
   else if (id === 'cmSpClear') archClear();
   else if (id === 'cmSurv') { if (SURV.on) survStop(); else { document.getElementById('cmSpawn').classList.remove('on'); survStart(0); } }
   else if (id === 'cmGod') CM.god = !CM.god;
+  else if (id === 'cmAlly') { if (ally) { allyRemove(); cmHint('AI ally dismissed — solo'); } else { allySpawn(); cmHint('AI ally joined: it follows you, picks targets, dodges and parries, and detonates floors you prime'); } }
   else if (id === 'cmRound' || id === 'cmRoundDn') { const r = CM.trainRound || 1; CM.trainRound = id === 'cmRound' ? r % 20 + 1 : (r + 18) % 20 + 1; cmHint(`Training round ${CM.trainRound}: new spawns HP ×${roundHpMult(CM.trainRound).toFixed(2)}, armour ×${roundArmorMult(CM.trainRound).toFixed(2)}`); }
   else if (id === 'cmRetry') survStart(SURV.wave);
   else if (id === 'cmRestart') survStart(0);
@@ -4933,7 +4945,7 @@ function cmUiClick(id) {
   else if (id === 'cmPanelTog') { const P = document.getElementById('cmPanel'); P.classList.toggle('min'); if (P.classList.contains('min')) document.getElementById('cmSpawn').classList.remove('on'); }
   else return false;
   // on phones the open panel sits over the move stick: fold it away after an action (toggles keep it open)
-  if (innerHeight <= 500 && !['cmPanelTog', 'cmInf', 'cmRM', 'cmGod', 'cmCount', 'cmEn', 'cmRound', 'cmRoundDn'].includes(id) && !id.startsWith('cmSp')) document.getElementById('cmPanel').classList.add('min');
+  if (innerHeight <= 500 && !['cmPanelTog', 'cmInf', 'cmRM', 'cmGod', 'cmCount', 'cmEn', 'cmRound', 'cmRoundDn', 'cmAlly'].includes(id) && !id.startsWith('cmSp')) document.getElementById('cmPanel').classList.add('min');
   cmHud(); return true;
 }
 function cmRevive(dt) {   // training: a downed Maxel stands back up in the hub (no defeat screen)
@@ -5060,7 +5072,7 @@ const ST_FX = {
 };
 function stAddCell(o) {
   const c = Object.assign({ until: 0, next: null, icd: 0, t0: 0, links: [], hop: 0 }, o);
-  c.base = c.base || c.state; c.zone = c.zone || stZoneAt(c.p[0], c.p[1]);
+  c.base = c.base || c.state; c.zone = c.zone || stZoneAt(c.p[0], c.p[1]); c.owner = c.owner || CM.actorNow || 'world'; c.bornT = simTime;
   ST.cells.push(c); return c;
 }
 function stBox(x, z, sx, sy, sz, y = 0) { const b = Object.assign(B(x, y, z, sx, sy, sz, STONE), { hidden: true, st: true }); ST.boxes.push(b); return b; }
@@ -5139,6 +5151,7 @@ function stMeshes() {
 
 // ── reactions (VIOLET's matrix, transcribed into rules; NA pairs do nothing) ──
 function stSet(c, state, dur, next, extra) {
+  if (CM.actorNow) c.owner = CM.actorNow;
   c.state = state; c.t0 = simTime; c.until = dur ? simTime + dur : 0; c.next = next || null;
   if (extra) Object.assign(c, extra);
 }
@@ -5382,9 +5395,10 @@ function stArc(a, b) { for (let i = 0; i <= 8; i++) spawnParticle([a[0] + (b[0] 
 function stFreezeBodies(c) { for (const b of stBodies()) if (Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) < c.r && stSoaked(b) && !bodyImmune(b, ['water'])) stHurtBody(b, 0, { freeze: 1.9 }); }
 
 // ── bodies: Maxel and every living enemy obey the same terrain ──
-function stBodies() { return [player, ...ENEMIES.filter(e => e.alive)]; }
+function stBodies() { const B = [player, ...ENEMIES.filter(e => e.alive)]; if (allyStanding()) B.push(ally); return B; }
 function stSoaked(b) { return b === player ? (player.cmS && player.cmS.soaked > simTime) : (b.cm && b.cm.soaked > simTime); }
 function stHurtBody(b, dmg, o = {}) {                     // dmg in matrix units; Maxel takes half (100 hp scale)
+  if (b === ally) { if (dmg) allyHurt(dmg * 0.5, null, 'terrain'); if ((o.stun || o.freeze) && ally && !ally.downed) ally.staggerT = Math.max(ally.staggerT, Math.min(1.0, (o.stun || o.freeze) * 0.6)); return; }   // the AI ally: same rules as Maxel
   if (o.els && bodyImmune(b, o.els)) return;
   if (o.els && affFloor(b, o.els)) { dmg = 0; o = Object.assign({}, o, { dot: null }); }   // own-element floor: shrug off the damage, not the stun/freeze
   if (b === player && player.dodgeT >= 0 && player.dodgeT <= CFG.dodgeIFrames && (dmg >= 5 || o.stun)) { ST.dodgedTerrain = (ST.dodgedTerrain || 0) + 1; return; }
@@ -5825,6 +5839,7 @@ function archSpawn(id, at, safe = !at, deckZone = null) {
   e.vy = 0; e.grounded = true; e.atkCd = {}; e.lock = 0.8 + Math.random() * 0.6; e.state = 'chase'; e.t = 0;
   const rnd = cmRound(); e.round = rnd; e.maxHp = e.hp = A.hp * roundHpMult(rnd); e.deckZone = deckZone;   // VIOLET v2 round scaling: HP × (1 + 0.18 (r − 1))
   if (A.magicArmor) { e.mArmorMax = e.mArmor = A.magicArmor * roundArmorMult(rnd); e.shatterT = 0; e.lastSpell = -99; }   // armour × (1 + 0.15 (r − 1))
+  if (MP.coop && ally) { const k = A.miniBoss ? ALLY_CFG.scaleBoss : ALLY_CFG.scaleHp; e.maxHp *= k; e.hp = e.maxHp; e.coopScale = k; }   // VIOLET §2: with the ally, enemy HP ×1.35 (mini-bosses ×1.3)
   if (A.mirror) mirrorInit(e);
   e.stuckT = 0; e.lastPos = e.pos.slice(); e.detour = 0; e.detourDir = 1; e.outT = 0; e.hazSeen = 0; e.trailT = 0; e.evadeCd = 0; e.jumps = 0;
   cmClearStatus(e);
@@ -5872,7 +5887,7 @@ function mirrorInit(e) {
 function mirrorSeen() {                     // what Maxel is doing now — stored, and only read back 0.30 s later
   if (CM.seenT === simTime) return; CM.seenT = simTime;
   const B = CM.seen || (CM.seen = []), atk = !!melee.active, cast = anim.castT > 0;
-  B.push({ t: simTime, pos: player.pos.slice(), vel: player.vel.slice(), atk, atkStart: atk && !CM.seenAtk, cast, castStart: cast && !CM.seenCast, dodge: player.dodgeT >= 0 && player.dodgeT < CFG.dodgeTime, hp: player.hp });
+  B.push({ t: simTime, pos: player.pos.slice(), vel: player.vel.slice(), atk, atkStart: atk && !CM.seenAtk, cast, castStart: cast && !CM.seenCast, dodge: player.dodgeT >= 0 && player.dodgeT < CFG.dodgeTime, hp: player.hp, comboTarget: melee.active && melee.target ? melee.target.id : null, comboN: melee.combo || 0 });
   CM.seenAtk = atk; CM.seenCast = cast;
   while (B.length && B[0].t < simTime - 1.5) B.shift();
 }
@@ -5986,9 +6001,304 @@ function mirrorPose(e) {
   else if (e.state === 'guard') { P.armL = [-1.3, -0.5]; P.armR = [-1.3, 0.5]; P.lean = -0.05; }
   return P;
 }
+// ── ASCENSION Phase 1 (#64 · VIOLET #63 §2): offline human + AI ALLY ──
+// The ally is a hero-team FighterActor driven by an `ai_ally` controller. It reuses Mirror Maxel's rig, parity stats, Maxel's own
+// 7-hit frame data and dodge/parry windows, the 21-form cast pipeline and the 273-pair floor table. It perceives everything 0.30 s
+// late (no input reading). It lives outside ENEMIES: Maxel's attacks never touch it, it never counts for wave clears, and Maxel
+// walks through it (pass-through). With the ally off, nothing in this block runs and solo play is unchanged.
+const ALLY_CFG = { comfort: 3.5, soft: 9, hard: 14, flank: 135 * Math.PI / 180, personal: 1.2, personalT: 0.4, delay: 0.30, retarget: 0.5, waitPrime: 0.6,
+  downT: 10, reviveR: 2, reviveT: 2, autoHp: 0.40, autoMax: 2, nextWaveHp: 0.60, hp: 100, scaleHp: 1.35, scaleBoss: 1.30 };
+const ALLY_COL = { body: [0.20, 0.42, 0.80], legs: [0.12, 0.24, 0.50], skin: [0.85, 0.80, 0.70], visor: [1.0, 0.82, 0.30], cap: [0.96, 0.80, 0.36], visorEmit: 1 };
+const MP = { coop: false, events: [], seenE: [] };
+let ally = null;
+function mpEvent(type, o) { MP.events.push(Object.assign({ type, t: +simTime.toFixed(3) }, o || {})); if (MP.events.length > 600) MP.events.shift(); }
+function allyActive() { return !!(ally && scene === 'arena'); }
+function allyStanding() { return allyActive() && ally.alive && !ally.downed; }
+function allySpawn(at) {
+  const f = player.facing, p = at || [player.pos[0] - Math.sin(f + 0.6) * 3, player.pos[2] - Math.cos(f + 0.6) * 3];
+  ally = { id: 'ally', actor_id: 'ally', team: 'heroes', controller: 'ai_ally', archetype: 'arch_mirror_maxel',
+    pos: [p[0], 0, p[1]], vel: [0, 0], vy: 0, grounded: true, r: 0.38, facing: f, hp: ALLY_CFG.hp, maxHp: ALLY_CFG.hp, alive: true, downed: false,
+    state: 'follow', t: 0, phase: 0, flash: 0, T: { scale: 1, speed: CFG.runSpeed, damage: 0 }, ar: { ally: true }, home: [p[0], 0, p[1]],
+    jumps: 0, stuckT: 0, detour: 0, detourDir: 1, blockedT: 0, mCd: {}, combo: null, comboCd: 0, castLock: 0.8, mDodgeCd: 0, iframeT: 0, guardT: 0, staggerT: 0,
+    tgt: null, tgtT: 0, flankSide: 1, closeT: 0, closeMax: 0, downedT: 0, reviveT: 0, autoRecov: 0, downs: 0,
+    st: { combos: 0, maxStep: 0, hitsLanded: 0, casts: 0, formsCast: {}, dodges: 0, guards: 0, parries: 0, dodgedHits: 0, reactLags: [], detonations: 0, aimHolds: 0, corridorMoves: 0, airChains: 0, targetLog: [], leashReturns: 0, hurt: 0, maxHumanDist: 0 } };
+  cmClearStatus(ally); MP.coop = true;
+  mpEvent('actor_join', { actor_id: 'ally', controller: 'ai_ally', team: 'heroes' });
+  return ally;
+}
+function allyRemove() { if (ally) mpEvent('actor_leave', { actor_id: 'ally' }); ally = null; MP.coop = false; for (const e of ENEMIES) if (e.tgt && e.tgt !== player) e.tgt = player; }
+// what everybody was doing — the ally only reads these frames 0.30 s later
+function allySeenRecord() {
+  const B = MP.seenE, prev = B.length ? B[B.length - 1] : null;
+  const list = ENEMIES.filter(e => e.alive && e.ar).map(e => {
+    const was = prev && prev.list.find(q => q.id === e.id), tele = ['windup', 'cast', 'tele', 'charging'].includes(e.state);
+    return { id: e.id, pos: e.pos.slice(), state: e.state, onAlly: e.tgt === ally, onHuman: e.tgt !== ally, tele, teleStart: tele && !(was && was.tele), atkK: e.atk ? e.atk.k : null,
+      armored: !!(e.mArmorMax && e.mArmor > 0 && !(e.shatterT > 0)), shattered: e.shatterT > 0, air: e.pos[1] > 0.9 && !e.grounded, miniBoss: !!e.ar.miniBoss };
+  });
+  B.push({ t: simTime, list }); while (B.length && B[0].t < simTime - 1.5) B.shift();
+}
+function allyPerceive() { const B = MP.seenE; let s = null; for (const q of B) { if (q.t <= simTime - ALLY_CFG.delay + 1e-6) s = q; else break; } return s; }
+function allyNewTeles(since) { const out = []; for (const q of MP.seenE) { if (q.t > simTime - ALLY_CFG.delay + 1e-6) break; if (q.t <= since) continue; for (const x of q.list) if (x.teleStart && x.onAlly) out.push({ t: q.t, x }); } return out; }
+// ── enemies choose between the two heroes (distance + damage taken from each in the last 3 s, 20 % hysteresis, every 1 s) ──
+function archPickTarget(e, dt) {
+  if (!allyStanding()) { e.tgt = player; return player; }
+  e.aggroT = (e.aggroT || 0) - dt;
+  if (e.tgt && e.aggroT > 0 && (e.tgt === player || allyStanding())) return e.tgt;
+  e.aggroT = 1.0;
+  const score = b => { const d = Math.hypot(b.pos[0] - e.pos[0], b.pos[2] - e.pos[2]), who = b === player ? 'p1' : 'ally';
+    const dmg = (e.dmgLog || []).filter(q => q.by === who && q.t > simTime - 3).reduce((a, q) => a + q.n, 0); return 8 / (1 + d) + dmg * 0.6; };
+  const cur = e.tgt === ally ? ally : player, other = cur === player ? ally : player;
+  if (score(other) > score(cur) * 1.2) { e.tgt = other; e.aggroSwitches = (e.aggroSwitches || 0) + 1; } else e.tgt = cur;
+  return e.tgt;
+}
+function allyNoteHit(e, n) { const by = CM.hitBy || 'p1'; e.lastHitBy = by; (e.dmgLog || (e.dmgLog = [])).push({ t: simTime, by, n }); if (e.dmgLog.length > 30) e.dmgLog.shift(); }
+// ── the ally takes damage (100-HP scale, like Maxel) ──
+function allyHurt(n, src, how) {
+  if (!allyStanding() || n <= 0) return 'none';
+  if (ally.iframeT > 0) { ally.st.dodgedHits++; addPop('MISS', 'pop cmres', [ally.pos[0], ally.pos[1] + 2.2, ally.pos[2]]); return 'dodge'; }
+  ally.hp -= n; ally.flash = 1; ally.st.hurt += n;
+  if (src && how !== 'terrain') { const dx = ally.pos[0] - src[0], dz = ally.pos[2] - src[2], l = Math.hypot(dx, dz) || 1, kb = n >= 20 ? 6 : 3.5; ally.vel = [dx / l * kb, dz / l * kb]; ally.staggerT = CFG.playerStagger; ally.combo = null; if (ally.state === 'combo') ally.state = 'follow'; }
+  burst([ally.pos[0], ally.pos[1] + 1.2, ally.pos[2]], 8, 4, [1, 0.3, 0.25]);
+  if (ally.hp <= 0) allyDown();
+  return 'hit';
+}
+function allyDown() {
+  ally.hp = 0; ally.downed = true; ally.state = 'downed'; ally.t = 0; ally.downedT = 0; ally.reviveT = 0; ally.combo = null; ally.vel = [0, 0]; ally.downs++;
+  mpEvent('downed_revive', { actor_id: 'ally', phase: 'downed', downs: ally.downs, autoLeft: ALLY_CFG.autoMax - ally.autoRecov });
+  addPop('ALLY DOWN', 'pop melee big', [ally.pos[0], ally.pos[1] + 2.0, ally.pos[2]]);
+  for (const e of ENEMIES) if (e.tgt === ally) { e.tgt = player; e.aggroT = 0; }
+}
+function allyRevive(by, frac) {
+  ally.downed = false; ally.hp = ally.maxHp * frac; ally.state = 'follow'; ally.t = 0; ally.reviveT = 0; ally.iframeT = 1.0;
+  mpEvent('downed_revive', { actor_id: 'ally', phase: 'revived', by, hp: +ally.hp.toFixed(1) });
+  addPop(by === 'p1' ? 'REVIVED' : 'BACK UP', 'pop cmweak', [ally.pos[0], ally.pos[1] + 2.2, ally.pos[2]]);
+}
+function allyWaveCleared() {                              // survival: wave cleared → reset the per-wave auto-recoveries; a stay-down ally returns at 60 %
+  if (!allyActive()) return;
+  ally.autoRecov = 0; ally.downs = 0;
+  if (ally.downed) allyRevive('wave', ALLY_CFG.nextWaveHp);
+  mpEvent('wave_sync', { wave: SURV.wave + 1, ally_hp: +ally.hp.toFixed(1) });
+}
+// an enemy blow aimed at the ally (the ally's parry/dodge use Maxel's windows)
+function allyResolveEnemyAttack(e) {
+  fight.attacksResolved++;
+  const d = Math.hypot(ally.pos[0] - e.pos[0], ally.pos[2] - e.pos[2]), ang = Math.abs(wrapAngle(Math.atan2(ally.pos[0] - e.pos[0], ally.pos[2] - e.pos[2]) - e.facing)), dy = ally.pos[1] - e.pos[1];
+  const inReach = d <= e.T.reach + 0.1 && ang <= 1.2 && dy < 1.1 && dy > -0.6 && allyStanding();
+  if (ally.guardT > 0 && d <= e.T.reach + 0.6) { ally.guardT = 0; ally.st.parries++; staggerFromParry(e); e.lastOutcome = 'parry'; addPop('PARRY', 'pop melee', [ally.pos[0], ally.pos[1] + 2, ally.pos[2]]); return; }
+  if (!inReach) { e.lastOutcome = 'whiff'; return; }
+  const r = allyHurt(e.T.damage * (e.home_adv ? 1.3 : 1), e.pos, 'melee'); e.lastOutcome = r === 'dodge' ? 'dodge' : 'hit';
+}
+// ── the ally's own blows / casts ──
+function allyWithHit(fn) { const h = CM.hitBy, s = CM.hitSrc; CM.hitBy = 'ally'; CM.hitSrc = ally.pos; try { return fn(); } finally { CM.hitBy = h; CM.hitSrc = s; } }
+function allyStrike(A, e) {
+  const d = Math.hypot(e.pos[0] - ally.pos[0], e.pos[2] - ally.pos[2]), dy = e.pos[1] - ally.pos[1];
+  const reach = A.reach + e.r + ally.r + 0.15, ang = Math.abs(wrapAngle(Math.atan2(e.pos[0] - ally.pos[0], e.pos[2] - ally.pos[2]) - ally.facing));
+  if (!e.alive || d > reach || ang > 1.3 || dy > 2.6 || dy < -0.8) return false;
+  if (dy > 0.9) ally.st.airChains++;
+  allyWithHit(() => damageEnemy(e, A.dmg, A.name, [(e.pos[0] + ally.pos[0]) / 2, e.pos[1] + 1.2, (e.pos[2] + ally.pos[2]) / 2]));
+  ally.st.hitsLanded++; return true;
+}
+function allyComboStart() { ally.state = 'combo'; ally.t = 0; ally.combo = { step: 0, resolved: false, hit: false, lunge: true, lungeT: 0 }; ally.st.combos++; }
+function allyCombo(dt, T) {
+  const C = ally.combo; if (!C || !T || !T.alive) { ally.combo = null; ally.state = 'follow'; ally.t = 0; return; }
+  const A = ATTACKS[C.step], live = A.windup + A.active, fwd = [Math.sin(ally.facing), Math.cos(ally.facing)];
+  if (C.lunge) {                                            // Maxel's lunge (same 15 m/s, 0.35 s, 4 m limits): close onto the target before the first blow
+    const dx = T.pos[0] - ally.pos[0], dz = T.pos[2] - ally.pos[2], d = Math.hypot(dx, dz) || 1, g = d - (ally.r + T.r);
+    if (g <= Math.max(CFG.lungeStop, A.reach - 0.3) || C.lungeT > CFG.lungeMaxTime || d > CFG.lungeMax + ally.r + T.r) { C.lunge = false; ally.t = 0; if (C.lungeT > 0) ally.st.lunges = (ally.st.lunges || 0) + 1; }
+    else { const v = Math.min(CFG.lungeSpeed, (g - CFG.lungeStop) / dt + 0.01); ally.facing = Math.atan2(dx, dz); ally.vel = [dx / d * v, dz / d * v]; archPhys(ally, [dx / d, dz / d], v, dt, false, false, true); C.lungeT += dt; ally.t = 0; return; }
+  }
+  if (ally.t < A.windup) ally.facing = turnToward(ally.facing, Math.atan2(T.pos[0] - ally.pos[0], T.pos[2] - ally.pos[2]), 8 * dt);
+  archPhys(ally, ally.t < live ? fwd : [0, 0], ally.t < live ? A.step / live + 1.5 : 0, dt, false);
+  if (!C.resolved && ally.t >= A.windup) { C.resolved = true; C.hit = allyStrike(A, T); ally.st.maxStep = Math.max(ally.st.maxStep, C.step + 1); }
+  const chain = C.hit && C.step < 6, endT = chain ? Math.max(live, A.chainAt) : live + A.recover;
+  if (ally.t >= endT) {
+    if (chain && Math.hypot(T.pos[0] - ally.pos[0], T.pos[2] - ally.pos[2]) < A.reach + 2.2 && !(T.mArmor > 0 && !(T.shatterT > 0))) { C.step++; C.resolved = false; C.hit = false; ally.t = 0; }
+    else { ally.combo = null; ally.state = 'follow'; ally.t = 0; ally.comboCd = C.step >= 6 ? 1.4 : 0.6; }
+  }
+}
+function allyCast(id, to, lockId, why) {
+  const F = CM_FORMS[id]; if (!F || !CM.ready || (ally.mCd[id] || 0) > 0 || ally.castLock > 0) return false;
+  const from = [ally.pos[0], ally.pos[1], ally.pos[2]];
+  let t = to.slice(), d = Math.hypot(t[0] - from[0], t[2] - from[2]);
+  if (d > F.range_m) return false;
+  if (d < 1.2) t = [from[0] + Math.sin(ally.facing) * 2, from[1] + 1.1, from[2] + Math.cos(ally.facing) * 2];
+  const vf = window.MYCELIUM_VFX_FORMS.find(f => f.id === id), rmScale = CM.reduced ? vf.reduced_motion.velocity_scale : 1, ph = vf.phases;
+  const impactAt = (ph.charge.duration + ph.cast_travel.duration) / rmScale, lingerEnd = (ph.charge.duration + ph.cast_travel.duration + ph.impact.duration + ph.linger.duration) / rmScale;
+  const P = cmPlayVFX(id, from, t, rmScale);
+  CM.casts.push({ id, from, to: t, t: 0, impactAt, lingerEnd, hit: false, lockId: lockId || null, P, travelAt: ph.charge.duration / rmScale, rootY: P ? P.en.root.position.y : from[1], by: 'ally' });
+  ally.mCd[id] = F.cooldown_s; ally.castLock = 0.6; ally.facing = Math.atan2(t[0] - from[0], t[2] - from[2]); ally.castAnim = 0.25;
+  ally.st.casts++; ally.st.formsCast[id] = (ally.st.formsCast[id] || 0) + 1; if (why === 'detonate') ally.st.detonations++;
+  mpEvent('cast_event', { actor_id: 'ally', form_id: id, to: t.map(v => +v.toFixed(2)), why: why || 'attack' });
+  return true;
+}
+// a cast from the ally would cross the human's aim line (and a side angle exists) → hold the cast and step sideways instead
+function allyCrossesAim(to) {
+  const f = [Math.sin(player.facing), Math.cos(player.facing)], H = player.pos;
+  for (let k = 1; k <= 9; k++) {                       // the path, not its end: a cast that lands on Maxel's own target is fine
+    const x = ally.pos[0] + (to[0] - ally.pos[0]) * k / 10, z = ally.pos[2] + (to[2] - ally.pos[2]) * k / 10;
+    if (Math.hypot(to[0] - x, to[2] - z) < 2.0) continue;
+    const rx = x - H[0], rz = z - H[2], along = rx * f[0] + rz * f[1], side = Math.abs(rx * f[1] - rz * f[0]);
+    if (along > 0.8 && along < 12 && side < 0.9) return true;
+  }
+  return false;
+}
+// ── target choice (VIOLET §2 priorities, from what it saw 0.30 s ago, every 0.5 s) ──
+function allyChooseTarget(S, H) {
+  const live = id => ENEMIES.find(e => e.id === id && e.alive);
+  const cand = S.list.filter(x => live(x.id));
+  if (!cand.length) return null;
+  const dH = x => Math.hypot(x.pos[0] - H.pos[0], x.pos[2] - H.pos[2]), dA = x => Math.hypot(x.pos[0] - ally.pos[0], x.pos[2] - ally.pos[2]);
+  const humanCombo = H.comboTarget && H.comboN >= 3 ? H.comboTarget : null;
+  const notStolen = x => x.id !== humanCombo || (x.tele && x.onHuman);
+  const byD = (a, b) => dA(a) - dA(b);
+  let pick = cand.filter(x => x.tele && x.onHuman && dH(x) < 6 && notStolen(x)).sort(byD)[0]; let why = 'attacking-human';
+  if (!pick) { pick = cand.filter(x => x.onAlly && (x.tele || dA(x) < 8) && notStolen(x)).sort(byD)[0]; why = 'targeting-ally'; }
+  if (!pick) { pick = cand.filter(x => x.armored && notStolen(x) && dH(x) < ALLY_CFG.soft + 6).sort(byD)[0]; why = 'armor-tank'; }
+  if (!pick) { pick = cand.filter(notStolen).sort((a, b) => dH(a) - dH(b))[0]; why = 'nearest-threat'; }
+  if (!pick) return null;
+  return { e: live(pick.id), why };
+}
+// the floor a human primed (owner p1) that the ally may detonate: not before 0.6 s, enemy standing on it, ally can cast the matching pair
+function allyFreshPrime(x, z) {   // Maxel's own setup under this spot, younger than 0.6 s (+ the 0.30 s it takes the ally to see it)
+  return CM.casts.some(c => !c.by && !c.hit && Math.hypot(x - c.to[0], z - c.to[2]) < 3.5)   // Maxel's own spell still visibly in flight toward this spot
+    || ST.cells.some(c => c.owner === 'p1' && (c.kind === 'res' || c.kind === 'fuse') && simTime - (c.bornT || 0) < ALLY_CFG.waitPrime + ALLY_CFG.delay && Math.hypot(x - c.p[0], z - c.p[1]) < c.r + 1.0);
+}
+function allyDetonation(S) {
+  for (const c of ST.cells) {
+    if (c.owner !== 'p1' || !(c.kind === 'res' || c.kind === 'fuse') || simTime - (c.bornT || c.t0 || 0) < ALLY_CFG.waitPrime + ALLY_CFG.delay) continue;
+    const floor = stFloorOf(c);
+    const onIt = S.list.find(x => Math.hypot(x.pos[0] - c.p[0], x.pos[2] - c.p[1]) < c.r + 0.8 && ENEMIES.some(e => e.id === x.id && e.alive));
+    if (!onIt) continue;
+    const forms = ['electricity', 'ice', 'fire', 'thunder', 'plasma'].filter(f => (ally.mCd[f] || 0) <= 0 && MIRROR_DANGER.has(REACT_CLS[f][floor]));
+    if (forms.length) return { cell: c, form: forms[0], floor };
+  }
+  return null;
+}
+function allyStep(dt) {
+  if (!allyActive()) return;
+  mirrorSeen(); allySeenRecord();
+  const A = ally; A.t += dt; A.flash = Math.max(0, A.flash - dt * 4); A.castAnim = Math.max(0, (A.castAnim || 0) - dt);
+  for (const k in A.mCd) A.mCd[k] -= dt;
+  A.castLock -= dt; A.mDodgeCd -= dt; A.comboCd -= dt; if (A.iframeT > 0) A.iframeT -= dt; if (A.guardT > 0) A.guardT -= dt;
+  const hd = Math.hypot(player.pos[0] - A.pos[0], player.pos[2] - A.pos[2]); A.st.maxHumanDist = Math.max(A.st.maxHumanDist, hd);
+  // downed: wait for a revive (human within 2 m for 2 s) or auto-recover after 10 s (max 2 per wave)
+  if (A.downed) {
+    archPhys(A, [0, 0], 0, dt, false);
+    if (hd < ALLY_CFG.reviveR && !player.dead) { if (A.reviveT === 0) mpEvent('downed_revive', { actor_id: 'ally', phase: 'revive_started', by: 'p1' }); A.reviveT += dt; if (A.reviveT >= ALLY_CFG.reviveT) allyRevive('p1', ALLY_CFG.autoHp); }
+    else A.reviveT = 0;
+    if (A.downed) { A.downedT += dt; if (A.downedT >= ALLY_CFG.downT && A.autoRecov < ALLY_CFG.autoMax) { A.autoRecov++; allyRevive('auto', ALLY_CFG.autoHp); } }
+    return;
+  }
+  // personal space bookkeeping (never within 1.2 m of Maxel for more than 0.4 s)
+  if (hd < ALLY_CFG.personal) { A.closeT += dt; A.st.closeMax = Math.max(A.st.closeMax || 0, A.closeT); } else A.closeT = 0;
+  if (A.staggerT > 0) { A.staggerT -= dt; archPhys(A, [0, 0], 0, dt, false, false, true); return; }
+  if (A.knockT > 0) { archPhys(A, [0, 0], 0, dt, false, false, true); return; }
+  if (A.state === 'mdodge') { A.vel = [A.dodgeDir[0] * CFG.dodgeSpeed, A.dodgeDir[1] * CFG.dodgeSpeed]; archPhys(A, A.dodgeDir, CFG.dodgeSpeed, dt, false, false, true); if (A.t >= CFG.dodgeTime) { A.state = 'follow'; A.t = 0; } return; }
+  if (A.state === 'guard') { archPhys(A, [0, 0], 0, dt, false); if (A.guardT <= 0) { A.state = 'follow'; A.t = 0; } return; }
+  const S = allyPerceive(), H = mirrorPerceive();
+  if (!S || !H) { archPhys(A, [0, 0], 0, dt, false); return; }
+  // 1 — defend against telegraphs aimed at the ally, seen 0.30 s late
+  for (const { t, x } of allyNewTeles(A.lastTeleSeen || -1)) {
+    A.lastTeleSeen = t; A.st.reactLags.push(+(simTime - t).toFixed(3));
+    const dd = Math.hypot(x.pos[0] - A.pos[0], x.pos[2] - A.pos[2]);
+    if (dd > 9 && x.atkK !== 'bolt' && x.atkK !== 'lob') continue;
+    const r = A.forceReact || ((x.atkK === 'melee' && dd < 3) ? (Math.random() < 0.5 ? 'guard' : 'dodge') : 'dodge');
+    if (r === 'guard') { A.state = 'guard'; A.t = 0; A.guardT = CFG.parryWindow + 0.1; A.st.guards++; A.combo = null; return; }
+    if (r === 'dodge' && A.mDodgeCd <= 0) {
+      const dx = A.pos[0] - x.pos[0], dz = A.pos[2] - x.pos[2], l = Math.hypot(dx, dz) || 1, s = A.flankSide;
+      A.state = 'mdodge'; A.t = 0; A.dodgeDir = [dx / l * 0.5 - dz / l * s, dz / l * 0.5 + dx / l * s]; const q = Math.hypot(...A.dodgeDir); A.dodgeDir = [A.dodgeDir[0] / q, A.dodgeDir[1] / q];
+      A.iframeT = CFG.dodgeIFrames; A.mDodgeCd = CFG.dodgeCooldown + CFG.dodgeTime; A.st.dodges++; A.combo = null; return;
+    }
+  }
+  if (A.state === 'combo') return allyCombo(dt, A.tgt);
+  // 2 — choose a target (every 0.5 s)
+  A.tgtT -= dt;
+  if (A.tgtT <= 0 || !A.tgt || !A.tgt.alive) {
+    A.tgtT = ALLY_CFG.retarget; const c = allyChooseTarget(S, H), prev = A.tgt;
+    A.tgt = c ? c.e : null; A.tgtWhy = c ? c.why : null;
+    if (A.tgt && A.tgt !== prev) { A.st.targetLog.push({ t: +simTime.toFixed(2), id: A.tgt.id, why: A.tgtWhy }); if (A.st.targetLog.length > 20) A.st.targetLog.shift(); }
+  }
+  // 3 — where to stand: rear-flank of Maxel (≈135° off his facing) inside the leash; engage targets within the leash
+  const fa = player.facing + A.flankSide * ALLY_CFG.flank, anchor = [player.pos[0] + Math.sin(fa) * ALLY_CFG.comfort, player.pos[2] + Math.cos(fa) * ALLY_CFG.comfort];
+  const T = A.tgt, tSeen = T && S.list.find(x => x.id === T.id);
+  let goal = anchor, engage = false, speed = CFG.runSpeed;
+  if (hd > ALLY_CFG.hard) { if (!A.returning) A.st.leashReturns++; A.returning = true; }
+  if (A.returning && hd < ALLY_CFG.comfort + 1) A.returning = false;
+  if (T && tSeen && !A.returning) {
+    const tH = Math.hypot(tSeen.pos[0] - player.pos[0], tSeen.pos[2] - player.pos[2]);
+    if (tH < ALLY_CFG.soft + 3 || hd < ALLY_CFG.soft) {
+      engage = true;
+      const armored = T.mArmorMax && T.mArmor > 0 && !(T.shatterT > 0), dT = Math.hypot(tSeen.pos[0] - A.pos[0], tSeen.pos[2] - A.pos[2]);
+      if (!armored && dT < 3.0 && A.comboCd <= 0 && Math.abs(T.pos[1] - A.pos[1]) < 2.6) { allyComboStart(); return; }
+      goal = armored ? [tSeen.pos[0] - (tSeen.pos[0] - A.pos[0]) / (dT || 1) * 7, tSeen.pos[2] - (tSeen.pos[2] - A.pos[2]) / (dT || 1) * 7] : [tSeen.pos[0], tSeen.pos[2]];
+    }
+  }
+  if (A.returning) speed = CFG.runSpeed * 1.1;
+  { const gx = goal[0] - player.pos[0], gz = goal[1] - player.pos[2], gd = Math.hypot(gx, gz), lim = ALLY_CFG.hard - 1.5; if (gd > lim) goal = [player.pos[0] + gx / gd * lim, player.pos[2] + gz / gd * lim]; }   // never chase past the hard leash
+  // 4 — casts: detonate Maxel's primed floor (after 0.6 s), erode armour, or ranged pressure — never across Maxel's aim line
+  if (A.castLock <= 0 && !A.returning) {
+    const det = allyDetonation(S);
+    let plan = det ? { id: det.form, to: [det.cell.p[0], 1, det.cell.p[1]], why: 'detonate' } : null;
+    if (!plan && engage && T) {
+      const armored = T.mArmorMax && T.mArmor > 0 && !(T.shatterT > 0), dT = Math.hypot(tSeen.pos[0] - A.pos[0], tSeen.pos[2] - A.pos[2]);
+      const pool = armored ? ['corrosion', 'acid', 'plasma', 'magma', 'electrolysis', 'thunder'] : dT > 4 ? ['electricity', 'fire', 'water', 'earth', 'ice', 'wind'] : [];
+      const f = pool.filter(x => (A.mCd[x] || 0) <= 0 && dT <= CM_FORMS[x].range_m)[0];
+      if (f && allyFreshPrime(T.pos[0], T.pos[2])) { A.st.primeWaits = (A.st.primeWaits || 0) + 1; A.castLock = 0.1; }   // never consume Maxel's setup before he can use it
+      else if (f) plan = { id: f, to: [tSeen.pos[0], T.pos[1] + 1.1, tSeen.pos[2]], why: armored ? 'erode' : 'attack', lock: T.id };
+    }
+    if (plan) {
+      if (allyCrossesAim(plan.to)) { A.st.aimHolds++; A.castLock = 0.2; const dx = plan.to[0] - A.pos[0], dz = plan.to[2] - A.pos[2], l = Math.hypot(dx, dz) || 1; goal = [A.pos[0] - dz / l * 3 * A.flankSide, A.pos[2] + dx / l * 3 * A.flankSide]; }
+      else if (allyCast(plan.id, plan.to, plan.lock, plan.why)) { archPhys(A, [0, 0], 0, dt, false); return; }
+    }
+  }
+  let gx = goal[0] - A.pos[0], gz = goal[1] - A.pos[2], gl = Math.hypot(gx, gz), want = gl > 0.5 ? [gx / gl, gz / gl] : [0, 0];
+  if (!engage && gl < 1.2) speed *= gl / 1.2;
+  // anti-obstruction: personal space, the Maxel→camera corridor, hazards underfoot
+  if (hd < ALLY_CFG.personal + 0.3) { const ax = A.pos[0] - player.pos[0], az = A.pos[2] - player.pos[2], al = Math.hypot(ax, az) || 1; want = [ax / al, az / al]; speed = CFG.runSpeed; }
+  { const cx = cam.pos[0] - player.pos[0], cz = cam.pos[2] - player.pos[2], cl = Math.hypot(cx, cz) || 1, rx = A.pos[0] - player.pos[0], rz = A.pos[2] - player.pos[2];
+    const along = (rx * cx + rz * cz) / cl, side = (rx * cz - rz * cx) / cl;
+    if (along > 0.3 && along < cl + 0.5 && Math.abs(side) < 1.1) { const s = side >= 0 ? 1 : -1; want = [cz / cl * s, -cx / cl * s]; speed = CFG.runSpeed; A.st.corridorMoves++; A.flankSide = s; } }
+  if (archHazardAt(A.pos[0], A.pos[2])) { const c = ST.cells.find(q => Math.hypot(A.pos[0] - q.p[0], A.pos[2] - q.p[1]) < q.r + 0.6); if (c) { const ox = A.pos[0] - c.p[0], oz = A.pos[2] - c.p[1], ol = Math.hypot(ox, oz) || 1; want = [ox / ol, oz / ol]; } }
+  if (Math.hypot(...want) > 0.1) A.facing = turnToward(A.facing, Math.atan2(want[0], want[1]), 9 * dt);
+  else if (T) A.facing = turnToward(A.facing, Math.atan2(T.pos[0] - A.pos[0], T.pos[2] - A.pos[2]), 9 * dt);
+  const PD = stPerchOf(player.pos[0], player.pos[2], player.pos[1]);
+  if (PD && A.pos[1] < PD.top - 1.0 && !engage) { const g = stRouteUp(A, PD), qx = g[0] - A.pos[0], qz = g[1] - A.pos[2], ql = Math.hypot(qx, qz) || 1; want = [qx / ql, qz / ql]; }
+  const jump = A.grounded && (A.blockedT > 0.4 || (player.pos[1] - A.pos[1] > 0.9 && player.pos[1] - A.pos[1] < 3.6 && hd < 5));
+  if (jump) A.jumpDir = want.slice();
+  archPhys(A, want, speed, dt, jump);
+  A.phase += Math.hypot(A.vel[0], A.vel[1]) * dt * 2.2;
+}
+function allyPose() {
+  const A = ally, P = { yaw: 0, lean: 0, twist: 0, armL: [0, 0.12], armR: [0, -0.12], legL: [0, 0], legR: [0, 0] };
+  const spd = Math.hypot(A.vel[0], A.vel[1]) / CFG.runSpeed, s = Math.sin(A.phase) * Math.min(1, spd);
+  if (spd > 0.05) { P.legL = [0.65 * s, 0]; P.legR = [-0.65 * s, 0]; P.armL = [-0.55 * s, 0.12]; P.armR = [0.55 * s, -0.12]; P.lean = 0.12 * spd; }
+  if (!A.grounded) { P.legL = [-0.7, 0]; P.legR = [-0.2, 0]; P.armL = [-0.4, 0.6]; P.armR = [-0.4, -0.6]; }
+  if (A.castAnim > 0) P.armR = [-1.5, -0.1];
+  if (A.state === 'combo' && A.combo) attackPose(P, ATTACKS[A.combo.step], A.t);
+  else if (A.state === 'mdodge') { P.lean = 0.5; P.legL = [-0.9, 0]; P.legR = [0.6, 0]; P.armL = [0.5, 0.5]; P.armR = [0.5, -0.5]; }
+  else if (A.state === 'guard') { P.armL = [-1.3, -0.5]; P.armR = [-1.3, 0.5]; P.lean = -0.05; }
+  if (A.staggerT > 0) { P.lean = -0.4; P.armL = [0.5, 0.5]; P.armR = [0.5, -0.5]; }
+  return P;
+}
+function drawAlly() {
+  if (!allyActive()) return;
+  const A = ally;
+  let root = chain(mT(A.pos[0], A.pos[1], A.pos[2]), mRY(A.facing));
+  if (A.downed) root = chain(root, mT(0, 0.22, 0), mRX(-1.45));
+  drawRig(root, A.downed ? { yaw: 0, lean: 0, twist: 0, armL: [0.3, 0.6], armR: [0.3, -0.6], legL: [0, 0.1], legR: [0, -0.1] } : allyPose(), ALLY_COL, A.flash * 0.6);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+  ball([A.pos[0], A.pos[1] + 1.0, A.pos[2]], 1.1, A.iframeT > 0 ? [1, 1, 1] : [1, 0.8, 0.3], 1, A.iframeT > 0 ? 0.3 : 0.12);   // ally rim-glow (gold; white in i-frames)
+  ball([A.pos[0], A.pos[1] + 2.45, A.pos[2]], 0.16, [1, 0.85, 0.35], 1, 0.9);                                            // overhead ◆ marker
+  if (A.downed) { const k = A.reviveT / ALLY_CFG.reviveT; ball([A.pos[0], A.pos[1] + 0.3, A.pos[2]], 0.5 + 1.5 * k, [1, 0.85, 0.35], 1, 0.15 + 0.4 * k); }   // revive progress
+  gl.depthMask(true); gl.disable(gl.BLEND);
+  const top = A.pos[1] + 2.15, w = 0.8, f = Math.max(0, A.hp / A.maxHp);
+  draw(chain(mT(A.pos[0], top, A.pos[2]), mRY(cam.yaw), mS(w + 0.04, 0.1, 0.02)), [0.08, 0.08, 0.1], 0, CUBE, 1);
+  draw(chain(mT(A.pos[0], top + 0.015, A.pos[2]), mRY(cam.yaw), mT((w - w * f) / 2, 0, -0.015), mS(w * f, 0.07, 0.02)), [0.35, 0.85, 0.45], 0, CUBE, 1);
+}
 function archStep(e, dt) {
   const A = e.ar, T = e.T;
   cmArmorStep(e, dt);
+  const TG = archPickTarget(e, dt);   // Phase 1: Maxel or the AI ally (solo: always Maxel)
   const held = cmHoldEnemy(e, dt);
   e.flash = Math.max(0, e.flash); e.shieldHit = Math.max(0, (e.shieldHit || 0) - dt);
   for (const k in e.atkCd) e.atkCd[k] -= dt;
@@ -5996,7 +6306,7 @@ function archStep(e, dt) {
   if (e.iframeT > 0) e.iframeT -= dt; if (e.guardT > 0) e.guardT -= dt;
   let want = [0, 0], speed = T.speed * (e.cm ? e.cm.slow : 1);
   e.home_adv = !!(A.zone && stZoneAt(e.pos[0], e.pos[2]) === A.zone); if (e.home_adv) speed *= 1.15;
-  const P = player.pos, dx = P[0] - e.pos[0], dz = P[2] - e.pos[2], d = Math.hypot(dx, dz) || 1, dy = P[1] - e.pos[1];
+  const P = TG.pos, dx = P[0] - e.pos[0], dz = P[2] - e.pos[2], d = Math.hypot(dx, dz) || 1, dy = P[1] - e.pos[1];
   const zoneE = stZoneAt(e.pos[0], e.pos[2]), zoneP = stZoneAt(P[0], P[2]);
   // healing / regeneration hooks
   if (A.healInWater && ST.cells.some(c => (c.kind === 'shallow') && c.state === 'calm' && Math.hypot(e.pos[0] - c.p[0], e.pos[2] - c.p[1]) < c.r) && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + A.healInWater * dt); e.healing = 0.3; }
@@ -6014,7 +6324,7 @@ function archStep(e, dt) {
     return;
   }
   if (e.state === 'down') { if (e.t >= CFG.downTime) { e.state = 'chase'; e.t = 0; } archPhys(e, [0, 0], 0, dt, false); return; }   // knocked down by a kick: lie there, then get up
-  if (held || e.state === 'stagger' || player.dead) {
+  if (held || e.state === 'stagger' || (TG === player && player.dead)) {
     if (e.state === 'stagger' && e.t >= CFG.enemyStagger) { e.state = 'chase'; e.t = 0; }
     archPhys(e, [0, 0], 0, dt, false); return;
   }
@@ -6028,7 +6338,9 @@ function archStep(e, dt) {
   if (S === 'charging') {
     const v = e.chargeV; archPhys(e, v, 1, dt, false, true);
     if (!e.chargeHit && Math.hypot(P[0] - e.pos[0], P[2] - e.pos[2]) < 1.3 + e.r && Math.abs(dy) < 1.2) {
-      e.chargeHit = true; const def = defend(e, [e.pos[0], 1.2, e.pos[2]], true);
+      e.chargeHit = true;
+      if (TG === ally) { const r = ally.iframeT > 0 ? 'dodge' : allyHurt(e.atk.dmg * (e.home_adv ? 1.3 : 1), e.pos, 'charge'); e.lastOutcome = r === 'dodge' ? 'dodge' : 'hit'; if (r === 'dodge') { ally.st.dodgedHits++; } return; }
+      const def = defend(e, [e.pos[0], 1.2, e.pos[2]], true);
       if (def === 'perfect-parry' || def === 'parry') { staggerFromParry(e); e.lastOutcome = def; return; }
       if (def === 'dodge-iframes') { if (player.dodgeT <= CFG.perfectDodge) { triggerBliss('dodge', [P[0], 1.2, P[2]]); if (e.atk.lunge) { if (!e.cm) cmClearStatus(e); e.cm.stun = Math.max(e.cm.stun, 0.9); addPop('COUNTER', 'pop cmweak', [e.pos[0], e.pos[1] + 2.2, e.pos[2]]); e.countered = (e.countered || 0) + 1; e.state = 'recover'; e.t = 0; e.recover = 0.9; return; } } e.lastOutcome = 'dodge'; }
       else { damagePlayer(e.atk.dmg * (e.home_adv ? 1.3 : 1), e.pos); e.lastOutcome = 'hit'; stTick(player, { dot: e.atk.el === 'fire' ? 'fire' : null, shock: e.atk.el === 'electricity' ? 0.6 : 0 }, 0); }
@@ -6112,11 +6424,11 @@ function archBegin(e, atk) {
   e.curWindup = atk.k === 'melee' ? e.T.windup : atk.windup;
   e.state = atk.k === 'melee' ? 'windup' : atk.k === 'bolt' ? 'cast' : 'tele';
   e.resolved = false; e.comboLeft = 0;
-  const P = player.pos;
-  if (atk.k === 'lob' || atk.k === 'snare') e.mark = [{ p: [P[0] + player.vel[0] * 0.3, P[2] + player.vel[2] * 0.3], R: atk.R, y: player.grounded ? player.pos[1] : archGroundAtP() }];
+  const TB = e.tgt && e.tgt !== player && allyStanding() ? e.tgt : player, P = TB.pos, TV = TB === player ? [player.vel[0], player.vel[2]] : [TB.vel[0], TB.vel[1]];
+  if (atk.k === 'lob' || atk.k === 'snare') e.mark = [{ p: [P[0] + TV[0] * 0.3, P[2] + TV[1] * 0.3], R: atk.R, y: TB === player ? (player.grounded ? player.pos[1] : archGroundAtP()) : TB.pos[1] }];
   if (atk.k === 'erupt') { e.mark = []; for (let i = 0; i < atk.n; i++) { const a = i * 2.1 + Math.random(), rr = i ? 2.6 : 0; e.mark.push({ p: [P[0] + Math.sin(a) * rr, P[2] + Math.cos(a) * rr], R: atk.R, y: archGroundAtP() }); } }
   if (atk.k === 'slam') e.mark = [{ p: [e.pos[0], e.pos[2]], R: atk.R, y: e.pos[1] }];
-  if (atk.k === 'strike') e.mark = [{ p: [P[0] + player.vel[0] * 0.35, P[2] + player.vel[2] * 0.35], R: atk.R, y: archGroundAtP() }];
+  if (atk.k === 'strike') e.mark = [{ p: [P[0] + TV[0] * 0.35, P[2] + TV[1] * 0.35], R: atk.R, y: archGroundAtP() }];
   if (atk.k === 'lob' && e.ar.tier2) {                 // hostile chemistry: aim the element at a residue it reacts with
     const res = ST.cells.filter(c => c.kind === 'res' && c.el !== atk.el && Math.hypot(c.p[0] - P[0], c.p[1] - P[2]) < 5 && cmResolve(c.el, atk.el));
     if (res.length) { e.mark[0].p = res[0].p.slice(); e.chemAim = (e.chemAim || 0) + 1; CM.hostileChem = (CM.hostileChem || 0) + 1; }
@@ -6126,13 +6438,13 @@ function archBegin(e, atk) {
 }
 function archGroundAtP() { return cmGroundAt(player.pos[0], player.pos[2], player.pos[1] + 0.1); }
 function archRelease(e) {
-  const atk = e.atk, P = player.pos;
+  const atk = e.atk, P = player.pos, PT = (e.tgt && e.tgt !== player && allyStanding() ? e.tgt : player).pos;
   if (atk.k === 'melee') { e.state = 'windup'; const d0 = e.T.damage; if (e.home_adv) e.T = Object.assign({}, e.T, { damage: d0 * 1.3 }); resolveEnemyAttack(e); e.T = ETYPES[e.arId]; e.state = 'recover'; e.t = 0; e.recover = 0.55; return; }
   if (atk.k === 'bolt') {
     const n = atk.volley || 1;
     for (let i = 0; i < n; i++) {
       const hand = [e.pos[0] + Math.sin(e.facing) * 0.6, e.pos[1] + 1.3 * e.T.scale, e.pos[2] + Math.cos(e.facing) * 0.6];
-      const tgt = [P[0] + (i - (n - 1) / 2) * 1.1 * Math.cos(e.facing), P[1] + 1.0, P[2] - (i - (n - 1) / 2) * 1.1 * Math.sin(e.facing)];
+      const tgt = [PT[0] + (i - (n - 1) / 2) * 1.1 * Math.cos(e.facing), PT[1] + 1.0, PT[2] - (i - (n - 1) / 2) * 1.1 * Math.sin(e.facing)];
       const dir = norm(sub(tgt, hand));
       eShots.push({ p: hand, v: scale(dir, atk.speed), owner: e, reflected: false, judged: false, life: 2.5, el: atk.el, dmg: atk.dmg, col: hex3(CM_COL(atk.el)), r: 0.3, delay: i * 0.12 });
     }
@@ -6144,7 +6456,7 @@ function archRelease(e) {
     eShots.push({ p: hand, v, owner: e, reflected: false, judged: true, life: 3, el: atk.el, dmg: atk.dmg, col: hex3(CM_COL(atk.el)), r: 0.45, g, aoe: m.R, lob: true, mark: m });
     e.state = 'recover'; e.t = 0; e.recover = 0.6; return;
   }
-  if (atk.k === 'charge') { if (atk.lunge) { const dx = P[0] - e.pos[0], dz = P[2] - e.pos[2], l = Math.hypot(dx, dz) || 1; e.chargeDir = [dx / l, dz / l]; } e.state = 'charging'; e.t = 0; e.chargeHit = false; e.chargeBlocked = false; e.chargeV = e.chargeDir; return; }
+  if (atk.k === 'charge') { if (atk.lunge) { const dx = PT[0] - e.pos[0], dz = PT[2] - e.pos[2], l = Math.hypot(dx, dz) || 1; e.chargeDir = [dx / l, dz / l]; } e.state = 'charging'; e.t = 0; e.chargeHit = false; e.chargeBlocked = false; e.chargeV = e.chargeDir; return; }
   if (atk.k === 'strike') {                          // the form's own terrain erupts on the marked spot (shared exposure, dodgeable)
     for (const m of e.mark) { stFuse(atk.form, m.p, 'enemy'); burst([m.p[0], (m.y || 0) + 0.3, m.p[1]], CM.reduced ? 10 : 22, 6, hex3(CM_COL(atk.form))); }
     e.lastOutcome = 'strike'; e.mark = null; e.state = 'recover'; e.t = 0; e.recover = 0.7; return;
@@ -6159,6 +6471,7 @@ function archRelease(e) {
       else if (def === 'dodge-iframes') { if (player.dodgeT <= CFG.perfectDodge) triggerBliss('dodge', [P[0], 1.0, P[2]]); e.lastOutcome = 'dodge'; }
       else { damagePlayer(atk.dmg * (e.home_adv ? 1.3 : 1), [m.p[0], 0, m.p[1]]); e.lastOutcome = 'hit'; if (atk.k === 'snare') { const S = player.cmS || (player.cmS = { soaked: 0, dots: {}, acc: 0 }); S.rootUntil = simTime + 1.2; } }
     } else e.lastOutcome = airborne && inR ? 'jumped' : 'avoided';
+    if (allyStanding() && Math.hypot(ally.pos[0] - m.p[0], ally.pos[2] - m.p[1]) < m.R + ally.r && ally.pos[1] < (m.y || 0) + 0.7) { const r = allyHurt(atk.dmg * (e.home_adv ? 1.3 : 1), [m.p[0], 0, m.p[1]], atk.k); if (e.tgt === ally) e.lastOutcome = r === 'dodge' ? 'dodge' : 'hit'; }
     if (atk.k === 'erupt') stFuse('magma', m.p, 'enemy'); else if (atk.k === 'snare') stResidue('poison', m.p, m.R); else if (atk.k === 'slam') stResidue('earth', m.p, 2.6);
     burst([m.p[0], (m.y || 0) + 0.4, m.p[1]], CM.reduced ? 10 : 24, 6, hex3(CM_COL(atk.el)));
   }
@@ -6233,7 +6546,10 @@ function cmShotLand(s, at) {          // an elemental shot hits the ground / a w
       else if (def !== 'parry' && def !== 'perfect-parry') { damagePlayer(s.dmg, at); s.owner.lastOutcome = 'hit'; stTick(player, { dot: s.el === 'fire' || s.el === 'poison' ? s.el : null }, 0); }
     } else s.owner.lastOutcome = 'avoided';
   }
+  if (s.aoe && allyStanding() && Math.hypot(ally.pos[0] - at[0], ally.pos[2] - at[2]) < s.aoe + ally.r && ally.pos[1] < (at[1] || 0) + 1.0) allyHurt(s.dmg, at, 'aoe');
+  const an = CM.actorNow; CM.actorNow = 'enemy';
   stImpact(s.el, [at[0], at[1], at[2]], s.aoe || 1.6, s.owner ? s.owner.pos : at);   // enemy magic reacts with the floor just like Maxel's
+  CM.actorNow = an;
 }
 
 // ── survival: VIOLET's provisional five-wave vertical slice ──
@@ -6259,6 +6575,7 @@ function survStart(wave = 0) {
   SURV.on = true; SURV.wave = wave; SURV.state = 'breather'; SURV.t = 0; SURV.result = null; if (!wave) SURV.cleared = false; if (!wave) SURV.startT = simTime;
   archClear(); cmResetTargets(); ENEMIES.length = 0;             // survival: no practice dummies
   Object.assign(player, { hp: CFG.playerHp, dead: false, pos: [0, 0, -4], vel: [0, 0, 0], staggerT: 0 }); player.cmS = null;
+  if (ally) { allySpawn([player.pos[0] + 2.5, player.pos[2] - 2.5]); }   // a fresh ally for a fresh run
   CM.god = false; document.getElementById('cmEnd').classList.remove('on'); cmHud();
 }
 function survStop() { SURV.on = false; SURV.state = 'off'; archClear(); cmSpawnArena(); document.getElementById('cmEnd').classList.remove('on'); cmHud(); }
@@ -6274,6 +6591,11 @@ function survStep(dt) {
       else if (zone) { const zi = ST.zones.findIndex(z => z.id === zone); at = stZP(zi, (i * 11) - 5, 24); }
       archSpawn(id, at, true, deck || null);
     }
+    if (MP.coop && ally) {                                         // VIOLET §2: +1 spawn per 4 solo spawns (a copy of the wave's most numerous regular unit)
+      const solo = W.spawn.reduce((a, q) => a + q[1], 0), extra = Math.floor(solo / 4), reg = W.spawn.filter(q => !ARCH[q[0]].miniBoss).sort((a, b) => b[1] - a[1])[0];
+      for (let i = 0; i < extra && reg; i++) { const zi = reg[2] && reg[2] !== 'central_hub' ? ST.zones.findIndex(z => z.id === reg[2]) : -1; archSpawn(reg[0], zi >= 0 ? stZP(zi, 12 + i * 6, 26) : null, true, reg[3] || null); }
+      mpEvent('wave_sync', { wave: SURV.wave + 1, solo, extra });
+    }
     SURV.state = 'fight'; SURV.t = 0; cmHint(SURV.wave < WAVES.length ? `Wave ${SURV.wave + 1}: ${W.label}` : `Round ${SURV.wave + 1} · ${W.label} · HP ×${roundHpMult(SURV.wave + 1).toFixed(2)}`); cmHud();
   } else if (SURV.state === 'fight') {
     const alive = ENEMIES.filter(e => e.ar && e.alive);
@@ -6281,7 +6603,7 @@ function survStep(dt) {
     if (!alive.length) {
       SURV.bestWave = Math.max(SURV.bestWave, SURV.wave + 1);
       if (SURV.wave === WAVES.length - 1 && !SURV.cleared) { SURV.cleared = true; SURV.clearT = Math.round(simTime - SURV.startT); }
-      SURV.wave++; SURV.state = 'breather'; SURV.t = 0; player.hp = Math.min(CFG.playerHp, player.hp + 25);
+      SURV.wave++; SURV.state = 'breather'; SURV.t = 0; player.hp = Math.min(CFG.playerHp, player.hp + 25); allyWaveCleared();
       cmHint(SURV.wave === WAVES.length ? `ASCENSION CLEARED · ${SURV.clearT} s — endless rounds begin` : 'Wave cleared — breathe');
       cmHud();
     }
@@ -6380,6 +6702,7 @@ function stV2(formId, at, R, dir, handled, F0) {
   const k = REACT_CLS[formId][F.floor], p = [at[0], at[2]];   // Founder playtest: the reaction happens exactly where the spell landed
   ST.v2Seen = ST.v2Seen || new Set(); ST.v2Seen.add(formId + '|' + F.floor); ST.v2Count = (ST.v2Count || 0) + 1;
   ST.v2Last = { form: formId, floor: F.floor, name: E[0], cls: k, handled: !!handled };
+  if (MP.coop) mpEvent('floor_cell_delta', { pair: [formId, F.floor], reaction: E[0], cell_id: F.cell.id || null, owner_actor_id: F.cell.owner || 'world', trigger_actor_id: CM.actorNow || 'p1' });
   addPop(E[0].toUpperCase(), 'pop cmv2', [p[0], (at[1] > 2 ? at[1] : 0) + 2.6, p[1]]);
   if (handled && k !== 'updraft' && k !== 'cover') return ST.v2Last;   // a fixture / residue rule already did the specific thing
   const mR = (E[1].match(/(\d+(?:\.\d+)?) m\b/) || [])[1], r = mR ? Math.min(5.5, +mR) : 3.0, dur = Math.max(1.5, E[2] || 4);
@@ -6432,6 +6755,7 @@ function render() {
   for (const T of TARGETS) drawTarget(T);
   if (scene === 'district') { drawDistrictScenery(); drawQuestMarkers(); drawStoryFx(); }
   for (const e of ENEMIES) if (scene !== 'arena' || stInView(e.pos[0], e.pos[2], 1.5, 3)) drawEnemy(e);
+  if (scene === 'arena' && ally) drawAlly();
   SPORES.forEach((sp, si) => { if (sp.got) return;   // glowing spores, bobbing (v0.12 fix: district ids are strings — 'D0' made the bob NaN, so they were invisible since v0.9)
     const y = sp.pos[1] + 0.12 * Math.sin(simTime * 2.5 + si * 1.7);
     ball([sp.pos[0], y, sp.pos[2]], 0.32, [0.7, 1, 0.8]);
@@ -7546,6 +7870,19 @@ window.__mycelium = {
       return L ? { name: L.name, floor: L.floor, cls: L.cls, handled: L.handled, fired: ST.reactions > r0 || ST.log.length > l0 || !!L } : null;
     },
     v2Last: () => ST.v2Last,
+    allyOn: (on, x, z) => { if (on) allySpawn(x !== undefined ? [x, z] : null); else allyRemove(); cmHud(); return !!ally; },
+    ally: () => ally ? { pos: ally.pos.map(v => +v.toFixed(2)), hp: +ally.hp.toFixed(1), maxHp: ally.maxHp, state: ally.state, downed: ally.downed, alive: ally.alive, tgt: ally.tgt ? ally.tgt.id : null, why: ally.tgtWhy || null, flankSide: ally.flankSide,
+      iframeT: +ally.iframeT.toFixed(2), returning: !!ally.returning, autoRecov: ally.autoRecov, downs: ally.downs, reviveT: +ally.reviveT.toFixed(2), closeT: +ally.closeT.toFixed(2), st: JSON.parse(JSON.stringify(ally.st)), mCd: Object.fromEntries(Object.entries(ally.mCd).map(([k, v]) => [k, +v.toFixed(2)])) } : null,
+    setAlly: o => { if (ally) Object.assign(ally, o); },
+    hurtAlly: n => ally ? allyHurt(n, null, 'test') : null,
+    aggroAlly: id => { const e = ENEMIES.find(q => q.id === id); if (e && ally) { e.tgt = ally; e.aggroT = 99; } },
+    allyChoose: (list, H) => { if (!ally) return null; const c = allyChooseTarget({ t: simTime, list }, H); return c ? { id: c.e.id, why: c.why } : null; },
+    bliss: () => ({ active: bliss.active, t: +bliss.t.toFixed(2), source: bliss.source || null, triggers: bliss.triggers }),
+    triggerBliss: () => triggerBliss('dodge'),
+    mpEvents: type => MP.events.filter(q => !type || q.type === type),
+    cellOwners: () => ST.cells.filter(c => c.kind === 'res' || c.kind === 'fuse').map(c => ({ id: c.id, kind: c.kind, el: c.el || c.fuse, owner: c.owner, p: c.p.map(v => +v.toFixed(2)), age: +(simTime - (c.bornT || 0)).toFixed(2) })),
+    killsBy: () => ENEMIES.filter(e => e.ar && !e.alive).map(e => e.lastHitBy || 'p1'),
+    enemyTgt: () => ENEMIES.filter(e => e.ar && e.alive).map(e => ({ id: e.id, tgt: e.tgt === ally ? 'ally' : 'p1', state: e.state, switches: e.aggroSwitches || 0 })),
     bareSpot: zone => { const zi = ST.zones.findIndex(z => z.id === zone); for (let r = 14; r < 37; r += 1) for (let f = -33; f <= 33; f += 1.5) { const q = stZP(zi, f, r); if (stZoneAt(q[0], q[1]) === zone && !ST.cells.some(c => c.kind !== 'decor' && !c.dyn && Math.hypot(c.p[0] - q[0], c.p[1] - q[1]) < c.r + 2.2) && !WORLD.some(b => !(b.st && b.hidden && ST.cells.some(c => c.box === b && c.dyn)) && q[0] > b.min[0] - 1.8 && q[0] < b.max[0] + 1.8 && q[1] > b.min[2] - 1.8 && q[1] < b.max[2] + 1.8 && b.max[1] > 0.3 && !b.floor)) return q; } return null; },
     coverBoxes: () => ST.cells.filter(c => c.kind === 'cover').map(c => ({ p: c.p.map(v => +v.toFixed(2)), top: c.box.max[1], inWorld: WORLD.includes(c.box) })),
     v2Stats: () => ({ seen: ST.v2Seen ? ST.v2Seen.size : 0, count: ST.v2Count || 0, updrafts: ST.updrafts || 0, cap: ST.caps.active, active: stActive() }),
@@ -7606,6 +7943,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:calc(env(safe-area-inset-left) + 6px);bottom:calc(env(safe-area-inset-bottom) + 4px);font:600 9px/1 system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999;letter-spacing:.04em">PLAYTEST · v2 step 4 · double-tap turn · 3e652b6</div>
+<div id="buildTag" style="position:fixed;left:calc(env(safe-area-inset-left) + 6px);bottom:calc(env(safe-area-inset-bottom) + 4px);font:600 9px/1 system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999;letter-spacing:.04em">PLAYTEST · Phase 1 AI ally · 8d4e2ff</div>
 </body>
 </html>
