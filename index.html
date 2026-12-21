@@ -5156,7 +5156,7 @@ function stMeshes() {
 
 // ── reactions (VIOLET's matrix, transcribed into rules; NA pairs do nothing) ──
 function stSet(c, state, dur, next, extra) {
-  if (CM.actorNow) c.owner = CM.actorNow;
+  if (CM.actorNow) c.owner = CM.actorNow; else if (state === c.base) c.owner = 'world';   // back to its natural state → nobody's hazard
   c.state = state; c.t0 = simTime; c.until = dur ? simTime + dur : 0; c.next = next || null;
   if (extra) Object.assign(c, extra);
 }
@@ -5186,7 +5186,7 @@ function stRevert(c) {
   if (c.kind === 'crate') { c.p = c.home.slice(); stPlaceCrate(c); if (!WORLD.includes(c.box)) WORLD.push(c.box); c.vel = null; }
   if (c.kind === 'vent') c.cycle = 0;
   if (c.kind === 'perch') { c.hp = c.maxHp; if (!WORLD.includes(c.deck.perch)) { WORLD.push(c.deck.perch); for (const b of stBodies()) { const P = c.deck.perch; if (b.pos[0] > P.min[0] && b.pos[0] < P.max[0] && b.pos[2] > P.min[2] && b.pos[2] < P.max[2] && b.pos[1] < c.top) b.pos[1] = c.top; } } }
-  c.state = c.base; c.until = 0; c.next = null; c.t0 = simTime;
+  c.state = c.base; c.until = 0; c.next = null; c.t0 = simTime; c.owner = 'world';
 }
 function stCloud(kind, p, r, dur) {
   if (stActive() >= ST.caps.active) stMakeRoom(null);
@@ -5402,7 +5402,9 @@ function stFreezeBodies(c) { for (const b of stBodies()) if (Math.hypot(b.pos[0]
 // ── bodies: Maxel and every living enemy obey the same terrain ──
 function stBodies() { const B = [player, ...ENEMIES.filter(e => e.alive)]; if (allyStanding()) B.push(ally); return B; }
 function stSoaked(b) { return b === player ? (player.cmS && player.cmS.soaked > simTime) : (b.cm && b.cm.soaked > simTime); }
-function heroFriendly(b, owner) { return MP.coop && ((b === player && owner === 'ally') || (b === ally && owner === 'p1')); }
+// Founder (21 Dec): a hero is immune to every effect of hazards a hero created — your own casts where they land, and your ally's.
+// Hazards made by enemies or by the arena itself still affect you normally.
+function heroFriendly(b, owner) { return (b === player || (!!ally && b === ally)) && (owner === 'p1' || owner === 'ally'); }
 function stHurtBody(b, dmg, o = {}) {                     // dmg in matrix units; Maxel takes half (100 hp scale)
   if (heroFriendly(b, CM.actorNow)) { MP.ffBlocked = (MP.ffBlocked || 0) + 1; return; }   // a reaction the other hero set off right now
   if (b === ally) { if (dmg) allyHurt(dmg * 0.5, null, 'terrain'); if ((o.stun || o.freeze) && ally && !ally.downed) ally.staggerT = Math.max(ally.staggerT, Math.min(1.0, (o.stun || o.freeze) * 0.6)); return; }   // the AI ally: same rules as Maxel
@@ -5493,6 +5495,7 @@ function stStep(dt) {
       if (c.kind === 'deep' && c.state === 'deep') { if (!bodyImmune(b, ['water'])) stPushOut(b, c); continue; }
       const key = c.kind === 'grid' ? c.state : c.kind === 'spore' ? null : c.state === 'calm' && c.kind === 'deep' ? null : c.state;
       const fxd = ST_FX[key]; if (!fxd) continue;
+      if (heroFriendly(b, c.owner)) continue;   // a floor a hero changed: no slow, ice or root for the heroes
       if (fxd.ice) onIce = true;
       if (fxd.slow) slow = Math.min(slow, fxd.slow);
       if (fxd.root) slow = 0;
@@ -5807,6 +5810,7 @@ function stFuseStep(c, dt) {          // per-step behaviour of a live fusion cel
   for (const b of stBodies()) {
     if (b === player && player.pos[1] > 0.6 + (c.y || 0)) continue;
     if (Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) > c.r) continue;
+    if (heroFriendly(b, c.owner)) { MP.ffBlocked = (MP.ffBlocked || 0) + 1; continue; }   // own / ally fusion floor: no damage, slow, ice or pull
     stTick(b, F, dt, c);
     if (bodyImmune(b, CM_FORMS[c.fuse].elements)) continue;
     if (F.pull && b !== player && !b.T.static && !(b.knockT > 0)) { const dx = c.p[0] - b.pos[0], dz = c.p[1] - b.pos[2], l = Math.hypot(dx, dz) || 1; const k = (b.ar && b.ar.metallic ? 2 : 1) * F.pull; b.vel[0] += dx / l * k * dt * 6; b.vel[1] += dz / l * k * dt * 6; }
@@ -8003,6 +8007,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:calc(env(safe-area-inset-left) + 6px);bottom:calc(env(safe-area-inset-bottom) + 4px);font:600 9px/1 system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999;letter-spacing:.04em">PLAYTEST · AI ally fixes · 78f349a</div>
+<div id="buildTag" style="position:fixed;left:calc(env(safe-area-inset-left) + 6px);bottom:calc(env(safe-area-inset-bottom) + 4px);font:600 9px/1 system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999;letter-spacing:.04em">PLAYTEST · own-cast immunity · 82034bb</div>
 </body>
 </html>
