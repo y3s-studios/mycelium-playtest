@@ -67,12 +67,13 @@
   body.arena #saveBtn, body.arena #quest { display: none; }
   #cmSpawn, #cmWave, #cmEnd, #cmUpg { display: none; }
   /* v0.14 Founder: an upgrade after every survival wave */
-  body.arena #cmUpg.on { display: flex; flex-direction: column; gap: 10px; align-items: center; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); background: rgba(8,10,16,.86); padding: 14px 16px; border-radius: 14px; color: #fff; font: 700 14px system-ui, sans-serif; z-index: 41; border: 1px solid rgba(255,210,130,.5); }
-  #cmUpg .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  #cmUpg .row div { min-width: 104px; padding: 12px 8px; border-radius: 10px; text-align: center; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.35); font-size: 13px; }
+  body.arena #cmUpg.on { display: flex; flex-direction: column; gap: 10px; align-items: center; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); box-sizing: border-box; width: min(590px, calc(100% - 24px)); background: rgba(8,10,16,.97); padding: 14px 16px; border-radius: 14px; color: #fff; font: 700 14px system-ui, sans-serif; text-align: center; z-index: 41; border: 1px solid rgba(255,210,130,.5); }
+  #cmUpg .row { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  #cmUpg .row div { box-sizing: border-box; min-width: 0; padding: 12px 8px; border-radius: 10px; text-align: center; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.35); font-size: 13px; }
   #cmUp-atk { border-color: rgba(255,140,90,.9) !important; } #cmUp-def { border-color: rgba(120,200,255,.9) !important; } #cmUp-cd { border-color: rgba(150,255,170,.9) !important; } #cmUp-mag { border-color: rgba(220,150,255,.9) !important; }
   #cmUpg small { pointer-events: none; display: block; font-weight: 500; font-size: 11px; opacity: .8; margin-top: 4px; }
-  @media (max-height: 500px) { #cmUpg .row div { min-width: 86px; padding: 9px 6px; font-size: 11px; } }
+  @media (max-height: 500px) { body.arena #cmUpg.on { width: min(412px, calc(100% - 24px)); padding: 12px; } #cmUpg .row { gap: 6px; } #cmUpg .row div { padding: 9px 5px; font-size: 11px; } }   /* narrow enough to leave JUMP and STRIKE clear */
+  @media (max-width: 480px) { #cmUpg .row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   body.arena #cmSpawn.on { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: calc(100% - 130px); overflow-y: auto; position: absolute; left: calc(150px + env(safe-area-inset-left)); top: calc(100px + env(safe-area-inset-top)); background: rgba(0,0,0,.7); padding: 8px; border-radius: 10px; }
   #cmSpawn div { background: rgba(255,255,255,.12); color: #fff; font: 600 11px system-ui, sans-serif; padding: 7px 9px; border-radius: 7px; border-left: 4px solid var(--c, #888); }
   body.arena #cmWave { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(98px + env(safe-area-inset-top)); color: #fff; font: 800 14px system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 3px #000; pointer-events: none; }
@@ -8137,7 +8138,7 @@ window.__mycelium = {
   hang: () => player.hang ? { top: player.hang.top, id: player.hang.box.id || null, climbing: player.hang.climbT >= 0 } : null,
 };
 })();
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · upgrade cards fix · e2080c5</div>
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · wave upgrades · bcc0fc8</div>
 </body>
 </html>
