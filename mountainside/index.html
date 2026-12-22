@@ -65,7 +65,14 @@
   body.arena #cast .cmn { font-size: 12px; font-weight: 700; position: relative; z-index: 1; text-shadow: 0 1px 2px #000; }
   #cmCd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.45); pointer-events: none; }
   body.arena #saveBtn, body.arena #quest { display: none; }
-  #cmSpawn, #cmWave, #cmEnd { display: none; }
+  #cmSpawn, #cmWave, #cmEnd, #cmUpg { display: none; }
+  /* v0.14 Founder: an upgrade after every survival wave */
+  body.arena #cmUpg.on { display: flex; flex-direction: column; gap: 10px; align-items: center; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); background: rgba(8,10,16,.86); padding: 14px 16px; border-radius: 14px; color: #fff; font: 700 14px system-ui, sans-serif; z-index: 41; border: 1px solid rgba(255,210,130,.5); }
+  #cmUpg .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  #cmUpg .row div { min-width: 104px; padding: 12px 8px; border-radius: 10px; text-align: center; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.35); font-size: 13px; }
+  #cmUp-atk { border-color: rgba(255,140,90,.9) !important; } #cmUp-def { border-color: rgba(120,200,255,.9) !important; } #cmUp-cd { border-color: rgba(150,255,170,.9) !important; } #cmUp-mag { border-color: rgba(220,150,255,.9) !important; }
+  #cmUpg small { pointer-events: none; display: block; font-weight: 500; font-size: 11px; opacity: .8; margin-top: 4px; }
+  @media (max-height: 500px) { #cmUpg .row div { min-width: 86px; padding: 9px 6px; font-size: 11px; } }
   body.arena #cmSpawn.on { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: calc(100% - 130px); overflow-y: auto; position: absolute; left: calc(150px + env(safe-area-inset-left)); top: calc(100px + env(safe-area-inset-top)); background: rgba(0,0,0,.7); padding: 8px; border-radius: 10px; }
   #cmSpawn div { background: rgba(255,255,255,.12); color: #fff; font: 600 11px system-ui, sans-serif; padding: 7px 9px; border-radius: 7px; border-left: 4px solid var(--c, #888); }
   body.arena #cmWave { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(98px + env(safe-area-inset-top)); color: #fff; font: 800 14px system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 3px #000; pointer-events: none; }
@@ -218,6 +225,7 @@
   <div id="cmPanel"><div id="cmPanelTog">ARENA ▾</div><div id="cmReset">RESET TARGETS</div><div id="cmInf">INFUSE: OFF</div><div id="cmRM">REDUCED MOTION: OFF</div><div id="cmEn">ENEMIES ▸</div><div id="cmSurv">SURVIVAL ▸</div><div id="cmGod">INVULNERABLE: OFF</div><div id="cmAlly">AI ALLY: OFF</div><div id="cmRound">ROUND 1 ▸</div><div id="cmRoundDn">◂ ROUND DOWN</div><div id="cmCount">FORMS 0/21</div></div>
   <div id="cmList"><div id="cmListBody"></div></div>
   <div id="cmSpawn"></div><div id="cmWave"></div>
+  <div id="cmUpg"><b>WAVE CLEARED — CHOOSE AN UPGRADE</b><div class="row"><div id="cmUp-atk">+ ATTACK<small></small></div><div id="cmUp-def">+ DEFENSE<small></small></div><div id="cmUp-cd">FASTER MAGIC<small></small></div><div id="cmUp-mag">+ MAGIC POWER<small></small></div></div></div>
   <div id="cmEnd"><b></b><div id="cmRetry">RETRY WAVE</div><div id="cmRestart">RESTART FROM WAVE 1</div><div id="cmQuit">BACK TO TRAINING</div></div>
   <div id="rotate">Rotate to landscape for best play</div>
 </div>
@@ -3798,6 +3806,7 @@ function stepPlayerCombat(dt, mx, mz, mag) {
 
 function damagePlayer(n, src, o) {
   if (scene === 'arena' && CM.god) { burst([player.pos[0], player.pos[1] + 1.2, player.pos[2]], 6, 3, [0.7, 0.9, 1]); CM.godBlocked = (CM.godBlocked || 0) + n; return; }   // training invulnerability
+  n *= upgDef();   // v0.14 survival upgrade: defense
   if (player.hang) releaseHang(false);
   player.hp -= n; player.damageTaken += n; player.hitsTaken++;
   player.hurtT = 0.4;
@@ -3815,6 +3824,7 @@ function damagePlayer(n, src, o) {
 
 function damageEnemy(e, n, how, at) {
   if (!e.alive) return;
+  if (upgOn() && CM.hitBy !== 'enemy' && CM.actorNow !== 'enemy') { if (how === 'magic') n *= upgMag(); else if (how !== 'test' && how !== 'reflect' && how !== 'fire') n *= upgAtk(); }   // v0.14 survival upgrades — heroes (Maxel and the ally) share them
   if (e.iframeT > 0 && how !== 'test') { e.dodgedHits = (e.dodgedHits || 0) + 1; addPop('MISS', 'pop cmres', [e.pos[0], e.pos[1] + 2.2, e.pos[2]]); return; }   // Mirror Maxel's dodge i-frames
   if (e.guardT > 0 && how !== 'magic' && how !== 'test' && how !== 'reflect') {   // Mirror Maxel parries the blow and punishes
     e.guardT = 0; e.parries = (e.parries || 0) + 1; if (CM.hitBy === 'ally' && ally) { ally.staggerT = 0.6; ally.combo = null; } else player.staggerT = Math.max(player.staggerT, 0.6); fx.shake = 0.5;
@@ -4534,7 +4544,7 @@ function cmCastSelected() {
   archOnPlayerCast(to);
   const P = cmPlayVFX(id, from, to, rmScale);
   CM.casts.push({ id, from, to, t: 0, impactAt, lingerEnd, hit: false, lockId: a.lockId, P, travelAt: ph.charge.duration / rmScale, rootY: P ? P.en.root.position.y : from[1] });
-  CM.cd[id] = F.cooldown_s; CM.gcd = 0.35;
+  CM.cd[id] = F.cooldown_s * upgCd(); CM.gcd = 0.35;
   CM.castCount[id] = (CM.castCount[id] || 0) + 1;
   CM.log.push({ t: simTime, ev: 'cast', id });
   cmHud();
@@ -4986,7 +4996,7 @@ function cmHud() {
 function cmHudTick() {
   if (scene !== 'arena') return;
   const cd = document.getElementById('cmCd'); if (!cd) return;
-  const F = CM_FORMS[CM.sel], left = Math.max(CM.cd[CM.sel] || 0, CM.gcd), k = left > 0 ? left / Math.max(F.cooldown_s, 0.35) : 0;
+  const F = CM_FORMS[CM.sel], left = Math.max(CM.cd[CM.sel] || 0, CM.gcd), k = left > 0 ? Math.min(1, left / Math.max(F.cooldown_s * upgCd(), 0.35)) : 0;
   cd.style.height = (k * 100).toFixed(1) + '%';
   cmWheelTick();
 }
@@ -5001,6 +5011,7 @@ function cmUiClick(id) {
   else if (id === 'cmGod') CM.god = !CM.god;
   else if (id === 'cmAlly') { if (ally) { allyRemove(); cmHint('AI ally dismissed — solo'); } else { allySpawn(); cmHint('AI ally joined: it follows you, picks targets, dodges and parries, and detonates floors you prime'); } }
   else if (id === 'cmRound' || id === 'cmRoundDn') { const r = CM.trainRound || 1; CM.trainRound = id === 'cmRound' ? r % 20 + 1 : (r + 18) % 20 + 1; cmHint(`Training round ${CM.trainRound}: new spawns HP ×${roundHpMult(CM.trainRound).toFixed(2)}, armour ×${roundArmorMult(CM.trainRound).toFixed(2)}`); }
+  else if (id.startsWith('cmUp-')) upgPick(id.slice(5));
   else if (id === 'cmRetry') survStart(SURV.wave);
   else if (id === 'cmRestart') survStart(0);
   else if (id === 'cmQuit') survStop();
@@ -6172,6 +6183,7 @@ function allyNoteHit(e, n) { const by = CM.hitBy || 'p1'; e.lastHitBy = by; (e.d
 function allyHurt(n, src, how) {
   if (!allyStanding() || n <= 0) return 'none';
   if (ally.iframeT > 0) { ally.st.dodgedHits++; addPop('MISS', 'pop cmres', [ally.pos[0], ally.pos[1] + 2.2, ally.pos[2]]); return 'dodge'; }
+  n *= upgDef();   // v0.14 Founder: wave upgrades apply to the ally too
   ally.hp -= n; ally.flash = 1; ally.st.hurt += n;
   if (src && how !== 'terrain') { const dx = ally.pos[0] - src[0], dz = ally.pos[2] - src[2], l = Math.hypot(dx, dz) || 1, kb = n >= 20 ? 6 : 3.5; ally.vel = [dx / l * kb, dz / l * kb]; ally.staggerT = CFG.playerStagger; ally.combo = null; if (ally.state === 'combo') ally.state = 'follow'; }
   burst([ally.pos[0], ally.pos[1] + 1.2, ally.pos[2]], 8, 4, [1, 0.3, 0.25]);
@@ -6242,7 +6254,7 @@ function allyCast(id, to, lockId, why) {
   const impactAt = (ph.charge.duration + ph.cast_travel.duration) / rmScale, lingerEnd = (ph.charge.duration + ph.cast_travel.duration + ph.impact.duration + ph.linger.duration) / rmScale;
   const P = cmPlayVFX(id, from, t, rmScale);
   CM.casts.push({ id, from, to: t, t: 0, impactAt, lingerEnd, hit: false, lockId: lockId || null, P, travelAt: ph.charge.duration / rmScale, rootY: P ? P.en.root.position.y : from[1], by: 'ally' });
-  ally.mCd[id] = F.cooldown_s; ally.castLock = 0.6; ally.facing = Math.atan2(t[0] - from[0], t[2] - from[2]); ally.castAnim = 0.25;
+  ally.mCd[id] = F.cooldown_s * upgCd(); ally.castLock = 0.6; ally.facing = Math.atan2(t[0] - from[0], t[2] - from[2]); ally.castAnim = 0.25;
   ally.st.casts++; ally.st.formsCast[id] = (ally.st.formsCast[id] || 0) + 1; if (why === 'detonate') ally.st.detonations++;
   mpEvent('cast_event', { actor_id: 'ally', form_id: id, to: t.map(v => +v.toFixed(2)), why: why || 'attack' });
   return true;
@@ -6713,19 +6725,29 @@ const ENDLESS = [   // rounds 7+: rotating multi-boss squads, HP/armour keep sca
 const waveDef = i => i < WAVES.length ? WAVES[i] : ENDLESS[(i - WAVES.length) % ENDLESS.length];
 const roundHpMult = r => 1 + 0.18 * (r - 1), roundArmorMult = r => 1 + 0.15 * (r - 1);
 function cmRound() { return SURV.on ? SURV.wave + 1 : (CM.trainRound || 1); }
-const SURV = { on: false, wave: 0, state: 'off', t: 0, result: null, bestWave: 0, startT: 0 };
+const SURV = { on: false, wave: 0, state: 'off', t: 0, result: null, bestWave: 0, startT: 0, upg: { atk: 0, def: 0, cd: 0, mag: 0 }, pick: false };
+// v0.14 Founder: after each cleared wave Maxel picks one upgrade — it applies to the AI ally as well (stacks for the run; the next wave waits for the pick)
+const UPG = { atk: { step: 0.15, txt: n => `+${Math.round(n * 15)}% melee` }, def: { step: 0.12, txt: n => `−${Math.round((1 - Math.pow(0.88, n)) * 100)}% damage taken` },
+  cd: { step: 0.12, txt: n => `−${Math.round((1 - Math.max(0.4, Math.pow(0.88, n))) * 100)}% cooldowns` }, mag: { step: 0.15, txt: n => `+${Math.round(n * 15)}% spells` } };
+const upgOn = () => SURV.on && scene === 'arena';
+const upgAtk = () => upgOn() ? 1 + 0.15 * SURV.upg.atk : 1, upgMag = () => upgOn() ? 1 + 0.15 * SURV.upg.mag : 1;
+const upgDef = () => upgOn() ? Math.pow(0.88, SURV.upg.def) : 1, upgCd = () => upgOn() ? Math.max(0.4, Math.pow(0.88, SURV.upg.cd)) : 1;
+function upgShow(on) { const el = document.getElementById('cmUpg'); if (!el) return; el.classList.toggle('on', on); if (on) for (const k of Object.keys(UPG)) document.querySelector('#cmUp-' + k + ' small').textContent = `now: ${SURV.upg[k] ? UPG[k].txt(SURV.upg[k]) : 'none'} → ${UPG[k].txt(SURV.upg[k] + 1)}`; }
+function upgPick(k) { if (!SURV.pick || !UPG[k]) return false; SURV.upg[k]++; SURV.pick = false; SURV.t = 0; upgShow(false); cmHint(`Upgrade: ${UPG[k].txt(SURV.upg[k])} — next wave in 4 s`); return true; }
 function survStart(wave = 0) {
   SURV.on = true; SURV.wave = wave; SURV.state = 'breather'; SURV.t = 0; SURV.result = null; if (!wave) SURV.cleared = false; if (!wave) SURV.startT = simTime;
+  SURV.pick = false; upgShow(false); if (!wave) SURV.upg = { atk: 0, def: 0, cd: 0, mag: 0 };   // a fresh run starts without upgrades; a retry keeps them
   archClear(); cmResetTargets(); ENEMIES.length = 0;             // survival: no practice dummies
   Object.assign(player, { hp: CFG.playerHp, dead: false, pos: [0, 0, -4], vel: [0, 0, 0], staggerT: 0 }); player.cmS = null;
   if (ally) { allySpawn([player.pos[0] + 2.5, player.pos[2] - 2.5]); }   // a fresh ally for a fresh run
   CM.god = false; document.getElementById('cmEnd').classList.remove('on'); cmHud();
 }
-function survStop() { SURV.on = false; SURV.state = 'off'; archClear(); cmSpawnArena(); document.getElementById('cmEnd').classList.remove('on'); cmHud(); }
+function survStop() { SURV.on = false; SURV.state = 'off'; SURV.pick = false; upgShow(false); archClear(); cmSpawnArena(); document.getElementById('cmEnd').classList.remove('on'); cmHud(); }
 function survStep(dt) {
   if (!SURV.on) return;
   SURV.t += dt;
-  if (SURV.state === 'breather' && SURV.t >= (SURV.wave === 0 ? 2 : 4)) {
+  if (SURV.state === 'breather' && SURV.pick) SURV.t = 0;   // waiting for the upgrade pick
+  if (SURV.state === 'breather' && !SURV.pick && SURV.t >= (SURV.wave === 0 ? 2 : 4)) {
     stResetAll();                                                 // terrain cleanup between waves
     const W = waveDef(SURV.wave);
     for (const [id, n, zone, deck] of W.spawn) for (let i = 0; i < n; i++) {
@@ -6747,7 +6769,8 @@ function survStep(dt) {
       SURV.bestWave = Math.max(SURV.bestWave, SURV.wave + 1);
       if (SURV.wave === WAVES.length - 1 && !SURV.cleared) { SURV.cleared = true; SURV.clearT = Math.round(simTime - SURV.startT); }
       SURV.wave++; SURV.state = 'breather'; SURV.t = 0; player.hp = Math.min(CFG.playerHp, player.hp + 25); allyWaveCleared();
-      cmHint(SURV.wave === WAVES.length ? `ASCENSION CLEARED · ${SURV.clearT} s — endless rounds begin` : 'Wave cleared — breathe');
+      cmHint(SURV.wave === WAVES.length ? `ASCENSION CLEARED · ${SURV.clearT} s — endless rounds begin` : 'Wave cleared — choose an upgrade');
+      SURV.pick = true; upgShow(true);
       cmHud();
     }
     if (player.dead) { SURV.state = 'lost'; SURV.result = 'lost'; survEnd(`Fallen on wave ${SURV.wave + 1}`); }
@@ -8049,7 +8072,8 @@ window.__mycelium = {
     coverBoxes: () => ST.cells.filter(c => c.kind === 'cover').map(c => ({ p: c.p.map(v => +v.toFixed(2)), top: c.box.max[1], inWorld: WORLD.includes(c.box) })),
     v2Stats: () => ({ seen: ST.v2Seen ? ST.v2Seen.size : 0, count: ST.v2Count || 0, updrafts: ST.updrafts || 0, cap: ST.caps.active, active: stActive() }),
     waves: () => WAVES.map(w => ({ label: w.label, units: w.spawn.flatMap(([id, n]) => Array(n).fill(id)).map(id => ({ id, role: ARCH[id].role })) })),
-    surv: () => ({ on: SURV.on, wave: SURV.wave, state: SURV.state, result: SURV.result, best: SURV.bestWave, cleared: !!SURV.cleared, round: cmRound(), label: waveDef(SURV.wave).label }), survStart: w => survStart(w || 0), survStop: () => survStop(),
+    upgrade: k => upgPick(k), upg: () => ({ stacks: { ...SURV.upg }, pick: SURV.pick, shown: document.getElementById('cmUpg').classList.contains('on'), mult: { atk: upgAtk(), def: upgDef(), cd: upgCd(), mag: upgMag() } }),
+    surv: () => ({ on: SURV.on, wave: SURV.wave, state: SURV.state, pick: SURV.pick, result: SURV.result, best: SURV.bestWave, cleared: !!SURV.cleared, round: cmRound(), label: waveDef(SURV.wave).label }), survStart: w => survStart(w || 0), survStop: () => survStop(),
     shots: () => eShots.map(s => ({ el: s.el || null, lob: !!s.lob, p: s.p.map(v => +v.toFixed(2)) })),
     castAt: (id, x, y, z) => { CM.sel = id; CM.cd = {}; CM.gcd = 0; CM.forceAim = [x, y, z]; return cmCastSelected(); },
     hurtMe: n => damagePlayer(n, [player.pos[0], 0, player.pos[2] - 1]),
@@ -8114,6 +8138,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · six elements + mountainside + ally · 72bbf8d</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · wave upgrades · bcc0fc8</div>
 </body>
 </html>
