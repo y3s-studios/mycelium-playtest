@@ -4267,7 +4267,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float shTap(vec2 uv, float z){ return step(z, texture2D(uSM, uv).r); }
 float shadow(vec3 s, float ndl){
   if (uShOn < 0.5 || s.x < 0.01 || s.y < 0.01 || s.x > 0.99 || s.y > 0.99 || s.z > 1.0) return 1.0;
-  float z = s.z - 0.0007 - 0.0016 * (1.0 - ndl); vec2 t = vec2(1.0 / 1536.0), p = s.xy / t - 0.5, f = fract(p), b = (floor(p) + 0.5) * t;
+  float z = s.z - 0.00025 - 0.0009 * (1.0 - ndl); vec2 t = vec2(1.0 / 1536.0), p = s.xy / t - 0.5, f = fract(p), b = (floor(p) + 0.5) * t;
   float v = 0.0;                                             // 3×3 soft edge, weighted so it doesn't stair-step
   for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) { vec2 o = vec2(float(x), float(y));
     float wx = x == -1 ? 1.0 - f.x : x == 2 ? f.x : 1.0, wy = y == -1 ? 1.0 - f.y : y == 2 ? f.y : 1.0; v += wx * wy * shTap(b + o * t, z); }
@@ -4308,7 +4308,7 @@ void main(){
     vec3 pl = vec3(0.0), ps = vec3(0.0);
     for (int i = 0; i < 6; i++) { vec3 d = uPL[i].xyz - vW; float l = length(d) + 0.001, a = clamp(1.0 - l / uPL[i].w, 0.0, 1.0); a *= a; d /= l;
       pl += uPC[i] * a * (0.25 + 0.75 * max(dot(n, d), 0.0)); ps += uPC[i] * a * pow(max(dot(n, normalize(d + V)), 0.0), 24.0) * gloss * 0.6; }
-    pl /= 1.0 + 1.25 * max(pl.r, max(pl.g, pl.b)); ps /= 1.0 + 2.0 * max(ps.r, max(ps.g, ps.b));      // many spells at once: rich, never white
+    pl /= 1.0 + 1.8 * max(pl.r, max(pl.g, pl.b)); ps /= 1.0 + 2.0 * max(ps.r, max(ps.g, ps.b));      // many spells at once: rich, never white
     light += pl; spec += ps;
     float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0) * (1.0 - step(0.5, n.y));
     col = c * light + spec + vec3(0.30, 0.34, 0.52) * rim * 0.28;
@@ -7185,12 +7185,13 @@ function gfxShadowPass() {
   GFX.casters = GFX.next; GFX.next = []; GFX.shadowDraws = 0;
   if (GFX.level < 2 || GFX.noSh || scene !== 'arena' || !GFX.casters.length) return false;
   const R = 26, S = GFX_SUN, V0 = lookAt([S[0] * 60, S[1] * 60, S[2] * 60], [0, 0, 0], [0, 1, 0]), f = [player.pos[0] + Math.sin(cam.yaw) * 12, 0, player.pos[2] + Math.cos(cam.yaw) * 12], tex = 2 * R / 1536;
-  const cx = Math.round((V0[0] * f[0] + V0[4] * f[1] + V0[8] * f[2]) / tex) * tex, cy = Math.round((V0[1] * f[0] + V0[5] * f[1] + V0[9] * f[2]) / tex) * tex, n = 1, fa = 130;
+  const cx = Math.round((V0[0] * f[0] + V0[4] * f[1] + V0[8] * f[2]) / tex) * tex, cy = Math.round((V0[1] * f[0] + V0[5] * f[1] + V0[9] * f[2]) / tex) * tex, n = 15, fa = 105;
   gfxSVP = mul([1 / R, 0, 0, 0, 0, 1 / R, 0, 0, 0, 0, -2 / (fa - n), 0, -cx / R, -cy / R, -(fa + n) / (fa - n), 1], V0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, GFX.smf); gl.viewport(0, 0, 1536, 1536); gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.useProgram(GFX.sh.p); gl.uniformMatrix4fv(GFX.sh.u.uSVP, false, gfxSVP); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
   if (GFX.shPos !== aPos) gl.enableVertexAttribArray(GFX.shPos); let m0 = null;
   for (const [m, mesh] of GFX.casters) { if (mesh !== m0) { m0 = mesh; gl.bindBuffer(gl.ARRAY_BUFFER, mesh.b); gl.vertexAttribPointer(GFX.shPos, 3, gl.FLOAT, false, 24, 0); } gl.uniformMatrix4fv(GFX.sh.u.uM, false, m); gl.drawArrays(gl.TRIANGLES, 0, mesh.n); GFX.shadowDraws++; }
+  mxShadow();
   gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(prog); curMesh = null;
   return true;
 }
@@ -7228,9 +7229,219 @@ function gfxUniforms(shadowOn) {
   for (let i = 0; i < 6; i++) { const l = L[i]; if (!l) { gfxPL.set([0, -999, 0, 0.01], i * 4); gfxPC.set([0, 0, 0], i * 3); continue; } const k = l.k * (l.max ? (l.life / l.max) ** 1.5 : 1); gfxPL.set([l.p[0], l.p[1], l.p[2], l.r], i * 4); gfxPC.set([l.c[0] * k, l.c[1] * k, l.c[2] * k], i * 3); }
   gl.uniform4fv(U.uPL, gfxPL); gl.uniform3fv(U.uPC, gfxPC);
 }
+// ───────────────────────── v0.16 Maxel, from the Founder's character sheets (22 Dec) ─────────────────────────
+// One smooth skinned mesh built here in code: wool shawl and hood, tunic, belts, sack, patched trousers, leg wraps, boots, wrist wraps,
+// painted face and individual hair locks. Drawing only: collision, reach, timing and pose() (read by nothing else) are unchanged.
+const MXL = { ok: false, cur: null, last: 0, dbg: {}, mats: new Float32Array(20 * 16), vis: false };
+const MXJ = [   // joint: [parent, x, y, z] in the bind pose (facing +z, his left is +x, arms hanging)
+  [-1, 0, 0.88, 0], [0, 0, 1.00, 0], [1, 0, 1.40, 0.005], [1, 0.165, 1.30, 0], [3, 0.172, 1.075, 0], [4, 0.172, 0.865, 0], [1, -0.165, 1.30, 0], [6, -0.172, 1.075, 0], [7, -0.172, 0.865, 0],
+  [0, 0.080, 0.86, 0], [9, 0.085, 0.475, 0], [10, 0.085, 0.095, 0], [0, -0.080, 0.86, 0], [12, -0.085, 0.475, 0], [13, -0.085, 0.095, 0],
+  [1, 0, 1.30, -0.10], [1, 0, 1.30, 0.10], [0, -0.17, 0.93, 0.05], [5, 0.172, 0.785, 0.005], [8, -0.172, 0.785, 0.005]];
+function mxBuild() {
+  const V = [], I = []; let sd = 9137; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, S = () => R() * 2 - 1;
+  const mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)], sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const C = { plum: [0.44, 0.205, 0.265], plumD: [0.27, 0.115, 0.165], thread: [0.80, 0.55, 0.42], wool: [0.66, 0.55, 0.45], woolD: [0.47, 0.37, 0.30], coal: [0.215, 0.185, 0.205], coalD: [0.13, 0.11, 0.125], wrap: [0.46, 0.415, 0.42], leather: [0.255, 0.180, 0.150], leatherL: [0.36, 0.255, 0.205], sole: [0.36, 0.26, 0.19], brass: [0.62, 0.47, 0.30], skin: [0.90, 0.665, 0.54], skinD: [0.78, 0.50, 0.40], hair: [0.215, 0.158, 0.170], hairL: [0.40, 0.295, 0.295], glove: [0.225, 0.195, 0.21], patch: [0.42, 0.31, 0.27] };
+  // a (rows × cols) surface with smooth normals; f(u, v) → { p, c, m, b: [bone, bone2, weight2] }
+  function surf(rows, cols, f, closed = true) {
+    const n0 = V.length / 13, G = []; for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) G.push(f(i / rows, j / cols));
+    const N = G.map(() => [0, 0, 0]), w = cols + 1, F = [];
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * w + j; F.push([a, a + 1, a + w], [a + 1, a + w + 1, a + w]); }
+    for (const [a, b, c] of F) { const A = G[a].p, B = G[b].p, D = G[c].p, x = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], y = [D[0] - A[0], D[1] - A[1], D[2] - A[2]], q = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; for (const k of [a, b, c]) for (let z = 0; z < 3; z++) N[k][z] += q[z]; }
+    if (closed) for (let i = 0; i <= rows; i++) { const a = i * w, b = a + cols; for (let z = 0; z < 3; z++) N[a][z] = N[b][z] = N[a][z] + N[b][z]; }
+    // point the normals away from the surface's own middle line
+    let flip = 0; for (let i = 0; i <= rows; i++) { const m = [0, 0, 0]; for (let j = 0; j < cols; j++) for (let z = 0; z < 3; z++) m[z] += G[i * w + j].p[z] / cols; for (let j = 0; j < cols; j++) { const k = i * w + j; flip += (G[k].p[0] - m[0]) * N[k][0] + (G[k].p[1] - m[1]) * N[k][1] + (G[k].p[2] - m[2]) * N[k][2]; } }
+    const s = closed && flip < 0 ? -1 : 1;
+    G.forEach((g, k) => { const l = Math.hypot(...N[k]) || 1, b = g.b; V.push(...g.p, N[k][0] / l * s, N[k][1] / l * s, N[k][2] / l * s, ...g.c, g.m, b[0], b.length > 1 ? b[1] : b[0], b.length > 1 ? b[2] : 0); });
+    for (const [a, b, c] of F) s > 0 ? I.push(n0 + a, n0 + b, n0 + c) : I.push(n0 + a, n0 + c, n0 + b);
+  }
+  // a vertical tube through keyed rings [y, x, z, rx, rz]; smooth between keys
+  const ring = (K, u) => { const t = u * (K.length - 1), i = Math.min(K.length - 2, Math.floor(t)), f = t - i, g = k => K[Math.max(0, Math.min(K.length - 1, k))], a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); return b.map((_, z) => 0.5 * (2 * b[z] + (c[z] - a[z]) * f + (2 * a[z] - 5 * b[z] + 4 * c[z] - d[z]) * f * f + (3 * b[z] - a[z] - 3 * c[z] + d[z]) * f * f * f)); };
+  const tube = (K, rows, cols, o) => surf(rows, cols, (u, v) => { const q = ring(K, u), a = v * 2 * Math.PI, w = 1 + (o.fold ? o.fold(u, a) : 0), p = [q[1] + Math.sin(a) * q[3] * w, q[0] + (o.dy ? o.dy(u, a) : 0), q[2] + Math.cos(a) * q[4] * w]; return { p, c: typeof o.c === 'function' ? o.c(u, a, p) : o.c, m: o.m, b: o.b(p, u, a) }; });
+  const ball2 = (c, r, rows, cols, o) => surf(rows, cols, (u, v) => { const th = u * Math.PI, a = v * 2 * Math.PI, d = [Math.sin(th) * Math.sin(a), Math.cos(th), Math.sin(th) * Math.cos(a)]; let p = [c[0] + d[0] * r[0], c[1] + d[1] * r[1], c[2] + d[2] * r[2]]; if (o.f) p = o.f(p, d, u, a); return { p, c: typeof o.c === 'function' ? o.c(p, d) : o.c, m: o.m, b: o.b }; });
+  const box2 = (c, h, col, m, b) => ball2(c, h, 8, 12, { c: col, m, b, f: (p, d) => { const k = 1 / Math.pow(Math.abs(d[0]) ** 6 + Math.abs(d[1]) ** 6 + Math.abs(d[2]) ** 6, 1 / 6); return [c[0] + d[0] * h[0] * k, c[1] + d[1] * h[1] * k, c[2] + d[2] * h[2] * k]; } });
+
+  // ── tunic: chest to the ragged hem over the hips
+  tube([[1.36, 0, -0.005, 0.085, 0.07], [1.30, 0, 0, 0.150, 0.095], [1.18, 0, 0, 0.152, 0.108], [1.06, 0, 0, 0.136, 0.100], [0.985, 0, 0, 0.132, 0.098], [0.90, 0, 0, 0.168, 0.130], [0.80, 0, 0.002, 0.203, 0.156], [0.725, 0, 0.004, 0.222, 0.172]], 26, 40, {
+    m: 2, c: (u, a) => mix3(C.wool, C.woolD, sm(0.9, 1, u) * 0.7 + 0.25 * (0.5 + 0.5 * Math.sin(a * 9 + u * 4)) * sm(0.55, 1, u)), fold: (u, a) => sm(0.55, 1, u) * (0.05 * Math.sin(a * 7 + 1) + 0.03 * Math.sin(a * 13)), dy: (u, a) => u > 0.97 ? 0.020 * Math.sin(a * 11) + 0.013 * Math.sin(a * 23 + 2) + (Math.sin(a) > 0.5 ? -0.02 : 0) : 0,
+    b: (p, u) => p[1] > 1.0 ? [0, 1, sm(0.97, 1.10, p[1])] : [0, p[0] > 0 ? 9 : 12, sm(0.90, 0.74, p[1]) * 0.78 * sm(0.0, 0.07, Math.abs(p[0]))] });
+  // belts, buckles, pouch
+  const belt = (y, sl, rx, rz, h) => tube([[y + h, 0, 0, rx * 0.985, rz * 0.985], [y + h * 0.7, 0, 0, rx, rz], [y - h * 0.7, 0, 0, rx, rz], [y - h, 0, 0, rx * 0.985, rz * 0.985]], 5, 40, { m: 4, c: C.leather, dy: (u, a) => sl * Math.sin(a), b: () => [0] });
+  belt(0.988, 0, 0.146, 0.112, 0.019); belt(0.905, 0.026, 0.178, 0.142, 0.017);
+  for (const [x, y, z] of [[0, 0.988, 0.113], [-0.035, 0.900, 0.143]]) { box2([x, y, z], [0.026, 0.024, 0.006], C.brass, 8, [0]); box2([x, y, z + 0.003], [0.016, 0.014, 0.006], C.leather, 4, [0]); }
+  box2([0.135, 0.862, 0.095], [0.040, 0.042, 0.026], C.leatherL, 4, [0]); box2([0.137, 0.884, 0.108], [0.043, 0.022, 0.018], C.leather, 4, [0]); ball2([0.140, 0.868, 0.127], [0.006, 0.006, 0.005], 5, 8, { c: C.brass, m: 8, b: [0] });
+  // the drawstring sack on his right hip
+  ball2([-0.178, 0.790, 0.055], [0.088, 0.098, 0.078], 16, 24, { m: 4, b: [17], c: (p, d) => mix3(C.leatherL, C.leather, 0.35 + 0.35 * Math.sin(p[0] * 60 + p[1] * 45) * 0.5 + 0.3 * Math.max(0, d[1])), f: (p, d, u, a) => { const k = d[1] > 0.35 ? 1 - 0.62 * sm(0.35, 0.95, d[1]) : 1, w = 1 + 0.05 * Math.sin(a * 8) * sm(-0.2, 0.8, d[1]); return [-0.178 + (p[0] + 0.178) * k * w, p[1] + (d[1] > 0.6 ? 0.022 : 0), 0.055 + (p[2] - 0.055) * k * w]; } });
+  tube([[0.935, -0.178, 0.055, 0.046, 0.040], [0.912, -0.178, 0.055, 0.036, 0.032], [0.898, -0.178, 0.055, 0.026, 0.024], [0.884, -0.178, 0.055, 0.036, 0.034]], 8, 20, { m: 4, c: C.leatherL, fold: (u, a) => 0.14 * Math.sin(a * 8), b: () => [17] });
+  for (const k of [0, 1]) tube([[0.898, -0.165 + k * 0.012, 0.082, 0.005, 0.005], [0.85, -0.150 + k * 0.022, 0.128, 0.0045, 0.0045], [0.80, -0.148 + k * 0.026, 0.135, 0.0045, 0.0045], [0.782, -0.148 + k * 0.026, 0.134, 0.009, 0.009], [0.770, -0.148 + k * 0.026, 0.133, 0.004, 0.004]], 10, 6, { m: 4, c: C.sole, b: () => [17] });
+
+  // ── legs: baggy wool trousers gathered at the calf, wraps, boots
+  for (const s of [1, -1]) {
+    const T = s > 0 ? 9 : 12, x = s * 0.083, LK = [[0.905, s * 0.066, 0, 0.072, 0.086], [0.80, s * 0.080, 0, 0.088, 0.098], [0.66, x, 0.002, 0.096, 0.104], [0.54, x, 0.004, 0.086, 0.093], [0.45, x, 0, 0.088, 0.094], [0.375, x, -0.004, 0.100, 0.102], [0.325, x, -0.004, 0.088, 0.090], [0.292, x, 0, 0.056, 0.058]];
+    const fold = (u, a) => 0.035 * Math.sin(a * 5 + u * 9 + s) + 0.05 * sm(0.5, 0.95, u) * Math.sin(u * 46 + Math.sin(a * 2 + s) * 1.6), bw = p => p[1] > 0.80 ? [T, 0, sm(0.80, 0.91, p[1]) * 0.6] : [T, T + 1, sm(0.545, 0.405, p[1])];
+    tube(LK, 34, 26, { m: 3, c: (u, a) => mix3(C.coal, C.coalD, 0.5 + 0.5 * Math.sin(u * 46 + a * 2) * sm(0.45, 0.9, u)), fold, b: bw });
+    if (s < 0) surf(8, 8, (u, v) => { const t = 0.40 + u * 0.115, a = -0.42 + v * 0.95 + 0.04 * Math.sin(u * 9), q = ring(LK, t), w = 1.035 + fold(t, a), edge = u < 0.07 || u > 0.93 || v < 0.07 || v > 0.93, p = [q[1] + Math.sin(a) * q[3] * w, q[0], q[2] + Math.cos(a) * q[4] * w]; return { p, c: edge ? C.thread.map(z => z * 0.75) : C.patch, m: 2, b: bw(p) }; }, false);   // the stitched knee patch
+    tube([[0.312, x, 0, 0.048, 0.050], [0.27, x, -0.003, 0.053, 0.057], [0.20, x, -0.001, 0.049, 0.052], [0.13, x, 0.002, 0.047, 0.050]], 16, 20, { m: 7, c: C.wrap, fold: (u, a) => 0.035 * Math.sin(u * 40 + a * 2), b: () => [T + 1] });
+    tube([[0.195, x, 0.002, 0.060, 0.064], [0.185, x, 0.002, 0.066, 0.070], [0.165, x, 0.002, 0.066, 0.070], [0.150, x, 0.002, 0.059, 0.063], [0.115, x, 0.004, 0.058, 0.064], [0.06, x, 0.010, 0.056, 0.072]], 16, 22, { m: 4, c: (u) => mix3(C.leatherL, C.leather, sm(0.1, 0.4, u)), b: p => [T + 2, T + 1, sm(0.09, 0.17, p[1])] });
+    const shoe = (y0, y1, g, col, m) => surf(18, 18, (u, v) => { const z = mix(-0.072 - g, 0.158 + g, u), a = v * 2 * Math.PI, e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 3.2)), 0.5), wx = (0.041 + 0.013 * sm(0.35, 0.75, u) + g) * e, top = mix(y1, y1 * 0.66, sm(0.35, 0.95, u)), hy = (top - y0) / 2 * Math.pow(e, 0.7), ca = Math.cos(a), sa = Math.sin(a); return { p: [x + s * 0.004 * u + Math.sign(sa) * Math.pow(Math.abs(sa), 0.75) * wx, y0 + (top - y0) / 2 + Math.sign(ca) * Math.pow(Math.abs(ca), 0.75) * hy, z], c: col, m, b: [T + 2] }; });
+    shoe(0.018, 0.112, 0, C.leather, 4); shoe(0, 0.027, 0.006, C.sole, 4);
+    tube([[0.128, x, 0.012, 0.064, 0.070], [0.118, x, 0.014, 0.067, 0.075], [0.100, x, 0.018, 0.064, 0.078], [0.092, x, 0.018, 0.060, 0.072]], 5, 20, { m: 4, c: C.leatherL, b: () => [T + 2] }); box2([x + s * 0.050, 0.110, 0.052], [0.012, 0.013, 0.010], C.brass, 8, [T + 2]);
+  }
+  ball2([0, 0.86, 0], [0.135, 0.075, 0.112], 10, 20, { m: 3, c: C.coalD, b: [0] });
+
+  // ── arms: tunic sleeve with a rolled cuff, bare forearm, wrist wraps and fingerless gloves, hand
+  for (const s of [1, -1]) {
+    const U = s > 0 ? 3 : 6, F = s > 0 ? 18 : 19, x = s * 0.170, el = p => [U, U + 1, sm(1.12, 1.03, p[1])];
+    tube([[1.355, s * 0.140, 0, 0.030, 0.040], [1.325, s * 0.150, 0, 0.044, 0.052], [1.25, s * 0.163, 0, 0.052, 0.058], [1.17, x, 0, 0.060, 0.064], [1.115, x, 0, 0.064, 0.067]], 14, 20, { m: 2, c: C.wool, fold: (u, a) => 0.05 * Math.sin(u * 17 + a * 2), b: p => p[1] > 1.28 ? [U, 1, sm(1.28, 1.36, p[1]) * 0.7] : el(p) });
+    tube([[1.142, x, 0, 0.058, 0.060], [1.138, x, 0, 0.071, 0.074], [1.110, x, 0, 0.074, 0.077], [1.084, x, 0, 0.069, 0.071], [1.086, x, 0, 0.044, 0.046]], 10, 22, { m: 2, c: (u) => mix3(C.wool, C.woolD, u * 0.5), fold: (u, a) => 0.03 * Math.sin(a * 5 + u * 6), b: el });
+    tube([[1.13, x, 0, 0.040, 0.042], [1.075, x, 0, 0.038, 0.041], [1.02, x, 0, 0.038, 0.041], [0.94, x, 0, 0.031, 0.034], [0.88, x, 0, 0.026, 0.030]], 12, 16, { m: 5, c: C.skin, b: el });
+    tube([[0.962, x, 0, 0.034, 0.037], [0.955, x, 0, 0.040, 0.043], [0.905, x, 0, 0.037, 0.041], [0.868, x, 0, 0.033, 0.040]], 12, 18, { m: 7, c: mix3(C.glove, C.wrap, 0.3), fold: (u, a) => 0.05 * Math.sin(u * 26 + a), b: () => [U + 1] });
+    tube([[0.885, x, 0, 0.031, 0.036], [0.850, x, 0.002, 0.028, 0.044], [0.815, x, 0.003, 0.026, 0.049], [0.782, x, 0.003, 0.022, 0.047], [0.772, x, 0.003, 0.010, 0.030]], 10, 18, { m: 3, c: C.glove, b: p => [U + 2, U + 1, sm(0.86, 0.885, p[1])] });
+    for (let f = 0; f < 4; f++) { const z = 0.036 - f * 0.022, L = [0.070, 0.078, 0.074, 0.060][f]; tube([[0.790, x, z, 0.0115, 0.0115], [0.770, x, z, 0.0120, 0.0115], [0.768, x, z, 0.0098, 0.0098], [0.785 - L * 0.6, x - s * 0.004, z, 0.0094, 0.0094], [0.785 - L, x - s * 0.010, z, 0.0068, 0.0068], [0.783 - L, x - s * 0.010, z, 0.001, 0.001]], 10, 8, { m: 5, c: (u) => u < 0.36 ? C.glove : C.skin, b: () => [F] }); }
+    tube([[0.848, x, 0.036, 0.010, 0.010], [0.822, x - s * 0.006, 0.056, 0.0125, 0.0125], [0.800, x - s * 0.010, 0.064, 0.0105, 0.0105], [0.778, x - s * 0.013, 0.066, 0.0075, 0.0075], [0.775, x - s * 0.013, 0.066, 0.001, 0.001]], 9, 8, { m: 5, c: (u) => u < 0.45 ? C.glove : C.skin, b: () => [U + 2] });
+  }
+
+  // ── head
+  const HC = [0, 1.552, 0.012], HR = [0.106, 0.134, 0.116];
+  tube([[1.50, 0, -0.012, 0.047, 0.050], [1.42, 0, -0.012, 0.045, 0.047], [1.35, 0, -0.012, 0.055, 0.052], [1.31, 0, -0.01, 0.085, 0.06]], 10, 18, { m: 5, c: (u) => mix3(C.skinD, C.skin, 0.35 + 0.4 * u), b: p => [1, 2, sm(1.36, 1.47, p[1])] });
+  const face = (p, d) => { let [x, y, z] = p; const low = sm(0.02, -1.0, d[1]), fr = sm(-0.1, 0.8, d[2]);
+    x *= 1 - 0.50 * Math.pow(low, 1.7); z = HC[2] + (z - HC[2]) * (1 - 0.18 * low * (1 - fr)); if (d[2] > 0) z -= 0.010 * sm(0.55, 0, Math.abs(d[0])) * sm(0.2, 0.55, d[1] + 0.35) * 0.5;
+    const nx = d[0] / 0.15, ny = (d[1] + 0.20) / 0.15; if (d[2] > 0) { z += 0.0165 * Math.exp(-nx * nx * 1.6 - ny * ny); z += 0.006 * Math.exp(-((d[0] / 0.35) ** 2) - ((d[1] + 0.82) / 0.16) ** 2); z -= 0.006 * (Math.exp(-(((Math.abs(d[0]) - 0.36) / 0.17) ** 2) - ((d[1] - 0.03) / 0.15) ** 2)); }
+    y -= 0.006 * low * fr; return [x, y, z]; };
+  ball2(HC, HR, 34, 44, { m: 9, c: (p, d) => mix3(C.skin, C.skinD, 0.30 * sm(-0.45, -1, d[1])), b: [2], f: face });
+  for (const s of [1, -1]) ball2([s * 0.108, 1.540, -0.004], [0.014, 0.034, 0.021], 10, 12, { m: 5, c: (p, d) => mix3(C.skin, C.skinD, d[0] * s > 0.5 && Math.abs(d[1]) < 0.6 ? 0.55 : 0.1), b: [2], f: (p, d) => [p[0] + s * 0.008 * Math.max(0, -d[2]), p[1], p[2]] });
+  // hair: a dark cap under ~110 tapered, flicked locks that fall from a whorl at the crown
+  const hr = [0.127, 0.148, 0.137], HB = [0, 1.562, 0.002];
+  ball2(HB, hr, 18, 30, { m: 6, c: C.hair.map(v => v * 0.75), b: [2], f: (p, d) => { const lim = d[2] > 0.35 ? 0.42 : d[2] > -0.25 ? 0.02 + 0.6 * (d[2] + 0.25) : -0.52; return d[1] < lim ? [HB[0] + d[0] * hr[0] * 0.70, HB[1] + Math.max(d[1], lim - 0.12) * hr[1] * 0.9, HB[2] + d[2] * hr[2] * 0.70] : p; } });
+  const lock = (pts, w, shade) => { const n = pts.length - 1, rows = 8; surf(rows, 6, (u, v) => { const q = ring(pts, u), q2 = ring(pts, Math.min(1, u + 0.04)), q1 = ring(pts, Math.max(0, u - 0.04)), t = [q2[0] - q1[0], q2[1] - q1[1], q2[2] - q1[2]], tl = Math.hypot(...t) || 1, o = [q[0] - HB[0], q[1] - HB[1], q[2] - HB[2]], T = t.map(z => z / tl); let sd2 = [T[1] * o[2] - T[2] * o[1], T[2] * o[0] - T[0] * o[2], T[0] * o[1] - T[1] * o[0]]; const sl = Math.hypot(...sd2) || 1; sd2 = sd2.map(z => z / sl); const up = [sd2[1] * T[2] - sd2[2] * T[1], sd2[2] * T[0] - sd2[0] * T[2], sd2[0] * T[1] - sd2[1] * T[0]];
+      const a = v * 2 * Math.PI, wd = w * (0.35 + 0.65 * sm(0, 0.25, u)) * Math.pow(Math.max(0, 1 - Math.pow(u, 2.2)), 0.8) + 0.0006, k = Math.cos(a) * wd, h = Math.sin(a) * wd * 0.42, p = [q[0] + sd2[0] * k + up[0] * h, q[1] + sd2[1] * k + up[1] * h, q[2] + sd2[2] * k + up[2] * h]; return { p, c: mix3(C.hair, C.hairL, Math.max(0, Math.min(1, shade + 0.45 * sm(0.15, 0.45, u) * (1 - sm(0.5, 0.95, u))))), m: 6, b: [2] }; }); };
+  const on = (th, az, k) => [HB[0] + Math.sin(th) * Math.sin(az) * hr[0] * k, HB[1] + Math.cos(th) * hr[1] * k, HB[2] + Math.sin(th) * Math.cos(az) * hr[2] * k];
+  for (const [count, t0, t1, w, k0, fl] of [[15, 0.10, 1.10, 0.037, 1.08, 0.026], [19, 0.42, 1.52, 0.036, 1.07, 0.044], [20, 0.80, 1.96, 0.032, 1.04, 0.046], [14, 1.25, 2.36, 0.026, 0.98, 0.022]]) for (let i = 0; i < count; i++) {
+    const az = (i + 0.35 * S()) / count * 2 * Math.PI, front = Math.cos(az), side = Math.abs(Math.sin(az)); if (t0 > 1 && front > -0.05) continue; if (t0 > 0.7 && front > 0.62) continue;
+    let e = t1 + 0.14 * S(); if (front > 0.35) e = Math.min(e, 1.38 + 0.10 * S()); else if (front > -0.1) e = Math.min(e, 1.86 + 0.1 * S());
+    const tw = 0.30 * S() + 0.12, f = fl * (0.6 + 0.9 * R()), P = []; for (let q = 0; q <= 4; q++) { const u = q / 4, z = on(mix(t0, e, u), az + tw * u * u, k0 + 0.085 * Math.sin(u * Math.PI) + 0.03 * R()); if (q === 4) { z[0] += Math.sin(az + tw * 2) * f; z[2] += Math.cos(az + tw * 2) * f; z[1] += f * 0.55; } P.push(z); } lock(P, w * (0.85 + 0.35 * R()), 0.22 * R()); }
+  // fringe: long pieces that part over the brow and stop at the eyes
+  for (const [x0, x1, y1, w] of [[-0.012, 0.010, 1.548, 0.019], [0.020, 0.030, 1.578, 0.018], [-0.030, -0.022, 1.572, 0.019], [0.040, 0.062, 1.572, 0.019], [-0.050, -0.064, 1.566, 0.018], [0.062, 0.092, 1.520, 0.018], [-0.066, -0.095, 1.518, 0.018], [0.084, 0.114, 1.488, 0.016], [-0.086, -0.116, 1.484, 0.016], [0.004, -0.030, 1.575, 0.016], [-0.008, 0.045, 1.580, 0.015]]) { const z1 = HB[2] + hr[2] * Math.sqrt(Math.max(0.04, 1 - (x1 / 0.135) ** 2)) + 0.010; lock([[x0 * 0.5, 1.700, 0.040], [x0 * 0.9, 1.684, 0.092], [mix(x0, x1, 0.45), 1.640, mix(0.122, z1, 0.4)], [mix(x0, x1, 0.8), mix(1.640, y1, 0.62), z1 + 0.006], [x1 + (x1 - x0) * 0.15, y1, z1]], w * 1.18, 0.15 + 0.2 * R()); }
+  // the curls that stand up at the crown
+  for (const [dx, dz, h] of [[0.080, 0.035, 0.046], [-0.066, 0.050, 0.038], [0.040, -0.070, 0.030], [-0.090, -0.020, 0.026]]) lock([[0, 1.698, -0.010], [dx * 0.25, 1.708 + h * 0.7, dz * 0.25 - 0.008], [dx * 0.75, 1.704 + h, dz * 0.75], [dx * 1.25, 1.700 + h * 0.55, dz * 1.2], [dx * 1.45, 1.692 + h * 0.05, dz * 1.35]], 0.021, 0.30);
+
+  // ── the plum wool shawl: longer points front and back, resting on the shoulders, stitched along the hem
+  const sw = p => { const a = Math.abs(p[0]), k = sm(0.115, 0.225, a) * sm(1.40, 1.27, p[1]) * 0.62; if (k > 0.06) return [1, p[0] > 0 ? 3 : 6, k]; return [1, p[2] < 0 ? 15 : 16, sm(1.30, 1.02, p[1]) * (p[2] < 0 ? 0.95 : 0.55)]; };
+  surf(30, 84, (u, v) => { const a = v * 2 * Math.PI, sa = Math.sin(a), ca = Math.cos(a), pt = Math.pow(Math.abs(ca), 2.6), end = ca > 0 ? mix(1.150, 1.020, pt) : mix(1.150, 0.935, pt), top = 1.405, y = mix(top, end, Math.pow(u, 1.05)), d = sm(0, 0.42, u);
+    let rx = mix(0.075, 0.236, Math.pow(d, 0.66)) + 0.036 * sm(0.4, 1, u), rz = mix(0.072, 0.128, Math.pow(d, 0.8)) + (ca > 0 ? 0.034 : 0.050) * sm(0.35, 1, u); const f = sm(0.25, 1, u) * (0.050 * Math.sin(a * 6 + 0.6) + 0.030 * Math.sin(a * 11 + u * 3) + 0.018 * Math.sin(a * 19)); const yy = y + 0.05 * Math.exp(-((u - 0.22) ** 2) / 0.02) * (1 - Math.abs(ca)) * 0.35 + (u > 0.985 ? 0.004 * Math.sin(a * 31) : 0);
+    const st = Math.abs(u - 0.933) < 0.018 && Math.floor(v * 84) % 2 === 0, p = [sa * rx * (1 + f), yy, ca * rz * (1 + f) - 0.004]; return { p, c: st ? C.thread : mix3(C.plum, C.plumD, 0.5 - 0.5 * Math.sin(a * 6 + 0.6) * sm(0.25, 1, u)), m: st ? 0 : 1, b: sw(p) }; });
+  // hood folded down: a heavy rolled collar that crosses at the front, and the cowl hanging behind
+  for (const [R0, r0, y0, tilt, col] of [[0.100, 0.036, 1.408, 0.030, 0], [0.128, 0.034, 1.378, 0.040, 0.35]]) surf(44, 14, (u, v) => { const a = u * 2 * Math.PI, b = v * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), rr = r0 * (1 + 0.16 * Math.sin(a * 5 + b) + 0.12 * Math.sin(a * 3 + 1)) * (1 - 0.22 * Math.max(0, ca) ** 4), y = y0 - tilt * ca - 0.020 * Math.max(0, ca) ** 6, p = [sa * (R0 + rr * Math.cos(b)) * 1.06, y + rr * Math.sin(b), ca * (R0 * 0.93 + rr * Math.cos(b)) - 0.010]; return { p, c: mix3(C.plum, C.plumD, col + 0.45 * Math.max(0, -Math.sin(b)) + 0.12 * Math.sin(a * 5 + b)), m: 1, b: [1, 2, 0.18] }; }, false);
+  ball2([0, 1.318, -0.150], [0.128, 0.118, 0.050], 18, 28, { m: 1, b: [1, 15, 0.35], c: (p, d) => mix3(C.plum, C.plumD, 0.25 + 0.5 * Math.max(0, Math.sin(p[1] * 95 + Math.abs(p[0]) * 42)) * 0.7), f: (p, d) => { const low = sm(0.1, -1, d[1]); return [p[0] * (1 - 0.62 * low), p[1] + 0.02 * d[1], p[2] + 0.012 * Math.sin(p[1] * 95 + Math.abs(p[0]) * 42) - 0.012 * (1 - low)]; } });
+  return { V: new Float32Array(V), I: new Uint16Array(I) };
+}
+function mxFace() {      // the painted face: violet eyes, strong brows, freckles, a small set mouth
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.clearRect(0, 0, 512, 512);
+  for (const s of [-1, 1]) { const x = 256 + s * 98, y = 226;
+    let G = g.createRadialGradient(x + s * 14, 312, 4, x + s * 14, 312, 62); G.addColorStop(0, 'rgba(226,96,72,.42)'); G.addColorStop(1, 'rgba(226,96,72,0)'); g.fillStyle = G; g.fillRect(x - 90, 240, 200, 140);
+    g.save(); g.beginPath(); g.moveTo(x - s * 46, y + 14); g.quadraticCurveTo(x - s * 22, y - 32, x + s * 14, y - 31); g.quadraticCurveTo(x + s * 42, y - 24, x + s * 50, y + 2); g.quadraticCurveTo(x + s * 30, y + 32, x, y + 33); g.quadraticCurveTo(x - s * 30, y + 32, x - s * 46, y + 14); g.closePath(); g.fillStyle = '#f3ebee'; g.fill(); g.clip();
+    G = g.createLinearGradient(0, y - 34, 0, y + 34); G.addColorStop(0, '#3a2348'); G.addColorStop(0.5, '#8458a0'); G.addColorStop(1, '#c79bdc'); g.fillStyle = G; g.beginPath(); g.ellipse(x, y + 1, 27, 34, 0, 0, 7); g.fill(); g.fillStyle = '#1c1024'; g.beginPath(); g.ellipse(x, y, 12, 16, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(40,20,40,.38)'; g.fillRect(x - 60, y - 36, 120, 15); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - 9, y - 12, 8, 10, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x + 10, y + 14, 4, 5, 0, 0, 7); g.fill(); g.restore();
+    g.strokeStyle = '#1d1216'; g.lineCap = 'round'; g.lineWidth = 11; g.beginPath(); g.moveTo(x - s * 47, y + 10); g.quadraticCurveTo(x - s * 22, y - 35, x + s * 14, y - 34); g.quadraticCurveTo(x + s * 42, y - 28, x + s * 56, y - 2); g.stroke(); g.lineWidth = 3.5; g.strokeStyle = 'rgba(70,30,34,.8)'; g.beginPath(); g.moveTo(x - s * 26, y + 35); g.quadraticCurveTo(x + s * 12, y + 41, x + s * 40, y + 20); g.stroke();
+    g.strokeStyle = '#21161a'; g.lineWidth = 13; g.beginPath(); g.moveTo(x - s * 52, y - 46); g.quadraticCurveTo(x, y - 74, x + s * 54, y - 70); g.stroke();
+    g.fillStyle = 'rgba(158,74,52,.62)'; for (const [dx, dy] of [[-30, 72], [-14, 82], [4, 74], [18, 88], [-22, 94], [34, 76], [-4, 96]]) { g.beginPath(); g.arc(x + s * dx, y + dy, 3.6, 0, 7); g.fill(); } }
+  g.strokeStyle = 'rgba(150,72,58,.75)'; g.lineCap = 'round'; g.lineWidth = 4; g.beginPath(); g.moveTo(246, 322); g.quadraticCurveTo(256, 328, 266, 322); g.stroke();
+  g.strokeStyle = '#7c3f38'; g.lineWidth = 6; g.beginPath(); g.moveTo(222, 384); g.quadraticCurveTo(256, 376, 290, 384); g.stroke(); g.strokeStyle = 'rgba(160,84,70,.45)'; g.lineWidth = 5; g.beginPath(); g.moveTo(240, 402); g.lineTo(272, 402); g.stroke();
+  return c;
+}
+function mxInit() {
+  if (!IS_GL2) return;
+  try {
+    const t0 = performance.now(), M = mxBuild(); if (M.V.length / 13 > 65535) throw new Error('mesh too large');
+    const SK = `attribute vec3 aPos, aNor, aCol; attribute float aMat; attribute vec3 aBon; uniform mat4 uB[20], uM, uVP, uSVP;`;
+    const VS2 = SK + `varying vec3 vN, vW, vS, vC, vP, vQ; varying float vMat;
+void main(){ mat4 b = uM * (uB[int(aBon.x + 0.5)] * (1.0 - aBon.z) + uB[int(aBon.y + 0.5)] * aBon.z); vec4 w = b * vec4(aPos, 1.0); vW = w.xyz; vN = mat3(b) * aNor; vQ = aNor; vP = aPos; vC = aCol; vMat = aMat; vS = (uSVP * w).xyz * 0.5 + 0.5; gl_Position = uVP * w; }`;
+    let F = FS; const rep = (a, b) => { if (!F.includes(a)) throw new Error('character shader: ' + a.slice(0, 40)); F = F.replace(a, b); };
+    rep('uniform vec3 uColor, uCam, uSky;', 'varying vec3 vC, vP, vQ; varying float vMat; uniform vec3 uCam, uSky; uniform float uFlash, uRoots; uniform sampler2D uFace; vec3 uColor;');
+    rep('vec3 n = normalize(vN), V', `vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float md = 1.0 - smoothstep(3.0, 9.0, length(vW - uCam)), mt = floor(vMat + 0.5), an = atan(vP.x, vP.z), ks = 0.0; uColor = vC;
+  if (mt == 1.0) { vec2 k = vec2((abs(vP.x) + abs(vP.z)) * 62.0, vP.y * 78.0); float w = sin(k.x * 1.7 + (mod(floor(k.y), 2.0) * 2.0 - 1.0) * fract(k.y) * 2.4) * 0.5 + 0.5, r = sin(fract(k.y) * 3.14159); uColor *= mix(1.0, 0.74 + 0.36 * w * r + 0.14 * vn(vP.xy * 40.0), 0.25 + 0.75 * md); }
+  else if (mt == 2.0) { vec2 k = vec2(an * 13.0, vP.y * 92.0); float r = sin(fract(k.y) * 3.14159), w = 0.5 + 0.5 * sin(k.x * 6.0 + floor(k.y) * 3.14159); uColor *= mix(1.0, 0.70 + 0.42 * r * (0.55 + 0.45 * w), md); }
+  else if (mt == 3.0) { uColor *= mix(1.0, 0.80 + 0.40 * vn(vP.xy * vec2(150.0, 110.0)), md); }
+  else if (mt == 4.0) { uColor *= 0.72 + 0.55 * vn(vP.xy * 34.0 + vP.z * 20.0) + 0.12 * vn(vP.zy * 120.0) * md; ks = 0.35; }
+  else if (mt == 7.0) { float b = fract(vP.y * 30.0 + sin(an) * 0.55), b2 = fract(vP.y * 30.0 - sin(an) * 0.55 + 0.5); uColor *= (0.62 + 0.5 * smoothstep(0.0, 0.22, b)) * (0.80 + 0.25 * smoothstep(0.0, 0.18, b2)); }
+  else if (mt == 6.0) { uColor = mix(uColor, vec3(0.72, 0.28, 0.50), uRoots * smoothstep(1.655, 1.705, vP.y) * 0.75); uColor *= 0.86 + 0.28 * vn(vec2(an * 30.0, vP.y * 9.0)); ks = 0.22; }
+  else if (mt == 8.0) ks = 1.5;
+  else if (mt == 9.0 && vQ.z > 0.05) { vec4 fc = texture2D(uFace, vec2(vP.x / 0.232 + 0.5, (vP.y - 1.418) / 0.262)); uColor = mix(uColor, fc.rgb, fc.a * smoothstep(0.05, 0.3, vQ.z)); }
+  vec3 V`);
+    rep('{ vec2 g = floor(vW.xz); c *= (mod(g.x + g.y, 2.0) < 1.0) ? 1.0 : 0.88; }', '{}'); rep('} else if (emit < 0.5 && abs(n.y) < 0.5) {', '} else if (uFloor > 9.0) {');
+    rep('if (abs(n.y) < 0.5) light *= 0.72 + 0.28 * smoothstep(0.0, 1.4, vW.y);', 'gloss = ks; light += vec3(0.10, 0.08, 0.09); if (mt == 5.0 || mt == 9.0) light += vec3(0.16, 0.07, 0.05) * (1.0 - ndl);');
+    rep('col = c * (0.42 + 0.18 * hemi + 0.55 * diff + 0.22 * fill);', 'vec3 lt = vec3(0.42 + 0.18 * hemi + 0.55 * diff + 0.22 * fill); for (int i = 0; i < 6; i++) { vec3 d = uPL[i].xyz - vW; float l = length(d) + 0.001, a = clamp(1.0 - l / uPL[i].w, 0.0, 1.0); lt += uPC[i] * a * a * (0.25 + 0.75 * max(dot(n, d / l), 0.0)) * 0.55; } col = c * lt;');
+    rep('col = mix(col, c, emit);', 'col = mix(col, vec3(1.0), uFlash);');
+    const at = ['aPos', 'aNor', 'aCol', 'aMat', 'aBon'];
+    MXL.pr = gfxProg(VS2, F, at, ['uB', 'uM', 'uVP', 'uSVP', 'uCam', 'uSky', 'uShadow', 'uFloor', 'uEmit', 'uAlpha', 'uLit', 'uTime', 'uShOn', 'uPL', 'uPC', 'uSM', 'uFlash', 'uRoots', 'uFace']);
+    MXL.sh = gfxProg(SK + `void main(){ gl_Position = uSVP * uM * ((uB[int(aBon.x + 0.5)] * (1.0 - aBon.z) + uB[int(aBon.y + 0.5)] * aBon.z) * vec4(aPos, 1.0)); }`, `precision mediump float; void main(){ gl_FragColor = vec4(1.0); }`, at, ['uB', 'uM', 'uSVP']);
+    MXL.va = gl.createVertexArray(); gl.bindVertexArray(MXL.va); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, M.V, gl.STATIC_DRAW); [[3, 0], [3, 12], [3, 24], [1, 36], [3, 40]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 52, o); });
+    const e = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, M.I, gl.STATIC_DRAW); gl.bindVertexArray(null); MXL.n = M.I.length;
+    MXL.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, MXL.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mxFace()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindTexture(gl.TEXTURE_2D, null);
+    MXL.ok = true; MXL.ms = Math.round(performance.now() - t0);
+  } catch (err) { console.error('Maxel model off: ' + err.message); MXL.ok = false; gl.bindVertexArray(null); }
+  cmRestoreGL();
+}
+// ── animation: pose() still says what he is doing; this gives it hips, knees, elbows, hands and follow-through (after the pose sheet)
+function mxTarget(P) {
+  const T = { pel: [0, 0, 0], sp: [P.lean * 0.6 + 0.02, P.twist * 0.7, 0], hd: [-P.lean * 0.45, -P.twist * 0.55, 0], aL: [P.armL[0], P.armL[1]], eL: -0.25, aR: [P.armR[0], P.armR[1]], eR: -0.25, lL: [P.legL[0], P.legL[1]], kL: 0.08, lR: [P.legR[0], P.legR[1]], kR: 0.08, fL: 0, fR: 0, cL: 0.45, cR: 0.45, air: 0, up: 0, rate: 20 };
+  const spd = Math.min(1.2, Math.hypot(player.vel[0], player.vel[2]) / CFG.runSpeed), M = melee, hit = player.staggerT > 0, dodge = player.dodgeT >= 0 && player.dodgeT < CFG.dodgeTime, guard = !player.parryUsed && simTime - player.parryAt < CFG.parryWindow;
+  if (player.hang) { T.air = 1; T.rate = 16;
+    if (player.hang.climbT < 0) { T.aL = [-1.95, 0.08]; T.aR = [-1.95, -0.08]; T.eL = T.eR = -0.72; T.sp = [0.02, 0, 0]; T.hd = [-0.55, 0, 0]; const sw = 0.08 * Math.sin(simTime * 2.2); T.lL = [-0.25 + sw, 0.05]; T.kL = 0.95; T.lR = [0.10 + sw, -0.05]; T.kR = 0.70; T.cL = T.cR = 0.9; }
+    else { const k = Math.min(1, player.hang.climbT / CFG.climbTime), a = Math.sin(k * Math.PI); T.aL = [-1.95 + 1.35 * k, 0.15]; T.aR = [-1.95 + 1.35 * k, -0.15]; T.eL = T.eR = -0.72 * (1 - k) - 0.35 * a; T.sp = [0.75 * a, 0, 0]; T.hd = [-0.6 * a, 0, 0]; T.lL = [-1.9 * a, 0.12]; T.kL = 1.9 * a + 0.1; T.lR = [0.25 * a, 0]; T.kR = 0.4 * a; }
+    return T; }
+  if (!player.grounded) { T.air = 1; const up = Math.max(-1, Math.min(1, player.vel[1] / 6)), k = 0.5 + 0.5 * up; T.sp = [0.10 + 0.22 * k, -0.25 * k, 0]; T.hd = [-0.15 * k, 0.15 * k, 0]; T.lL = [-0.45 - 0.85 * k, 0.04]; T.kL = 0.75 + 0.75 * k; T.lR = [0.10 + 0.55 * k, -0.06]; T.kR = 0.35 + 0.15 * (1 - k); T.fL = 0.25; T.fR = 0.55; T.aR = [-1.25 * k - 0.35, -0.35 - 0.55 * (1 - k)]; T.eR = -0.95; T.aL = [0.85 * k - 0.1, 0.45 + 0.6 * (1 - k)]; T.eL = -0.55; }
+  else if (spd > 0.05) { const s = Math.sin(anim.phase), c = Math.cos(anim.phase), r = Math.min(1, spd), q = Math.pow(r, 0.7);
+    T.lL = [(0.88 * s - 0.20) * q, 0.03]; T.lR = [(-0.88 * s - 0.20) * q, -0.03]; T.kL = 0.10 + (0.22 + 1.45 * Math.max(0, -c * 0.9 + 0.12 * s)) * q; T.kR = 0.10 + (0.22 + 1.45 * Math.max(0, c * 0.9 - 0.12 * s)) * q; T.fL = 0.38 * Math.max(0, s) * q; T.fR = 0.38 * Math.max(0, -s) * q;
+    T.aL = [-0.95 * s * q, 0.20]; T.aR = [0.95 * s * q, -0.20]; T.eL = T.eR = -0.25 - 1.20 * q; T.cL = T.cR = 1.25; T.sp = [0.27 * q, 0.26 * s * q, 0]; T.hd = [-0.20 * q, -0.22 * s * q, 0]; T.pel = [0.06 * q, -0.14 * s * q, 0.04 * c * q]; T.up = 0.045 * q * Math.abs(c); T.rate = 30; }
+  else { const b = Math.sin(simTime * 1.9); T.sp = [0.03 + 0.012 * b, 0.03 * Math.sin(simTime * 0.7), 0]; T.hd = [-0.02, 0.06 * Math.sin(simTime * 0.53), 0]; T.aL = [0.03 + 0.02 * b, 0.20]; T.aR = [0.03 + 0.02 * b, -0.20]; T.eL = T.eR = -0.28; T.lL = [-0.07, 0.075]; T.kL = 0.12; T.lR = [0.05, -0.075]; T.kR = 0.10; }
+  if (anim.castT > 0) { T.aR = [-1.52, 0.02]; T.eR = -0.08; T.cR = 0.05; T.aL = [-0.75, 0.25]; T.eL = -1.35; T.sp = [0.08, 0.30, 0]; T.hd = [0, -0.28, 0]; T.rate = 34; }
+  if (guard) { T.aL = [-1.05, -0.35]; T.aR = [-1.05, 0.35]; T.eL = T.eR = -1.75; T.cL = T.cR = 1.5; T.sp = [0.12, 0, 0]; T.hd = [0.05, 0, 0]; if (player.grounded) { T.lL = [-0.45, 0.14]; T.kL = 0.6; T.lR = [0.25, -0.14]; T.kR = 0.35; } T.rate = 45; }
+  if (dodge) { T.air = 0; T.sp = [0.72, 0.35, 0]; T.pel = [0.18, 0, 0]; T.hd = [-0.62, -0.2, 0]; T.lR = [-1.45, -0.42]; T.kR = 1.95; T.lL = [0.10, 1.12]; T.kL = 0.10; T.aR = [-0.95, -0.15]; T.eR = -0.05; T.cR = 0.1; T.aL = [0.25, 1.35]; T.eL = -0.25; T.cL = 0.1; T.rate = 30; }
+  if (hit) { T.sp = [-0.38, 0.1, 0]; T.hd = [-0.25, 0, 0]; T.aL = [-0.4, 0.75]; T.aR = [-0.4, -0.75]; T.eL = T.eR = -0.9; T.lL = [-0.35, 0.1]; T.kL = 0.5; T.lR = [0.3, -0.1]; T.kR = 0.35; T.rate = 34; }
+  if (M.active) { T.rate = 55; T.cL = T.cR = 1.55; const stance = () => { T.lL = [-0.86, 0.16]; T.kL = 1.02; T.lR = [0.55, -0.18]; T.kR = 0.02; T.fR = 0.1; };
+    if (M.air === 'spin') { T.air = 1; T.lL = [0.0, 1.30]; T.lR = [0.0, -1.30]; T.kL = T.kR = 0.1; T.aL = [-0.3, 1.2]; T.aR = [-0.3, -1.2]; T.sp = [0, 0, 0]; }
+    else if (M.air === 'dive') { T.air = 1; T.sp = [P.lean * 0.55, 0, 0]; T.lR = [-1.5, 0]; T.kR = 0.05; T.lL = [-0.6, 0]; T.kL = 1.9; T.aL = [0.8, 0.5]; T.aR = [0.8, -0.5]; T.eL = T.eR = -0.8; }
+    else if (M.lunging) { stance(); T.sp = [0.32, -0.25, 0]; T.aL = [-0.9, 0.05]; T.eL = -1.6; T.aR = [-0.35, -0.25]; T.eR = -2.0; }
+    else { const A = ATTACKS[M.step], t = M.t, x = t < A.windup ? -(t / A.windup) : t < A.windup + A.active ? 1 : Math.max(0, 1 - ((t - A.windup - A.active) / A.recover) ** 0.7), e = Math.max(0, x), n = Math.max(0, -x), g = (a, r) => [-0.70, r * 0.10];
+      stance(); T.aL = g(0, 1); T.aR = g(0, -1); T.eL = T.eR = -2.0; T.hd = [0, 0, 0];
+      if (A.name === 'jab') { T.aL = [-0.70 - 0.88 * e + 0.5 * n, 0.05]; T.eL = -2.0 + 1.95 * e; T.sp = [0.14, -0.55 * e + 0.2 * n, 0]; T.hd[1] = 0.45 * e; }
+      else if (A.name === 'cross' || A.name === 'reverse') { T.aR = [-0.70 - 0.90 * e + 0.8 * n, -0.05]; T.eR = -2.0 + 1.95 * e; T.sp = [0.18, 0.80 * e - 0.35 * n, 0]; T.hd[1] = -0.65 * e; T.kR = 0.08; }
+      else if (A.name === 'hook') { T.aL = [-1.45 * e - 0.5, 0.75 * e + 0.1]; T.eL = -1.45; T.sp = [0.15, -0.95 * e + 0.4 * n, 0]; T.hd[1] = 0.7 * e; }
+      else if (A.name === 'sweep') { T.sp = [0.55 * e, 0, 0]; T.lR = [-1.55 * e, -0.2]; T.kR = 2.0 * e; T.lL = [-0.45 * e, 1.05 * e]; T.kL = 0.05; T.aR = [-0.8, -0.5]; T.eR = -0.2; T.aL = [0.2, 0.9]; T.eL = -0.6; }
+      else if (A.name === 'uppercut') { T.aR = [-2.75 * e + 0.3 * n, -0.05]; T.eR = -0.35 * e - 2.0 * (1 - e); T.sp = [-0.22 * e + 0.45 * n, 0.45 * e, 0]; T.hd = [-0.2 * e, -0.3 * e, 0]; T.kL = 0.35 + 0.8 * n; T.lL = [-0.25 - 0.4 * n, 0.12]; T.lR = [0.35, -0.12]; T.kR = 0.25 + 0.4 * n; }
+      else { T.sp = [-0.18 * e, 0, 0.35 * e]; T.lR = [-0.35 * e, -1.5 * e]; T.kR = 0.9 * (1 - e) + 0.03; T.lL = [0.05, 0.10]; T.kL = 0.25; T.aL = [-0.6, 0.6]; T.eL = -1.3; T.aR = [-0.3, -0.8]; T.eR = -1.1; } } }
+  if (player.dead) { T.air = 0; T.sp = [-0.10, 0, 0.1]; T.pel = [-1.45, 0, 0]; T.hd = [0.1, 0.4, 0]; T.aL = [-0.2, 1.1]; T.aR = [-0.3, -0.8]; T.eL = -0.4; T.eR = -0.9; T.lL = [-0.25, 0.2]; T.kL = 0.5; T.lR = [0, -0.12]; T.kR = 0.1; T.rate = 9; }
+  return T;
+}
+const mxM3 = r => chain(mRY(r[1]), mRX(r[0]), mRZ(r[2]));
+function mxPose(P) {
+  const dt = Math.min(0.1, Math.max(0, simTime - MXL.last)), jump = simTime < MXL.last || simTime - MXL.last > 0.6; MXL.last = simTime; const T = MXL.dbg.pose ? Object.assign(mxTarget(P), MXL.dbg.pose) : mxTarget(P);
+  if (!MXL.cur || jump || MXL.dbg.pose) { MXL.cur = JSON.parse(JSON.stringify(T)); MXL.sw = [0, 0, 0]; } else { const k = 1 - Math.exp(-T.rate * dt), C = MXL.cur; for (const q in T) { if (Array.isArray(T[q])) for (let i = 0; i < T[q].length; i++) C[q][i] += (T[q][i] - C[q][i]) * k; else C[q] += (T[q] - C[q]) * k; } C.air = T.air; }
+  const C = MXL.cur, v = player.vel, fwd = v[0] * Math.sin(player.facing) + v[2] * Math.cos(player.facing), W = MXL.sw, ks = 1 - Math.exp(-9 * dt);      // cloth and sack trail behind the movement
+  W[0] += (Math.min(1.05, Math.max(0, fwd) * 0.115 + Math.max(0, -v[1]) * 0.06) - W[0]) * ks; W[1] += ((player.grounded && Math.abs(fwd) > 0.5 ? 0.22 * Math.sin(anim.phase * 2) : 0) - W[1]) * Math.min(1, ks * 2); W[2] += (-Math.max(-0.5, Math.min(0.6, fwd * 0.05)) - W[2]) * ks;
+  const fl = 0.05 * Math.sin(simTime * 9) * Math.min(1, W[0] * 2), L = [mxM3(C.pel), mxM3(C.sp), mxM3(C.hd), chain(mRX(C.aL[0]), mRZ(C.aL[1])), mRX(C.eL), mRX(0), chain(mRX(C.aR[0]), mRZ(C.aR[1])), mRX(C.eR), mRX(0), chain(mRX(C.lL[0]), mRZ(C.lL[1])), mRX(C.kL), mRX(C.fL - (C.air ? 0 : 0)), chain(mRX(C.lR[0]), mRZ(C.lR[1])), mRX(C.kR), mRX(C.fR),
+    mRX(W[0] + fl - C.sp[0] * 0.5), mRX(-0.10 * W[0] - C.sp[0] * 0.7), chain(mRX(W[1] * 0.8 + W[0] * 0.35), mRZ(-0.10 * Math.abs(W[1]))), mRZ(-1.35 * C.cL), mRZ(1.35 * C.cR)];
+  if (!C.air) for (const [t, k, f, a] of [[9, 'kL', 11, 'lL'], [12, 'kR', 14, 'lR']]) { const pitch = C.pel[0] + C[a][0] + C[k]; L[f] = mRX(Math.max(-0.7, Math.min(0.7, -pitch * 0.85)) + (f === 11 ? C.fL : C.fR)); }   // soles stay near flat on the ground
+  const G = []; MXJ.forEach(([p, x, y, z], i) => { const o = p < 0 ? [x, y, z] : [x - MXJ[p][1], y - MXJ[p][2], z - MXJ[p][3]]; G[i] = p < 0 ? chain(mT(...o), L[i]) : chain(G[p], mT(...o), L[i]); });
+  // hips drop until the lowest foot (or hand, or back) touches the ground
+  let lo = 0; if (!C.air) { lo = 9; for (const f of [11, 14]) for (const z of [-0.07, 0.15]) lo = Math.min(lo, apply(G[f], [0, -0.095, z])[1]); for (const [j, r] of [[0, 0.12], [2, 0.02], [5, 0.02], [8, 0.02], [10, 0.09], [13, 0.09], [1, 0.12]]) lo = Math.min(lo, G[j][13] - r); }
+  MXL.drop += (lo - (C.up || 0) - (MXL.drop || 0)) * (MXL.dbg.pose || jump || C.air !== MXL.wasAir ? 1 : 1 - Math.exp(-40 * dt)); if (!isFinite(MXL.drop)) MXL.drop = lo; MXL.wasAir = C.air; MXL.lo = lo;
+  for (let i = 0; i < 20; i++) { const g = G[i], j = MXJ[i], m = g.slice(); m[12] -= g[0] * j[1] + g[4] * j[2] + g[8] * j[3]; m[13] -= g[1] * j[1] + g[5] * j[2] + g[9] * j[3] + MXL.drop; m[14] -= g[2] * j[1] + g[6] * j[2] + g[10] * j[3]; MXL.mats.set(m, i * 16); }
+}
+MXL.drop = 0;
+function mxDraw(root, P, flash) {
+  mxPose(P); MXL.root = root; MXL.vis = true; const u = MXL.pr.u; gl.useProgram(MXL.pr.p); gl.bindVertexArray(MXL.va);
+  gl.uniformMatrix4fv(u.uB, false, MXL.mats); gl.uniformMatrix4fv(u.uM, false, root); gl.uniformMatrix4fv(u.uVP, false, lastVP); gl.uniformMatrix4fv(u.uSVP, false, gfxSVP); gl.uniform3fv(u.uCam, MXL.eye || cam.pos); const lit = GFX.max > 0 && scene === 'arena'; gl.uniform3fv(u.uSky, lit ? GFX_FOG : SKY);
+  gl.uniform4fv(u.uShadow, [0, -999, 0, 1]); gl.uniform1f(u.uFloor, 0); gl.uniform1f(u.uEmit, 0); gl.uniform1f(u.uAlpha, drawAlpha); gl.uniform1f(u.uLit, lit ? 1 : 0); gl.uniform1f(u.uTime, simTime % 1000); gl.uniform1f(u.uShOn, MXL.shOn ? 1 : 0); gl.uniform1f(u.uFlash, flash); gl.uniform1f(u.uRoots, typeof quest !== 'undefined' && quest.hairDyed || scene !== "district" ? 0 : 0.5);
+  if (lit) { gl.uniform4fv(u.uPL, gfxPL); gl.uniform3fv(u.uPC, gfxPC); } else if (scene === 'district') { gl.uniform4fv(u.uPL, artLP.subarray(0, 24)); gl.uniform3fv(u.uPC, artLC.subarray(0, 18)); } else gl.uniform3fv(u.uPC, new Float32Array(18));
+  gl.uniform1i(u.uSM, 7); gl.uniform1i(u.uFace, 6); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, MXL.tex); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, GFX.sm || null); gl.activeTexture(gl.TEXTURE0);
+  gl.disable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, MXL.n, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE); perf.draws++; perf.tris += MXL.n / 3; gl.bindVertexArray(null); gl.useProgram(prog); curMesh = null;
+}
+function mxShadow() { if (!MXL.ok || !MXL.vis || !MXL.root) return; const u = MXL.sh.u; gl.useProgram(MXL.sh.p); gl.bindVertexArray(MXL.va); gl.uniformMatrix4fv(u.uB, false, MXL.mats); gl.uniformMatrix4fv(u.uM, false, MXL.root); gl.uniformMatrix4fv(u.uSVP, false, gfxSVP); gl.disable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, MXL.n, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE); gl.bindVertexArray(null); GFX.shadowDraws++; }
 function render() {
   perf.draws = 0; perf.tris = 0;
   updateCameraPos();
+  if (MXL.dbg.cam) { const d = MXL.dbg.cam, a = player.facing + d[0]; cam.viewTarget = [player.pos[0], player.pos[1] + d[2], player.pos[2]]; cam.viewPos = [player.pos[0] + Math.sin(a) * d[1], player.pos[1] + d[2] + d[3], player.pos[2] + Math.cos(a) * d[1]]; }   // test hook only
   const gx = GFX.max > 0, gxA = gx && scene === 'arena';
   GFX.lights = GFX.lights.filter(l => l.life > 0);
   if (gx && GFX.shake > 0 && cam.shakeOff) cam.shakeOff = [cam.shakeOff[0] + Math.sin(simTime * 83) * 0.10 * GFX.shake, cam.shakeOff[1] + Math.cos(simTime * 71) * 0.09 * GFX.shake, cam.shakeOff[2]];
@@ -7243,7 +7454,7 @@ function render() {
     const e = add(cam.viewPos || cam.pos, sh), v = lookAt(e, add(cam.viewTarget || cam.target, sh), [0, 1, 0]); gb = { e, x: [v[0], v[4], v[8]], y: [v[1], v[5], v[9]], f: [-v[2], -v[6], -v[10]] };
     gfxStep(); gsh = gfxShadowPass(); if (gxA) gfxSky(gb, canvas.width / canvas.height);
   }
-  gfxUniforms(gsh);
+  gfxUniforms(gsh); MXL.shOn = gsh; MXL.eye = cam.viewPos || cam.pos;
   gl.uniformMatrix4fv(U.uVP, false, vp);
   gl.uniform3fv(U.uCam, cam.pos); gl.uniform3fv(U.uSky, gxA ? GFX_FOG : SKY);
   // blob shadow on the highest surface under the player
@@ -7378,12 +7589,12 @@ function drawRig(root, P, C, flash = 0) {
 }
 function drawMaxel() {
   const sq = player.landSquash * 0.18, P = pose();
-  if (player.dead) { P.lean = -1.45; }
+  if (player.dead && !MXL.ok) { P.lean = -1.45; }
   const flip = anim.flipT > 0 ? 2 * Math.PI * (1 - anim.flipT / 0.42) : 0;   // forward flip on the double jump
-  const root = chain(mT(player.pos[0], player.pos[1] + (player.dead ? 0.25 : 0), player.pos[2]), mRY(player.facing + P.yaw), mT(0, 0.85, 0), mRX(flip), mT(0, -0.85, 0), mS(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6));
+  const root = chain(mT(player.pos[0], player.pos[1] + (player.dead && !MXL.ok ? 0.25 : 0), player.pos[2]), mRY(player.facing + P.yaw), mT(0, 0.85, 0), mRX(flip), mT(0, -0.85, 0), mS(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6));
   const fade = cam.dist < 1.5 ? Math.max(0.3, (cam.dist - 0.8) / 0.7) : 1;
   if (fade < 1) { drawAlpha = fade; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
-  drawRig(root, P, MAXEL_COL, player.hurtT > 0.25 ? 0.6 : 0);
+  if (MXL.ok) mxDraw(root, P, player.hurtT > 0.25 ? 0.5 : 0); else drawRig(root, P, MAXEL_COL, player.hurtT > 0.25 ? 0.6 : 0);
   if (fade < 1) { drawAlpha = 1; gl.disable(gl.BLEND); }
   if (bliss.active) {  // golden aura while time is slowed
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
@@ -8288,11 +8499,12 @@ function frame(now) {
   render(); frames++; cmHudTick();
   requestAnimationFrame(frame);
 }
-gfxInit();
+gfxInit(); mxInit();
 requestAnimationFrame(frame);
 
 // ───────────────────────── test hooks (read-only state + deterministic clock) ─────────────────────────
 window.__mycelium = {
+  maxel: o => { if (o) Object.assign(MXL.dbg, o); return { ok: MXL.ok, tris: MXL.n / 3, buildMs: MXL.ms, drop: MXL.drop, lo: MXL.lo, pose: MXL.cur }; },
   gfx: () => ({ ok: GFX.ok, level: GFX.level, max: GFX.max, particles: GFX.n, lights: GFX.lights.length, shadowDraws: GFX.shadowDraws, draws: perf.draws, noSh: !!GFX.noSh }),
   version: '0.14-elements',
   quest: () => JSON.parse(JSON.stringify({ ...quest, count: questCount(), combatMode, mission: missionOn() })),
@@ -8464,6 +8676,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · new graphics · 5c89d8c</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · new Maxel · 61db891</div>
 </body>
 </html>
