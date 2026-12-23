@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<title>ELOHIM: MYCELIUM — v0.12 A Routine Appointment</title>
+<title>ELOHIM: MYCELIUM — Ascension Arena V2</title>
 <meta name="claude:search" content="A small 3D action prototype for phones and tablets in landscape. Walk a blocky placeholder character around a walled arena with a left-thumb joystick, aim by dragging on the right, explore District 01, a vertical underground prison-city graybox with stairs, rooftops, bridges and ledge grabs under heavy gravity, collect spores, then fight a group of varied enemies who attack back, with a three-hit combo, dodge, parry and fireballs. Perfect dodges and parries trigger a slow-motion Bliss state for counter-attacks. A third-person freeflow brawler test, like a mobile action RPG prototype.">
 <style>
   html, body {
@@ -222,7 +222,7 @@
   <div id="caption"></div>
   <div id="menuBtn">MENU</div>
   <div id="saveBtn">SAVE POINT</div>
-  <div id="menu"><div id="mRestart">Restart mission</div><div id="mDay2">Replay day 2 (from the morning)</div><div id="mCombat">Combat test mode: OFF</div><div id="mArena">Color Magic arena (dev)</div><div id="mGfx">Graphics: HIGH</div><div id="mClose">Close</div></div>
+  <div id="menu"><div id="mRestart">Restart mission</div><div id="mDay2">Replay day 2 (from the morning)</div><div id="mCombat">Combat test mode: OFF</div><div id="mArena">Color Magic arena (dev)</div><div id="mGfx">Graphics: HIGH</div><div id="mMap">Arena map: V2</div><div id="mEv">Arena events: ON</div><div id="mClose">Close</div></div>
   <div id="cmWheel"></div><div id="cmSel"></div><div id="cmZone"></div>
   <div id="cmPanel"><div id="cmPanelTog">ARENA ▾</div><div id="cmReset">RESET TARGETS</div><div id="cmInf">INFUSE: OFF</div><div id="cmRM">REDUCED MOTION: OFF</div><div id="cmEn">ENEMIES ▸</div><div id="cmSurv">SURVIVAL ▸</div><div id="cmGod">INVULNERABLE: OFF</div><div id="cmAlly">AI ALLY: OFF</div><div id="cmRound">ROUND 1 ▸</div><div id="cmRoundDn">◂ ROUND DOWN</div><div id="cmCount">FORMS 0/21</div></div>
   <div id="cmList"><div id="cmListBody"></div></div>
@@ -2580,6 +2580,8 @@ function onDown(e) {
     if (tgt.id === 'mDay2') { resetQuest(); Object.assign(quest, { stage: 'day2', groceryDone: true, completions: 1, items: { salt: true, roots: true, milk: true, flour: true }, order: ['salt', 'roots', 'milk', 'flour'] }); saveQuest(); setScene('mission'); player.pos = [4.4, 0, 8.6]; player.safePos = player.pos.slice(); cam.yaw = player.facing = Math.PI / 2; cam.target = [4.4, CFG.camHeight, 8.6]; renderQuest(); caption('Objective: Visit Dr. Reed — his clinic on the crest at the top of the mountainside, beyond the North Gate.', 4); }
     if (tgt.id === 'mCombat') setScene(combatMode ? 'mission' : 'district');
     if (tgt.id === 'mGfx') gfxToggle();
+    if (tgt.id === 'mEv') { EV.opt = !EV.opt; if (!EV.opt) { EV.act = null; EV.shrine = null; } v2Label(); }
+    if (tgt.id === 'mMap') { const had = !!ally; if (SURV.on) survStop(); if (ally) allyRemove(); v2Set(!V2.on); setScene('arena'); if (had) allySpawn(); cmHint(V2.on ? 'Arena V2: six zones, three levels' : 'Arena V1: the original stadium'); v2Label(); }
     if (tgt.id === 'mArena') setScene(scene === 'arena' ? 'mission' : 'arena');
     mEl.classList.remove('on'); return;
   }
@@ -2842,10 +2844,11 @@ function stepSim(dt) {
     player.vel[1] -= GP.gravity * dt;
     player.pos[0] += player.vel[0] * dt;
     player.pos[2] += player.vel[2] * dt;
-    resolveHorizontal();
+    const v2px = player.pos[0] - player.vel[0] * dt, v2pz = player.pos[2] - player.vel[2] * dt;
+    resolveHorizontal(); v2PlayerMove(v2px, v2pz);
     const prevY = player.pos[1], wasGrounded = player.grounded;
     player.pos[1] += player.vel[1] * dt;
-    resolveVertical(prevY);
+    resolveVertical(prevY); v2PlayerLand(prevY, wasGrounded);
     if (!player.grounded) player.apex = Math.max(player.apex, player.pos[1]);
     if (player.grounded && !wasGrounded && player.lastGrounded !== simTime) {
       player.landings++; player.lastLandingApex = player.apex - (player.jumpStartY ?? player.pos[1]);
@@ -3921,6 +3924,7 @@ function stepShots(dt) {
     const step = scale(s.v, dt);
     let wall = 1;
     for (const b of WORLD) { const t = segBox(s.p, step, b, 0.25); if (t !== null && t < wall) wall = t; }
+    if (v2On()) { const L = Math.hypot(...step) || 1, u = scale(step, 1 / L), t = v2Ray(s.p, u, 0, L); if (t < L) wall = Math.min(wall, t / L * 0.98); }
     const np = add(s.p, scale(step, wall));
     if (s.reflected) {  // a parried fireball flies back and burns whoever it meets
       const hit = ENEMIES.find(e => e.alive && Math.hypot(np[0] - e.pos[0], np[2] - e.pos[2]) < e.r + 0.3 && np[1] > e.pos[1] - 0.2 && np[1] < e.pos[1] + 1.9 * e.T.scale);
@@ -3930,7 +3934,7 @@ function stepShots(dt) {
       const yOk = np[1] > player.pos[1] - 0.2 && np[1] < player.pos[1] + CFG.height + 0.2;
       // a dodge started just before the fireball reaches where Maxel was standing counts as perfect
       const fromStart = Math.hypot(np[0] - player.dodgeStart[0], np[2] - player.dodgeStart[1]);
-      if (player.dodgeT >= 0 && player.dodgeT <= CFG.dodgeIFrames && (dxz < 1.4 || fromStart < 0.8) && np[1] < CFG.height + 0.2) {
+      if (player.dodgeT >= 0 && player.dodgeT <= CFG.dodgeIFrames && (dxz < 1.4 || fromStart < 0.8) && np[1] < (V2.on ? player.pos[1] : 0) + CFG.height + 0.2) {
         s.judged = true;
         if (player.dodgeT <= CFG.perfectDodge) { triggerBliss('dodge', np); s.owner.lastOutcome = 'perfect-dodge'; } else s.owner.lastOutcome = 'dodge';
       } else if (dxz < CFG.radius + 0.3 && yOk) {
@@ -4152,6 +4156,7 @@ function tryGrab() {
     for (let i = 0; i < 6; i++) spawnParticle([cx, top, cz], [(rand() - .5) * 1.5, rand(), (rand() - .5) * 1.5], 0.3, 0.12, [0.8, 0.78, 0.7]);
     return;
   }
+  if (v2On()) v2Grab(hv > 1 ? dir : [Math.sin(player.facing), Math.cos(player.facing)]);
 }
 function releaseHang(push) {
   const H = player.hang; player.hang = null; player.grabCooldownUntil = simTime + 0.4;
@@ -4195,6 +4200,7 @@ function rayCast(o, d, tmin, tmax) {
     const t = segBox(add(o, scale(d, tmin)), scale(d, tmax - tmin), b, 0);
     if (t !== null) { const tt = tmin + t * (tmax - tmin); if (tt < best.t) best = { t: tt, box: b }; }
   }
+  if (v2On()) { const t = v2Ray(o, d, tmin, best.t); if (t < best.t) best = { t, box: V2_BOX }; }
   return best;
 }
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -4217,6 +4223,7 @@ function rayHit(o, d, maxT) {
     }
     if (ok && t0 > 0 && t0 < best) best = t0;
   }
+  if (v2On()) best = Math.min(best, v2Ray([o[0], o[1] - 0.12, o[2]], d, 0, best));
   return best;
 }
 
@@ -4286,7 +4293,18 @@ void main(){
   } else {
     vec3 L = normalize(vec3(0.62, 0.60, -0.50));
     float gloss = 0.12, det = 1.0 - smoothstep(14.0, 42.0, dist);
-    if (uFloor > 1.5) {                                        // living floors: 2 lava, 3 water, 4 ice
+    if (uFloor > 10.5) {                                       // V2 land: 11 moss, 12 soil, 13 slate, 14 wet stone, 15 basalt, 16 plate, 17 cliff, 18 falling water, 19 falling lava
+      bool up = n.y > 0.55; vec2 p = up ? vW.xz : abs(n.x) > abs(n.z) ? vW.zy : vW.xy; float a = vn(p * 0.45), b = vn(p * 1.7 + 3.0), g = vn(p * 7.0);
+      if (uFloor < 11.5) { c *= 0.62 + 0.75 * a; c = mix(c, vec3(0.30, 0.22, 0.13), smoothstep(0.55, 0.8, b) * 0.7); c *= 0.78 + 0.5 * vn(p * vec2(13.0, 9.0)) * det + 0.15; }
+      else if (uFloor < 12.5) { float k = abs(vn(p * 1.1 + b) - 0.5); c *= (0.70 + 0.55 * a) * (0.80 + 0.40 * g) * mix(0.55, 1.0, smoothstep(0.0, 0.035, k)); }
+      else if (uFloor < 13.5) { vec2 q = p / 2.1 + vec2(a, b) * 0.35, id = floor(q), f = fract(q); float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)); c *= mix(0.55, 1.0, smoothstep(0.0, 0.05, e)) * (0.78 + 0.30 * h21(id)) * (0.82 + 0.34 * g); }
+      else if (uFloor < 14.5) { float wet = smoothstep(0.42, 0.62, a); c *= (0.80 + 0.32 * b) * (0.86 + 0.24 * g) * mix(1.0, 0.62, wet); gloss = mix(0.25, 1.5, wet); }
+      else if (uFloor < 15.5) { vec2 q = p * 0.55; float k = abs(vn(q * 1.6 + b * 0.5) - 0.5), hot = (1.0 - smoothstep(0.0, 0.022, k)) * smoothstep(0.45, 0.75, vn(p * 0.16 + 5.0)) * (up ? 1.0 : 0.0); c *= 0.62 + 0.7 * b; c += vec3(1.0, 0.27, 0.03) * hot * (0.75 + 0.25 * sin(uTime * 1.7 + a * 9.0)); emit = hot * 0.7; gloss = 0.5; }
+      else if (uFloor < 16.5) { vec2 q = p / vec2(2.2, 1.6), f = fract(q); float e = min(min(f.x, 1.0 - f.x) * 2.2, min(f.y, 1.0 - f.y) * 1.6), rv = 1.0 - smoothstep(0.03, 0.05, length(vec2(min(f.x, 1.0 - f.x) * 2.2, min(f.y, 1.0 - f.y) * 1.6) - 0.16)); c *= mix(0.5, 1.0, smoothstep(0.01, 0.04, e)) * (0.86 + 0.24 * h21(floor(q))) * (0.88 + 0.2 * vn(p * vec2(2.0, 18.0))); c += rv * 0.10 * det; gloss = 0.9; }
+      else if (uFloor < 17.5) { float s = vn(vec2(p.x * 0.35, p.y * 2.2 + a)); c *= (0.55 + 0.62 * s) * (0.80 + 0.40 * g) * (0.88 + 0.26 * b); }
+      else if (uFloor < 18.5) { float f = vn(vec2(p.x * 5.0, p.y * 1.2 + uTime * 5.5)) * 0.6 + vn(vec2(p.x * 11.0, p.y * 2.6 + uTime * 9.0)) * 0.4; c = mix(c * 0.8, vec3(0.88, 0.96, 1.0), smoothstep(0.42, 0.75, f)); emit = 0.35; gloss = 1.2; }
+      else { float f = vn(vec2(p.x * 3.0, p.y * 0.9 + uTime * 0.9)); c = mix(vec3(0.30, 0.05, 0.02), vec3(1.0, 0.42, 0.06), smoothstep(0.30, 0.62, f)); emit = 0.85; }
+    } else if (uFloor > 1.5) {                                        // living floors: 2 lava, 3 water, 4 ice
       vec2 p = vW.xz;
       if (uFloor < 2.5) { float a = vn(p * 0.9 + vec2(uTime * 0.12, -uTime * 0.09)), b = vn(p * 2.3 - vec2(uTime * 0.2, uTime * 0.07) + a * 2.0), v = abs(a * 0.6 + b * 0.4 - 0.5) * 2.0;
         float hot = 1.0 - smoothstep(0.05, 0.38, v); c = mix(vec3(0.16, 0.035, 0.02), vec3(1.0, 0.30, 0.04), hot) + vec3(0.25, 0.32, 0.10) * smoothstep(0.75, 1.0, hot); emit = 0.35 + 0.65 * hot; }
@@ -4304,6 +4322,7 @@ void main(){
     if (n.y > 0.5 && vW.y <= uShadow.y + 0.02) sh *= mix(0.55, 1.0, smoothstep(uShadow.w * 0.35, uShadow.w, length(vW.xz - uShadow.xz)));
     vec3 light = mix(vec3(0.27, 0.23, 0.30), vec3(0.36, 0.42, 0.60), hemi) + vec3(1.10, 0.80, 0.54) * ndl * sh;
     if (abs(n.y) < 0.5) light *= 0.72 + 0.28 * smoothstep(0.0, 1.4, vW.y);     // darker where things meet the floor
+    if (uFloor > 10.5) light += mix(vec3(0.24, 0.22, 0.27), vec3(0.24, 0.20, 0.20), hemi);   // V2: open sky fill, so shaded terraces stay readable
     vec3 H = normalize(L + V); vec3 spec = vec3(1.0, 0.78, 0.55) * pow(max(dot(n, H), 0.0), 48.0) * gloss * sh;
     vec3 pl = vec3(0.0), ps = vec3(0.0);
     for (int i = 0; i < 6; i++) { vec3 d = uPL[i].xyz - vW; float l = length(d) + 0.001, a = clamp(1.0 - l / uPL[i].w, 0.0, 1.0); a *= a; d /= l;
@@ -4467,7 +4486,7 @@ function cmSpawnArena() {
   const spots = stDummySpots();
   CM_WHEEL.forEach((el, i) => {
     const [x, z] = spots[el];
-    spawnEnemies([['dummy', x, 0, z]], [-45, 45, -45, 45]);
+    spawnEnemies([['dummy', x, tY(x, z), z]], V2.on ? [-53, 53, -53, 53] : [-45, 45, -45, 45]);
     const e = ENEMIES[ENEMIES.length - 1]; e.id = 'AD-' + el; e.aff = el; e.facing = Math.atan2(-x, -z); e.home = e.pos.slice();
   });
   if (CM.enemiesOn) CM_SPAR.forEach(([t, aff, x, z]) => {
@@ -5108,7 +5127,7 @@ function stZoneAt(x, z) {
   if (r < ST.HUB + 1) return 'central_hub';
   if (r > ST.CAT) return 'catwalk';
   const a = ((Math.atan2(-z, x) * 180 / Math.PI) + 360) % 360;
-  for (const Z of ST.zones) { const d = ((a - Z.c + 540) % 360) - 180; if (Math.abs(d) <= 36) return Z.id; }
+  for (const Z of ST.zones) { const d = ((a - Z.c + 540) % 360) - 180; if (Math.abs(d) <= (V2.on ? 30 : 36)) return Z.id; }
   return null;
 }
 const stZoneName = id => id === 'central_hub' ? 'CENTRAL HUB' : id === 'catwalk' ? 'OUTER CATWALK' : (ST.zones.find(z => z.id === id) || {}).name || '';
@@ -5201,6 +5220,7 @@ function stAddCell(o) {
 }
 function stBox(x, z, sx, sy, sz, y = 0) { const b = Object.assign(B(x, y, z, sx, sy, sz, STONE), { hidden: true, st: true }); ST.boxes.push(b); return b; }
 function stBuild() {
+  if (V2.on) return v2Build();
   ST.cells.length = 0; ST.clouds.length = 0; ST.boxes.length = 0;
   // ── collision: outer wall, hub threshold ring with five spoke gaps, five radial dividers (hub → catwalk) ──
   stColRing(ST.R + 0.4, 0, 360, 6, 180, 1.6);   // projectile stop only, every corner behind the visible wall; bodies use the exact circle (stBoundary)
@@ -5323,7 +5343,7 @@ function stImpact(formId, at, R, from) {
   for (const c of hit) if (stReact(formId, c, 0, dir, at)) any = true;
   // free-floor reactions: soil turns to mud, Mud makes a bog on any solid ground, Sandstorm kicks up grit on stone/soil
   const zone = stZoneAt(at[0], at[2]), onCell = hit.some(c => ['shallow', 'deep', 'magma', 'mud', 'bridge'].includes(c.kind));
-  if (!onCell && ((zone === 'zone_earth' && (formId === 'water' || formId === 'electrolysis')) || formId === 'mud')) {
+  if (!onCell && (((zone === 'zone_earth' || zone === 'zone_nature') && (formId === 'water' || formId === 'electrolysis')) || formId === 'mud')) {
     stMakeRoom(zone);
     const c = stAddCell({ id: 'mud_bog_dyn', kind: 'mud', mat: 'mud_bog', state: 'mud_bog', base: 'gone', p: [at[0], at[2]], r: 3.5, dyn: true, reset: 8 });
     stSet(c, 'mud_bog', 8, 'gone'); stLog(c, 'react'); any = true;
@@ -5331,7 +5351,7 @@ function stImpact(formId, at, R, from) {
   }
   if (formId === 'sandstorm' && (zone === 'zone_rock' || zone === 'zone_earth')) { stCloud('sand_grit', [at[0], at[2]], 4.5, 5.5); any = true; }
   // floor chemistry: a base element on bare floor leaves residue the next element can fuse with
-  if (RES_DUR[formId] && !hit.some(c => ['shallow', 'deep', 'magma', 'bridge', 'res', 'fuse', 'grid', 'mud', 'roots', 'fall', 'vent'].includes(c.kind)) && !(formId === 'water' && zone === 'zone_earth')) {
+  if (RES_DUR[formId] && !hit.some(c => ['shallow', 'deep', 'magma', 'bridge', 'res', 'fuse', 'grid', 'mud', 'roots', 'fall', 'vent'].includes(c.kind)) && !(formId === 'water' && (zone === 'zone_earth' || zone === 'zone_nature'))) {
     if (!stPerchOf(at[0], at[2], at[1])) { const rc = stResidue(formId, [at[0], at[2]], R); if (rc) { rc.y = cmGroundAt(at[0], at[2], at[1] + 0.3); any = true; } }
   }
   // gas clouds: Wind pushes them, Fire / Combustion detonate toxic ones
@@ -5379,7 +5399,7 @@ function stReact0(f, c, depth, dir, at) {
       return false;
     case 'fall':
       if (S === 'ice_wall') { if (['fire', 'steam', 'acid', 'magma', 'plasma'].includes(f)) return did('fall'); return false; }
-      if (f === 'ice') { c.wall = Object.assign(B(c.p[0] * 0.97, 0, c.p[1] * 0.97, 3.0, 6, 3.0, STONE), { hidden: true, st: true }); WORLD.push(c.wall); return did('ice_wall', 6, 'fall'); }
+      if (f === 'ice') { c.wall = Object.assign(B(c.p[0] * 0.97, tY(c.p[0] * 0.97, c.p[1] * 0.97), c.p[1] * 0.97, 3.0, 6, 3.0, STONE), { hidden: true, st: true }); WORLD.push(c.wall); return did('ice_wall', 6, 'fall'); }
       if ((f === 'electricity' || f === 'thunder') && depth < ST.caps.depth) { c.icd = simTime + ST.caps.icd; stLog(c, 'arc'); stArc(c.p, c.links[0].p); return stConduct(c.links[0], 2.0, 1, new Set()); }
       return false;
     case 'magma':
@@ -5391,7 +5411,7 @@ function stReact0(f, c, depth, dir, at) {
       if ((f === 'combustion' || f === 'fire') && S === 'molten_active') return did('splash_telegraph', 0.6, 'splash');
       return false;
     case 'bridge':
-      if (S === 'basalt_crust' && (f === 'earth' || f === 'magma' || f === 'thunder')) { burst([c.p[0], 0.3, c.p[1]], 24, 6, [0.4, 0.3, 0.25]); return did('broken', 10, 'basalt_crust'); }
+      if (S === 'basalt_crust' && (f === 'earth' || f === 'magma' || f === 'thunder')) { burst([c.p[0], 0.3 + tY(c.p[0], c.p[1]), c.p[1]], 24, 6, [0.4, 0.3, 0.25]); return did('broken', 10, 'basalt_crust'); }
       return false;
     case 'vent':
       if (S === 'vent_plugged') return false;
@@ -5501,21 +5521,21 @@ function stSpreadFire(c, depth, hop, maxN = 2) {        // burning brush spreads
 function stCollapse(c, dir) {
   stMakeRoom(c.zone);
   const i = WORLD.indexOf(c.box); if (i >= 0) WORLD.splice(i, 1);
-  c.rubble = Object.assign(B(c.p[0] + dir[0] * 1.2, 0, c.p[1] + dir[1] * 1.2, 2.8, 0.7, 2.8, STONE), { hidden: true, st: true }); WORLD.push(c.rubble);
+  c.rubble = Object.assign(B(c.p[0] + dir[0] * 1.2, tY(c.p[0], c.p[1]), c.p[1] + dir[1] * 1.2, 2.8, 0.7, 2.8, STONE), { hidden: true, st: true }); WORLD.push(c.rubble);
   stSet(c, 'collapsed_rubble', c.reset, null); c.dir = dir;
   // directional crush: a 3.5 m cone along the aim vector
   for (const b of stBodies()) {
     const dx = b.pos[0] - c.p[0], dz = b.pos[2] - c.p[1], d = Math.hypot(dx, dz);
     if (d < 3.5 + 0.6 && (d < 1.2 || (dx * dir[0] + dz * dir[1]) / (d || 1) > 0.5)) stHurtBody(b, 25, { stun: 0.9, els: ['earth'] });
   }
-  burst([c.p[0], 1.5, c.p[1]], 40, 7, [0.55, 0.5, 0.45]); fx.shake = CM.reduced ? 0 : 1; stLog(c, 'collapse');
+  burst([c.p[0], 1.5 + tY(c.p[0], c.p[1]), c.p[1]], 40, 7, [0.55, 0.5, 0.45]); fx.shake = CM.reduced ? 0 : 1; stLog(c, 'collapse');
 }
 function stBlast(p, r, dmg, stun, el) {
-  for (const b of stBodies()) if (Math.hypot(b.pos[0] - p[0], b.pos[2] - p[1]) < r + 0.4) stHurtBody(b, dmg, { stun, dot: Array.isArray(el) ? el[0] : el, els: el ? [].concat(el) : null });
-  burst([p[0], 1.0, p[1]], CM.reduced ? 18 : 40, 8, [1, 0.6, 0.2]); if (!CM.reduced) fx.shake = 1;
+  for (const b of stBodies()) if (Math.hypot(b.pos[0] - p[0], b.pos[2] - p[1]) < r + 0.4 && !(V2.on && Math.abs(b.pos[1] - tY(p[0], p[1])) > 2.6)) stHurtBody(b, dmg, { stun, dot: Array.isArray(el) ? el[0] : el, els: el ? [].concat(el) : null });
+  burst([p[0], 1.0 + tY(p[0], p[1]), p[1]], CM.reduced ? 18 : 40, 8, [1, 0.6, 0.2]); if (!CM.reduced) fx.shake = 1;
 }
-function stShockAround(p, r, dmg, stun) { for (const b of stBodies()) if (Math.hypot(b.pos[0] - p[0], b.pos[2] - p[1]) < r + 0.4) stHurtBody(b, dmg, { stun, els: ['electricity'] }); burst([p[0], 1.0, p[1]], 16, 6, [1, 0.95, 0.5]); }
-function stArc(a, b) { for (let i = 0; i <= 8; i++) spawnParticle([a[0] + (b[0] - a[0]) * i / 8, 0.6 + Math.random() * 0.8, a[1] + (b[1] - a[1]) * i / 8], [0, 0.5, 0], 0.35, 0.25, [1, 0.95, 0.5]); }
+function stShockAround(p, r, dmg, stun) { for (const b of stBodies()) if (Math.hypot(b.pos[0] - p[0], b.pos[2] - p[1]) < r + 0.4 && !(V2.on && Math.abs(b.pos[1] - tY(p[0], p[1])) > 2.6)) stHurtBody(b, dmg, { stun, els: ['electricity'] }); burst([p[0], 1.0 + tY(p[0], p[1]), p[1]], 16, 6, [1, 0.95, 0.5]); }
+function stArc(a, b) { for (let i = 0; i <= 8; i++) spawnParticle([a[0] + (b[0] - a[0]) * i / 8, 0.6 + Math.random() * 0.8 + tY(a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8), a[1] + (b[1] - a[1]) * i / 8], [0, 0.5, 0], 0.35, 0.25, [1, 0.95, 0.5]); }
 function stFreezeBodies(c) { for (const b of stBodies()) if (Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) < c.r && stSoaked(b) && !bodyImmune(b, ['water'])) stHurtBody(b, 0, { freeze: 1.9 }); }
 
 // ── bodies: Maxel and every living enemy obey the same terrain ──
@@ -5564,16 +5584,16 @@ function stStep(dt) {
       if (c.state === 'ripple') { stSet(c, 'electrified_water', c.liveDur, c.revertTo); stShockCell(c); continue; }
       if (nx === 'electrified_water') { stSet(c, 'electrified_water', c.liveDur, c.revertTo); continue; }
       if (nx === 'splash') { stBlast(c.p, 4.0, 22, 0.3, 'fire'); stSet(c, 'molten_active', 0, null); c.icd = simTime + 6; continue; }
-      if (nx === 'crush') { c.crushT = 1.0; const i = WORLD.indexOf(c.box); if (i >= 0) WORLD.splice(i, 1); for (const b of stBodies()) if (Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) < c.crushR) stHurtBody(b, 30, { stun: 1.0, els: ['earth'] }); burst([c.p[0], 2.5, c.p[1]], 40, 6, [0.6, 0.55, 0.45]); stSet(c, 'collapsed', c.reset, 'intact'); continue; }
+      if (nx === 'crush') { c.crushT = 1.0; const i = WORLD.indexOf(c.box); if (i >= 0) WORLD.splice(i, 1); for (const b of stBodies()) if (Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) < c.crushR) stHurtBody(b, 30, { stun: 1.0, els: ['earth'] }); burst([c.p[0], 2.5 + tY(c.p[0], c.p[1]), c.p[1]], 40, 6, [0.6, 0.55, 0.45]); stSet(c, 'collapsed', c.reset, 'intact'); continue; }
       if (nx === 'discharge') { const r = c.heavy ? 5.0 : 4.5; stShockAround(c.p, r, c.heavy ? 40 : 30, c.heavy ? 1.2 : 0.8); c.ringT = 0.5; c.ringR = r; stSet(c, 'pylon_cool', 8, 'pylon'); stLog(c, 'discharge');
         if ((c.depth || 0) + 1 < ST.caps.depth) for (const n of c.links) if (n.state === 'pylon') { stArc(c.p, n.p); stSet(n, 'pylon_charge', 0.55, 'discharge', { heavy: false, depth: (c.depth || 0) + 1 }); n.icd = simTime + ST.caps.icd; }
         continue; }
       if (nx === 'cracking_warning') { stSet(c, 'cracking_warning', 1.5, 'molten_active'); continue; }
       if (c.state === 'electrified_mud' && c.after) { const a = c.after; c.after = 0; stSet(c, 'mud_bog', a, c.dyn ? 'gone' : 'dry_soil'); continue; }
       if (c.state === 'ice_sheet' && c.next) { stSet(c, 'ice_cracking', 1.5, c.next); continue; }
-      if (nx === 'destroyed') { const i = WORLD.indexOf(c.box); if (i >= 0) WORLD.splice(i, 1); stSet(c, 'destroyed', 12, 'crate'); burst([c.p[0], 0.8, c.p[1]], 20, 4, [0.45, 0.6, 0.35]); continue; }
+      if (nx === 'destroyed') { const i = WORLD.indexOf(c.box); if (i >= 0) WORLD.splice(i, 1); stSet(c, 'destroyed', 12, 'crate'); burst([c.p[0], 0.8 + tY(c.p[0], c.p[1]), c.p[1]], 20, 4, [0.45, 0.6, 0.35]); continue; }
       if (nx === 'perch_fall') { const i = WORLD.indexOf(c.deck.perch); if (i >= 0) WORLD.splice(i, 1); for (const b of stBodiesOnPerch(c.deck)) if (b !== player) { b.knockT = 1.0; b.grounded = false; } burst([c.p[0], c.top, c.p[1]], 40, 7, [0.6, 0.55, 0.45]); if (!CM.reduced) fx.shake = 1; stSet(c, 'perch_broken', 14, 'intact'); stLog(c, 'collapse'); continue; }
-      if (nx === 'strike') { const F = FUSE_FX.thunder; stBlast(c.p, F.r, F.strike, F.stun, null); burst([c.p[0], 6, c.p[1]], 30, 3, [1, 1, 0.7]); ST.cells.splice(ST.cells.indexOf(c), 1); break; }
+      if (nx === 'strike') { const F = FUSE_FX.thunder; stBlast(c.p, F.r, F.strike, F.stun, null); burst([c.p[0], 6 + tY(c.p[0], c.p[1]), c.p[1]], 30, 3, [1, 1, 0.7]); ST.cells.splice(ST.cells.indexOf(c), 1); break; }
       if (nx === 'gone') { if (c.kind === 'cover' && c.box) { const bi = WORLD.indexOf(c.box); if (bi >= 0) WORLD.splice(bi, 1); } ST.cells.splice(ST.cells.indexOf(c), 1); break; }
       if (nx === null || nx === c.base) { stRevert(c); continue; }
       const ND = { cleared_ash: [12, c.base], grid_live: [3.5, 'grid'], mud_bog: [6, c.dyn ? 'gone' : 'dry_soil'], pylon_cool: [8, 'pylon'] }[nx] || [0, null];   // every temporary state has an end
@@ -5591,8 +5611,8 @@ function stStep(dt) {
     }
     if (c.kind === 'crate' && c.vel) {                          // sliding crate: knocks down bodies in its path, stopped by walls
       c.slideT -= dt; const nx = c.p[0] + c.vel[0] * dt, nz = c.p[1] + c.vel[1] * dt;
-      const blocked = WORLD.some(b => b !== c.box && !b.floor && b.max[1] > 0.3 && nx + 0.8 > b.min[0] && nx - 0.8 < b.max[0] && nz + 0.8 > b.min[2] && nz - 0.8 < b.max[2]);
-      if (blocked || c.slideT <= 0) c.vel = null; else { c.p = [nx, nz]; stPlaceCrate(c); }
+      const blocked = WORLD.some(b => b !== c.box && !b.floor && b.max[1] > 0.3 + tY(c.p[0], c.p[1]) && b.min[1] < c.box.max[1] && nx + 0.8 > b.min[0] && nx - 0.8 < b.max[0] && nz + 0.8 > b.min[2] && nz - 0.8 < b.max[2]);
+      if (blocked || c.slideT <= 0 || V2.on && Math.abs(v2H(nx + Math.sign(c.vel[0]) * 0.6, nz + Math.sign(c.vel[1]) * 0.6) - c.box.min[1]) > 0.35) c.vel = null; else { c.p = [nx, nz]; stPlaceCrate(c); }
       for (const e of ENEMIES) if (e.alive && Math.hypot(e.pos[0] - c.p[0], e.pos[2] - c.p[1]) < 1.4 && !(e.crateHit > simTime)) { e.crateHit = simTime + 1; stHurtBody(e, 20, { stun: 1.0 }); }
     }
   }
@@ -5604,7 +5624,7 @@ function stStep(dt) {
   }
   // terrain under each body
   for (const b of stBodies()) {
-    const grounded = b === player ? player.pos[1] < 0.6 : true;
+    const grounded = V2.on ? b.pos[1] - v2H(b.pos[0], b.pos[2]) < 0.6 : b === player ? player.pos[1] < 0.6 : true;
     let slow = 1, onIce = false;
     for (const c of ST.cells) {
       if (Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) > c.r) continue;
@@ -5624,6 +5644,7 @@ function stStep(dt) {
     else if (b.cm) { if (slow < 1) { b.cm.slow = Math.min(b.cm.slow, slow); b.cm.slowT = Math.max(b.cm.slowT, 0.2); } if (slow === 0) b.cm.stun = Math.max(b.cm.stun, 0.1); }
   }
   for (const c of ST.cells) if (c.kind === 'fuse' && c.state === 'fuse') stFuseStep(c, dt);   // Stage C fusion terrain
+  evStep(dt);
   stUpdraftStep(dt);
   stEnforceCap();
   // Maxel's own burn / venom from terrain
@@ -5666,14 +5687,15 @@ function stResetAll() {
 }
 
 // ── drawing (one merged mesh per surface + frustum-culled cells) ──
-function stInView(x, z, r, h = 3) { return boxInView([x - r, -0.5, z - r], [x + r, h, z + r], lastVP); }
+function stInView(x, z, r, h = 3) { return boxInView([x - r, V2.on ? -1.5 : -0.5, z - r], [x + r, V2.on ? h + 7 : h, z + r], lastVP); }
 function stDraw() {
   if (!ST.built) return;
-  stMeshes();
+  if (V2.on) v2Meshes(); else stMeshes();
   const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], M = ST.meshes;
   draw(I, [0.56, 0.54, 0.50], 1, M.hub);
-  for (const k of ['hub', 'ring', 'trim', 'cat', ...ST.zones.map(z => z.id)]) if (M[k]) M[k].flat = true;   // floors receive the sun's shadows, they don't cast them
   const gq = GFX.max > 0;
+  if (V2.on) v2DrawLand(); else {
+  for (const k of ['hub', 'ring', 'trim', 'cat', ...ST.zones.map(z => z.id)]) if (M[k]) M[k].flat = true;   // floors receive the sun's shadows, they don't cast them
   draw(I, gq ? [0.86, 0.60, 0.24] : [1.0, 0.78, 0.35], 0, M.ring, gq ? 0.3 : 0.85);
   draw(I, gq ? [0.90, 0.62, 0.26] : [1.0, 0.80, 0.40], 0, M.trim, gq ? 0.35 : 0.9);
   for (const Z of ST.zones) draw(I, Z.col, 1, M[Z.id]);
@@ -5683,10 +5705,13 @@ function stDraw() {
   draw(I, [0.50, 0.48, 0.46], 0, M.rim);
   draw(I, [0.34, 0.32, 0.36], 0, M.div);
   draw(I, [0.36, 0.32, 0.29], 0, M.stone); draw(I, [0.47, 0.43, 0.39], 0, M.deck); draw(I, [0.26, 0.40, 0.20], 0, M.arch); draw(I, [0.30, 0.34, 0.33], 0, M.cliff);
+  }
   const blink = k => 0.5 + 0.5 * Math.sin(simTime * (CM.reduced ? 6 : 18) * k);
   const MATS = { molten_active: 2, splash_telegraph: 2, calm: 3, deep: 3, ripple: 3, toxic_water: 3, electrified_water: 3, ice_sheet: 4 };
-  const disc = (c, col, y = 0.03, h = 0.02, emit = 0, alpha = 1, r = c.r) => { if (!stInView(c.p[0], c.p[1], r, 1)) return; draw([r, 0, 0, 0, 0, h, 0, 0, 0, 0, r, 0, c.p[0], y, c.p[1], 1], col, gq && MATS[c.state] || 0, M.cyl, gq && MATS[c.state] === 3 ? emit * 0.5 : emit, alpha); };
-  const boxd = (b, col, emit = 0) => { if (!b || !boxInView(b.min, b.max, lastVP)) return; const s = [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]]; draw(model([(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2], 0, [0, 0, 0], s), col, 0, CUBE, emit); };
+  const disc = (c, col, y = 0.03, h = 0.02, emit = 0, alpha = 1, r = c.r) => {
+    if (V2.on) { if (!stInView(c.p[0], c.p[1], r, 7)) return; const mt = gq && (MATS[c.state] || (emit < 0.05 ? { mud: 12, roots: 11, bridge: 15 }[c.kind] : 0)) || 0, em = mt === 3 ? emit * 0.5 : emit; if (c.wy !== undefined) draw([r + 0.2, 0, 0, 0, 0, 0.02, 0, 0, 0, 0, r + 0.2, 0, c.p[0], c.wy + (y - 0.03), c.p[1], 1], col, mt, M.cyl, em, alpha); else if (c.kind === 'roots' && h > 0.2) { const gy = tY(c.p[0], c.p[1]); draw(v2Lift(0.05), col.map(v => v * 0.8), mt, v2Conform(c, r), em, alpha); draw([r, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, r, 0, c.p[0], gy, c.p[1], 1], col.map(v => v * 1.25), mt, M.thicket, em, alpha); } else if (h > 0.2) draw([r, 0, 0, 0, 0, h, 0, 0, 0, 0, r, 0, c.p[0], tY(c.p[0], c.p[1]) + y, c.p[1], 1], col, mt, M.cyl, em, alpha); else draw(v2Lift(y + h), col, mt, v2Conform(c, r), em, alpha); return; }
+    if (!stInView(c.p[0], c.p[1], r, 1)) return; draw([r, 0, 0, 0, 0, h, 0, 0, 0, 0, r, 0, c.p[0], y, c.p[1], 1], col, gq && MATS[c.state] || 0, M.cyl, gq && MATS[c.state] === 3 ? emit * 0.5 : emit, alpha); };
+  const boxd = (b, col, emit = 0, mt = 0) => { if (!b || !boxInView(b.min, b.max, lastVP)) return; const s = [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]]; draw(model([(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2], 0, [0, 0, 0], s), col, V2.on && gq ? mt : 0, CUBE, emit); };
   const glow = [];
   for (const c of ST.cells) {
     const S = c.state;
@@ -5699,12 +5724,12 @@ function stDraw() {
       case 'fall': {
         const b = { min: [c.p[0] - 1.6, 0, c.p[1] - 1.6], max: [c.p[0] + 1.6, 6, c.p[1] + 1.6] };
         if (!boxInView(b.min, b.max, lastVP)) break;
-        draw([1.6, 0, 0, 0, 0, 6, 0, 0, 0, 0, 1.6, 0, c.p[0] * 0.985, 0, c.p[1] * 0.985, 1], S === 'ice_wall' ? ST_COL.ice_wall : ST_COL.fall, 0, M.cyl, S === 'ice_wall' ? 0.2 : 0.35, S === 'ice_wall' ? 1 : 0.75);
+        draw(V2.on ? [1.0, 0, 0, 0, 0, 3.05, 0, 0, 0, 0, 1.0, 0, c.p[0] * 1.01, 0, c.p[1] * 1.01, 1] : [1.6, 0, 0, 0, 0, 6, 0, 0, 0, 0, 1.6, 0, c.p[0] * 0.985, 0, c.p[1] * 0.985, 1], S === 'ice_wall' ? ST_COL.ice_wall : ST_COL.fall, 0, M.cyl, S === 'ice_wall' ? 0.2 : 0.35, S === 'ice_wall' ? 1 : 0.75);
         break; }
       case 'magma': {
         const col = S === 'cracking_warning' ? (blink(0.6) > 0.5 ? ST_COL.molten_active : ST_COL.basalt_crust) : S === 'splash_telegraph' ? ST_COL.splash_telegraph : ST_COL[S] || ST_COL.molten_active;
         disc(c, col, 0.03, 0.02, S === 'molten_active' || S === 'splash_telegraph' ? 0.85 : S === 'cracking_warning' ? 0.4 : 0);
-        if (S === 'splash_telegraph') hatchMark(c.p[0], 0, c.p[1], c.r + 1.6, markCol('fire'), 0.32, Math.min(1, (simTime - c.t0) / 0.6));   // lava about to splash out: hatched warning ring around the pool
+        if (S === 'splash_telegraph') hatchMark(c.p[0], tY(c.p[0], c.p[1]) + (c.wy !== undefined ? 0.5 : 0), c.p[1], c.r + 1.6, markCol('fire'), 0.32, Math.min(1, (simTime - c.t0) / 0.6));   // lava about to splash out: hatched warning ring around the pool
         break; }
       case 'bridge': if (S === 'basalt_crust') disc(c, [0.20, 0.17, 0.15], 0.06, 0.05); break;
       case 'vent': {
@@ -5713,31 +5738,31 @@ function stDraw() {
         break; }
       case 'roots': disc(c, ST_COL[S] || ST_COL.lush_roots, 0.03, S === 'lush_roots' || S === 'frozen_brittle_vines' ? 0.35 : 0.03, S === 'burning_brush' ? 0.7 + 0.2 * blink(0.8) : S === 'poison_bloom' ? 0.35 : 0); break;
       case 'mud': disc(c, ST_COL[S] || ST_COL.mud_bog, 0.025, 0.02, S === 'electrified_mud' ? 0.5 + 0.3 * blink(1.2) : 0); break;
-      case 'spore': if (S === 'spore_intact' && stInView(c.p[0], c.p[1], 1.5)) { ball([c.p[0] - 0.4, 0.5, c.p[1]], 0.55, ST_COL.spore_intact, 0.3); ball([c.p[0] + 0.45, 0.4, c.p[1] + 0.3], 0.45, [0.5, 0.65, 0.3], 0.3); ball([c.p[0], 0.75, c.p[1] - 0.35], 0.4, ST_COL.spore_intact, 0.3); } break;
-      case 'pillar': if (S === 'collapsed_rubble') boxd(c.rubble, ST_COL.rubble); else boxd(c.box, c.cracked > simTime || c.hp < c.maxHp * 0.6 ? ST_COL.pillar_cracked : ST_COL.pillar); break;
+      case 'spore': if (S === 'spore_intact' && stInView(c.p[0], c.p[1], 1.5)) { ball([c.p[0] - 0.4, 0.5 + tY(c.p[0], c.p[1]), c.p[1]], 0.55, ST_COL.spore_intact, 0.3); ball([c.p[0] + 0.45, 0.4 + tY(c.p[0], c.p[1]), c.p[1] + 0.3], 0.45, [0.5, 0.65, 0.3], 0.3); ball([c.p[0], 0.75 + tY(c.p[0], c.p[1]), c.p[1] - 0.35], 0.4, ST_COL.spore_intact, 0.3); } break;
+      case 'pillar': if (S === 'collapsed_rubble') boxd(c.rubble, ST_COL.rubble); else boxd(c.box, c.cracked > simTime || c.hp < c.maxHp * 0.6 ? ST_COL.pillar_cracked : ST_COL.pillar, 0, 13); break;
       case 'overhang':
-        if (S === 'intact' || S === 'dust_telegraph') { boxd(c.box, S === 'dust_telegraph' ? ST_COL.overhang_dust : ST_COL.overhang); if (S === 'dust_telegraph') { glow.push([c, [0.7, 0.62, 0.5], 0.25 + 0.2 * blink(0.8), 1]); if (Math.random() < 0.5) spawnParticle([c.p[0] + (Math.random() - 0.5) * 4, 3.4, c.p[1] + (Math.random() - 0.5) * 4], [0, -5, 0], 0.6, 0.18, [0.7, 0.62, 0.5]); } }
+        if (S === 'intact' || S === 'dust_telegraph') { boxd(c.box, S === 'dust_telegraph' ? ST_COL.overhang_dust : ST_COL.overhang); if (S === 'dust_telegraph') { glow.push([c, [0.7, 0.62, 0.5], 0.25 + 0.2 * blink(0.8), 1]); if (Math.random() < 0.5) spawnParticle([c.p[0] + (Math.random() - 0.5) * 4, 3.4 + tY(c.p[0], c.p[1]), c.p[1] + (Math.random() - 0.5) * 4], [0, -5, 0], 0.6, 0.18, [0.7, 0.62, 0.5]); } }
         break;
       case 'pylon': {
-        boxd(c.box, ST_COL.pylon);
+        boxd(c.box, ST_COL.pylon, 0, 16);
         const col = S === 'pylon_charge' ? (blink(1) > 0.5 ? ST_COL.pylon_charge : [0.6, 0.6, 0.4]) : S === 'pylon_cool' ? ST_COL.pylon_cool : S === 'pylon_tether' ? ST_COL.pylon_tether : [0.45, 0.7, 1];
-        if (stInView(c.p[0], c.p[1], 1, 5)) ball([c.p[0], 4.4, c.p[1]], 0.7, col, S === 'pylon_cool' ? 0.1 : 0.9);
+        if (stInView(c.p[0], c.p[1], 1, 5)) ball([c.p[0], 4.4 + tY(c.p[0], c.p[1]), c.p[1]], 0.7, col, S === 'pylon_cool' ? 0.1 : 0.9);
         if (c.ringT > 0) glow.push([{ p: c.p, r: c.ringR * (1 - c.ringT / 0.5 * 0.6) }, [1, 0.95, 0.5], c.ringT * 1.2, 0.5]);
         if (S === 'pylon_tether') glow.push([{ p: c.p, r: 6 }, [0.75, 0.55, 1], 0.12, 0.3]);
         break; }
       case 'grid': {
         if (!stInView(c.p[0], c.p[1], c.r, 1)) break;
         const col = S === 'grid_tele' ? (blink(1.2) > 0.5 ? ST_COL.grid_tele : ST_COL.grid) : ST_COL[S] || ST_COL.grid;
-        draw(model([c.p[0], 0, c.p[1]], 0, [0, 0, 0], [c.r * 2, 0.06, c.r * 2]), col, 0, CUBE, S === 'grid_live' ? 0.6 + 0.3 * blink(1.5) : S === 'grid_tele' ? 0.4 : 0);
+        draw(model([c.p[0], tY(c.p[0], c.p[1]), c.p[1]], 0, [0, 0, 0], [c.r * 2, 0.06, c.r * 2]), col, V2.on && gq && S === 'grid' ? 16 : 0, CUBE, S === 'grid_live' ? 0.6 + 0.3 * blink(1.5) : S === 'grid_tele' ? 0.4 : 0);
         break; }
-      case 'crate': if (S !== 'destroyed') boxd(c.box, ST_COL[S] || ST_COL.crate, S === 'crate_mag' ? 0.4 : 0); break;
+      case 'crate': if (S !== 'destroyed') boxd(c.box, ST_COL[S] || ST_COL.crate, S === 'crate_mag' ? 0.4 : 0, 16); break;
       case 'cover': boxd(c.box, [0.42, 0.38, 0.33]); break;
-      case 'updraft': disc(c, [0.6, 1, 0.75], 0.03, 0.03, 0.6); if (Math.random() < 0.6) spawnParticle([c.p[0] + (Math.random() - 0.5) * 3, 0.2, c.p[1] + (Math.random() - 0.5) * 3], [0, 6, 0], 0.6, 0.15, [0.7, 1, 0.8]); break;
+      case 'updraft': if (c.well) { disc(c, [0.20, 0.42, 0.34], 0.02, 0.02, 0.15); if (gq && stInView(c.p[0], c.p[1], 2, 5)) { const wy = tY(c.p[0], c.p[1]); gNow('rune', [c.p[0], wy + 0.09, c.p[1]], c.r * 1.05, [0.45, 1, 0.75], 0.8, null, 0.3, simTime * 0.9); for (let q = 0; q < 4; q++) { const w = simTime * (1.6 + q * 0.2) + q * 1.7, u = (simTime * 0.55 + q * 0.25) % 1; gNow('streak', [c.p[0] + Math.cos(w) * c.r * 0.7, wy + 0.2 + u * 3.2, c.p[1] + Math.sin(w) * c.r * 0.7], 0.05, [0.6, 1, 0.85], 0.8 * (1 - u), [-Math.sin(w) * 0.5, 1.1, Math.cos(w) * 0.5]); } } break; } disc(c, [0.6, 1, 0.75], 0.03, 0.03, 0.6); if (Math.random() < 0.6) spawnParticle([c.p[0] + (Math.random() - 0.5) * 3, 0.2 + tY(c.p[0], c.p[1]), c.p[1] + (Math.random() - 0.5) * 3], [0, 6, 0], 0.6, 0.15, [0.7, 1, 0.8]); break;
       case 'perch': {
-        const col = { zone_rock: [0.44, 0.40, 0.37], zone_earth: [0.30, 0.42, 0.24], zone_power_plant: [0.40, 0.44, 0.50], zone_magma: [0.16, 0.13, 0.15], zone_water: [0.36, 0.46, 0.52] }[c.deck.zone];
-        if (S === 'intact') boxd(c.deck.perch, c.hp < c.maxHp * 0.5 ? col.map(v => v * 0.75) : col, c.deck.zone === 'zone_power_plant' ? 0.08 : 0);
+        const col = { zone_rock: [0.44, 0.40, 0.37], zone_earth: [0.30, 0.42, 0.24], zone_power_plant: [0.40, 0.44, 0.50], zone_magma: [0.16, 0.13, 0.15], zone_water: [0.36, 0.46, 0.52], zone_nature: [0.30, 0.38, 0.20] }[c.deck.zone];
+        if (S === 'intact') boxd(c.deck.perch, c.hp < c.maxHp * 0.5 ? col.map(v => v * 0.75) : col, c.deck.zone === 'zone_power_plant' ? 0.08 : 0, { zone_power_plant: 16, zone_nature: 11, zone_earth: 12, zone_water: 14 }[c.deck.zone] || 13);
         else if (S === 'perch_rumble') { boxd(c.deck.perch, blink(0.8) > 0.5 ? [0.9, 0.6, 0.3] : col); if (Math.random() < 0.6) spawnParticle([c.p[0] + (Math.random() - 0.5) * 6, c.top - 0.2, c.p[1] + (Math.random() - 0.5) * 6], [0, -4, 0], 0.6, 0.2, [0.7, 0.62, 0.5]); }
-        else if (S === 'perch_broken') { const b = c.deck.perch; boxd({ min: [b.min[0] + 1.5, 0, b.min[2] + 1.5], max: [b.max[0] - 1.5, 0.8, b.max[2] - 1.5] }, col.map(v => v * 0.6)); }
+        else if (S === 'perch_broken') { const b = c.deck.perch; boxd({ min: [b.min[0] + 1.5, V2.on ? 3 : 0, b.min[2] + 1.5], max: [b.max[0] - 1.5, V2.on ? 3.7 : 0.8, b.max[2] - 1.5] }, col.map(v => v * 0.6)); }
         break; }
     }
   }
@@ -5747,21 +5772,273 @@ function stDraw() {
     if (!stInView(cl.p[0], cl.p[1], cl.r, 4)) continue;
     const col = cl.kind === 'steam_veil' ? [0.92, 0.94, 0.96] : cl.kind === 'toxic_miasma' ? [0.55, 0.75, 0.3] : [0.75, 0.66, 0.48];
     const fade = Math.min(1, (cl.until - simTime) / 1.0);
-    draw([cl.r, 0, 0, 0, 0, 2.6, 0, 0, 0, 0, cl.r, 0, cl.p[0], 0, cl.p[1], 1], col, 0, M.cyl, 0.5, 0.32 * fade);
+    draw([cl.r, 0, 0, 0, 0, 2.6, 0, 0, 0, 0, cl.r, 0, cl.p[0], tY(cl.p[0], cl.p[1]), cl.p[1], 1], col, 0, M.cyl, 0.5, 0.32 * fade);
   }
-  for (const [c, col, a, h = 0.6] of glow) { if (!stInView(c.p[0], c.p[1], c.r, h + 1)) continue; draw([c.r, 0, 0, 0, 0, h, 0, 0, 0, 0, c.r, 0, c.p[0], 0.02, c.p[1], 1], col, 0, M.cyl, 1, Math.min(0.9, a)); }
+  for (const [c, col, a, h = 0.6] of glow) { if (!stInView(c.p[0], c.p[1], c.r, h + 1)) continue; draw([c.r, 0, 0, 0, 0, h, 0, 0, 0, 0, c.r, 0, c.p[0], 0.02 + tY(c.p[0], c.p[1]), c.p[1], 1], col, 0, M.cyl, 1, Math.min(0.9, a)); }
   gl.depthMask(true); gl.disable(gl.BLEND);
   archDraw();
 }
 
-function stWorld() { stBuild(); return [{ min: [-47, -1, -47], max: [47, 0, 47], color: [0.3, 0.3, 0.3], floor: true, hidden: true, st: true }, ...ST.boxes]; }
-function cmGroundAt(x, z, yMax) {                       // the highest walkable top under (x, z) at or below yMax
+function stWorld() { if (V2.applied === undefined) v2Set(V2.on); stBuild(); if (V2.on) return ST.boxes.slice(); return [{ min: [-47, -1, -47], max: [47, 0, 47], color: [0.3, 0.3, 0.3], floor: true, hidden: true, st: true }, ...ST.boxes]; }
+function cmGroundAt(x, z, yMax) {
+  if (v2On()) return v2Ground(x, z, yMax);
+                        // the highest walkable top under (x, z) at or below yMax
   let g = -1;
   for (const b of WORLD) if (x >= b.min[0] && x <= b.max[0] && z >= b.min[2] && z <= b.max[2] && b.max[1] <= yMax + 0.05 && b.max[1] > g) g = b.max[1];
   return g < -0.5 ? 0 : g;
 }
 // Stage B: the six affinity dummies stand at reaction spots — one in the hub, one in each zone
-function stDummySpots() { return { fire: stZP(3, 12, 30), earth: stZP(0, -8, 24), poison: stZP(1, 0, 27.5), water: stZP(4, 0, 25), wind: [0, 5], electricity: stZP(2, 0, 20) }; }
+// ───────────────────────── MYCELIUM-015 · ASCENSION ARENA V2 (NEXUS #60, SCARLETT 23 Dec) ─────────────────────────
+// Built from the Founder-supplied blockout ascension_v2.glb: six 60° sectors, 104 m across, a 12 m-radius hub, land at 0 / 3 / 6 m, 5 m
+// stairs, 1.3 m partitions. The file's vertices are Z-up (its README says Y-up): file (X, Y, Z) → world (X, Z, −Y), so sector angles match
+// stP(). One height function, v2H(x, z), is the land for bodies, shots, camera, aim and hazards; boxes stay for props, perches and bridges.
+// V1 is untouched: every hook below is behind V2.on, and tY() is 0 there.
+const V2 = { on: true, r2: 34, r3: 44, pools: [], gms: [], meshes: null, meshes1: null, half: 30,
+  zones: [
+    { id: 'zone_nature', name: 'NATURE ZONE', c: 30, col: [0.25, 0.33, 0.15], cliff: [0.33, 0.31, 0.22], mat: 11 },
+    { id: 'zone_power_plant', name: 'ELECTRIC POWER PLANT', c: 90, col: [0.30, 0.33, 0.39], cliff: [0.27, 0.30, 0.36], mat: 16 },
+    { id: 'zone_magma', name: 'MAGMA ZONE', c: 150, col: [0.17, 0.125, 0.12], cliff: [0.20, 0.145, 0.14], mat: 15 },
+    { id: 'zone_rock', name: 'ROCK ZONE', c: 210, col: [0.40, 0.36, 0.33], cliff: [0.44, 0.39, 0.35], mat: 13 },
+    { id: 'zone_water', name: 'WATER ZONE', c: 270, col: [0.31, 0.38, 0.42], cliff: [0.34, 0.41, 0.45], mat: 14 },
+    { id: 'zone_earth', name: 'EARTH ZONE', c: 330, col: [0.40, 0.29, 0.17], cliff: [0.42, 0.30, 0.19], mat: 12 }],
+  EDGE: 4.6, WALL: 0.9, WALLH: 1.3, gate: [21.5, 26] };
+const v2n = (x, z) => Math.sin(x * 0.71 + z * 0.33) * 0.5 + Math.sin(z * 0.93 - x * 0.41 + 1.7) * 0.3 + Math.sin((x + z) * 1.9 + 0.6) * 0.2;   // smooth −1…1 wobble
+const V2_BUMP = [0.24, 0, 0.12, 0.2, 0.05, 0.22];
+// the land. Tiers are natural terraces with wobbly edges; the ring of flat ground beside every partition (≥ 3.5 m clear each side) stays at 0
+function v2H(x, z) {
+  const r = Math.hypot(x, z); if (r < 12) return 0;
+  let a = Math.atan2(-z, x) * 180 / Math.PI; if (a < 0) a += 360;
+  const i = Math.min(5, Math.floor(a / 60)), t = (a - i * 60 - 30) * Math.PI / 180, lat = r * Math.sin(t), bd = r * Math.sin(Math.PI / 6 - Math.abs(t));
+  if (bd < V2.WALL && r > 13.5 && (r < V2.gate[0] || r > V2.gate[1])) return V2.WALLH;
+  const w = v2n(x, z), natural = i === 1 ? 0 : 1, edge = V2.EDGE + (natural ? 0.35 + 0.35 * w : 0), r2 = V2.r2 + natural * 0.45 * w, r3 = V2.r3 + natural * 0.45 * w;
+  let h = 0;
+  if (bd >= edge) {
+    const L = Math.abs(lat) < 2.5;
+    if (r >= r3) h = 6;
+    else if (r >= r2) { h = 3;
+      if (L && r > 37.75) h = Math.min(6, 3 + Math.ceil((r - 37.75) / 0.5) * 0.25);                                 // stairs B (blockout)
+      else if (lat < -4 && lat > -12.4 && r > 41) h = Math.min(6, 3 + 3 * (-lat - 4) / 7.4);                        // natural ramp, middle → top
+    } else if (L && r > 27.75) h = Math.min(3, Math.ceil((r - 27.75) / 0.5) * 0.25);                                // stairs A (blockout)
+    else if (lat > 4 && lat < 11.9 && r > 31) h = Math.min(3, 3 * (lat - 4) / 6.9);                                  // natural ramp, ground → middle
+  }
+  const f = Math.min(1, (r - 12) / 3) * Math.min(1, Math.max(0, bd - 0.9) / 2);
+  if (h === 0 || h === 3 && !(Math.abs(lat) < 3.2)) h += V2_BUMP[i] * (0.5 + 0.5 * v2n(x * 0.8 + 9, z * 0.8)) * f * (h === 0 && !(Math.abs(lat) < 3.2 && r > 25) ? 1 : 0.0);
+  for (const p of V2.pools) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r) h = Math.min(h, p.y - p.d * Math.min(1, (p.r - d) / 0.9)); }   // real volumes with sloped banks
+  return h;
+}
+const tY = (x, z) => V2.on && scene === 'arena' ? v2H(x, z) : 0;
+const v2On = () => V2.on && scene === 'arena';
+// ground under (x, z) not higher than yMax: land or the top of a box; land under a body's centre always counts
+function v2Ground(x, z, yMax, centre = true) {
+  const t = v2H(x, z); let g = centre || t <= yMax + 0.05 ? t : -99;
+  for (const b of WORLD) if (x >= b.min[0] && x <= b.max[0] && z >= b.min[2] && z <= b.max[2] && b.max[1] <= yMax + 0.05 && b.max[1] > g) g = b.max[1];
+  return g;
+}
+// horizontal move against the land: anything rising more than `step` is a cliff. Slides along it.
+const V2_RING = Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]);
+function v2Free(x, z, r, y) { if (v2H(x, z) > y) return false; for (const [a, b] of V2_RING) if (v2H(x + a * r, z + b * r) > y) return false; return true; }
+function v2Slide(p, px, pz, r, step) {      // returns the wall normal when it blocked something
+  const y = p[1] + step, q = r * 0.85; if (v2Free(p[0], p[2], q, y)) return null;
+  let nx = 0, nz = 0; for (const [a, b] of V2_RING) for (const k of [0.6, 1]) if (v2H(p[0] + a * q * k, p[2] + b * q * k) > y) { nx -= a; nz -= b; }
+  const l = Math.hypot(nx, nz); if (l > 1e-6) { nx /= l; nz /= l; } else { const d = Math.hypot(px - p[0], pz - p[2]) || 1; nx = (px - p[0]) / d; nz = (pz - p[2]) / d; }
+  const mx = p[0] - px, mz = p[2] - pz, vn = Math.min(0, mx * nx + mz * nz);
+  for (const [cx, cz] of [[px + mx - vn * nx, pz + mz - vn * nz], [px + mx, pz], [px, pz + mz], [px, pz]]) if (v2Free(cx, cz, q, y)) { p[0] = cx; p[2] = cz; return [nx, nz]; }
+  for (let k = 1; k <= 14; k++) { const cx = p[0] + nx * 0.06 * k, cz = p[2] + nz * 0.06 * k; if (v2Free(cx, cz, q, y)) { p[0] = cx; p[2] = cz; return [nx, nz]; } }   // already inside (land rose, or squeezed): walk out
+  p[0] = px; p[2] = pz; return [nx, nz];
+}
+function v2PlayerMove(px, pz) {
+  if (!v2On()) return; const n = v2Slide(player.pos, px, pz, CFG.radius, player.grounded || simTime - player.lastGrounded < 0.12 ? CFG.stepHeight : 0.32); if (!n) return;
+  const k = player.vel[0] * n[0] + player.vel[2] * n[1]; if (k < 0) { player.vel[0] -= k * n[0]; player.vel[2] -= k * n[1]; } ST.cliffStops = (ST.cliffStops || 0) + 1;
+}
+function v2PlayerLand(prevY, was) {
+  if (!v2On()) return; const p = player.pos; let g = v2H(p[0], p[2]);
+  for (const [a, b] of V2_RING) { const t = v2H(p[0] + a * CFG.radius * 0.5, p[2] + b * CFG.radius * 0.5); if (t > g && t <= prevY + 0.3) g = t; }
+  if (player.grounded && p[1] >= g - 1e-6) return;
+  if (p[1] <= g || (was && player.vel[1] <= 0 && p[1] - g < 0.45)) { p[1] = g; if (player.vel[1] < 0) player.vel[1] = 0; player.grounded = player.vel[1] <= 0; }   // land, step up, or follow a slope down
+}
+function v2Grab(dir) {          // hang from a terrace edge exactly like from a block
+  const p = player.pos, r = CFG.radius;
+  for (let d = r; d <= r + CFG.grabReach + 0.12; d += 0.06) { const x = p[0] + dir[0] * d, z = p[2] + dir[1] * d, top = v2H(x + dir[0] * 0.12, z + dir[1] * 0.12), dy = top - p[1]; if (dy < CFG.grabLow || dy > CFG.grabHigh) continue;
+    let nx = 0, nz = 0; for (const [a, b] of V2_RING) if (v2H(x + a * 0.35, z + b * 0.35) > top - 0.5) { nx -= a; nz -= b; } const l = Math.hypot(nx, nz); if (l < 1e-6) continue; const n = [nx / l, nz / l]; if (dir[0] * n[0] + dir[1] * n[1] > -0.4) continue;
+    const sx = x - n[0] * 0.55, sz = z - n[1] * 0.55, st = v2H(sx, sz); if (Math.abs(st - top) > 0.4 || !clearAbove(sx, sz, st)) continue;
+    player.hang = { box: { id: 'terrace' }, edge: [x, z], n, top: st, stand: [sx, sz], t: 0, climbT: -1 }; player.pos = [x + n[0] * (r + 0.02), st - CFG.hangDrop, z + n[1] * (r + 0.02)]; player.vel = [0, 0, 0]; player.facing = Math.atan2(-n[0], -n[1]);
+    player.airJumpsUsed = 0; anim.flipT = 0; player.grabs = (player.grabs || 0) + 1; for (let i = 0; i < 6; i++) spawnParticle([x, st, z], [(rand() - .5) * 1.5, rand(), (rand() - .5) * 1.5], 0.3, 0.12, [0.8, 0.78, 0.7]); return; }
+}
+const V2_BOX = { id: 'land', land: true };
+function v2Ray(o, d, t0, t1) {   // first point of o + d·t under the land (0.4 m march, then bisect), or t1
+  if (o[1] + d[1] * t0 > 6.6 && o[1] + d[1] * t1 > 6.6) return t1; let a = t0;
+  for (let t = t0; t < t1; t += 0.4) { const u = Math.min(t1, t + 0.4), y = o[1] + d[1] * u; if (y < 6.6 && y < v2H(o[0] + d[0] * u, o[2] + d[2] * u)) { let lo = t, hi = u; for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (o[1] + d[1] * m < v2H(o[0] + d[0] * m, o[2] + d[2] * m)) hi = m; else lo = m; } return lo; } a = u; }
+  return t1;
+}
+
+// ── fixtures: every marker in the hand-off (18 fixture + 10 hazard) bound to an existing fixture kind; see README for the table ──
+function v2Pool(o, r, d) { const y = o.y0 !== undefined ? o.y0 : v2H(o.p[0], o.p[1]); V2.pools.push({ x: o.p[0], z: o.p[1], r: r + 0.35, y, d }); o.wy = y - 0.09; return stAddCell(Object.assign(o, { r })); }
+function v2Build() {
+  ST.cells.length = 0; ST.clouds.length = 0; ST.boxes.length = 0; V2.pools.length = 0; ST_DECKS.length = 0;
+  stColRing(ST.R + 0.6, 0, 360, 16, 200, 1.6);
+  const Q = (i, f, r) => stZP(i, f, r), bx = (q, sx, sy, sz, up = 0) => stBox(q[0], q[1], sx, sy, sz, v2H(q[0], q[1]) + up), N = 0, P = 1, G = 2, R = 3, W = 4, E = 5;
+  const roots = (id, i, f, r, rr) => stAddCell({ id, kind: 'roots', mat: 'vegetation_dry', state: 'lush_roots', p: Q(i, f, r), r: rr, reset: 12 });
+  const spore = (id, i, f, r) => stAddCell({ id, kind: 'spore', mat: 'vegetation_dry', state: 'spore_intact', p: Q(i, f, r), r: 1.1, reset: 12 });
+  // NATURE (organic / poison reuse): spore clusters at the three markers, root thickets, trunks
+  spore('fx_v2_nature_spore_1', N, 8, 17); spore('fx_v2_nature_spore_2', N, 8, 37); spore('fx_v2_nature_spore_3', N, 7, 47.5); spore('fx_v2_nature_spore_4', N, -13, 24);
+  roots('fx_v2_nature_roots_1', N, -11, 18.5, 2.6); roots('fx_v2_nature_roots_2', N, 13, 23, 2.8); roots('fx_v2_nature_roots_3', N, -10, 37.6, 2.4);
+  [[-7, 28.5], [14.5, 27.8], [-14, 48.5]].forEach(([f, r], k) => { const q = Q(N, f, r); stAddCell({ id: 'v2_trunk_' + (k + 1), kind: 'decor', mat: 'vegetation_dry', state: 'intact', p: q, r: 0.1, boxes: [bx(q, 1.0, 7, 1.0)], tree: 6 + k }); });
+  // POWER PLANT: a chained grid at each marker, twin pylons, crates
+  const gr = [[8, 17, 2.1], [-10, 20, 2.2], [-9, 37.4, 2.0], [7, 47.5, 2.0]].map(([f, r, rr], k) => stAddCell({ id: 'fx_v2_power_grid_' + (k + 1), kind: 'grid', mat: 'metal_conductive', state: 'grid', p: Q(P, f, r), r: rr, sq: true }));
+  gr[0].links = [gr[1]]; gr[1].links = [gr[0], gr[2]]; gr[2].links = [gr[1], gr[3]]; gr[3].links = [gr[2]];
+  const py = [[13.5, 22], [-14, 26.5]].map(([f, r], k) => { const q = Q(P, f, r); return stAddCell({ id: 'fx_v2_power_pylon_' + (k + 1), kind: 'pylon', mat: 'metal_conductive', state: 'pylon', p: q, r: 0.7, box: bx(q, 1.2, 4, 1.2) }); }); py[0].links = [py[1]]; py[1].links = [py[0]];
+  [[11, 27.5], [-3.5, 15.5], [-13, 47.5]].forEach(([f, r], k) => { const q = Q(P, f, r); stAddCell({ id: 'fx_v2_power_crate_' + (k + 1), kind: 'crate', mat: 'metal_conductive', state: 'crate', p: q.slice(), home: q.slice(), r: 0.9, reset: 12, box: bx(q, 1.6, 1.6, 1.6) }); });
+  // MAGMA: the five blockout pools (spread to leave ≥ 3.5 m lanes), one on each terrace at its marker, a crust bridge, a vent
+  const mg = (id, f, r, rr) => v2Pool({ id, kind: 'magma', mat: 'magma_molten', state: 'molten_active', p: Q(G, f, r), reset: 9 }, rr, 0.45);
+  [[-10, 20.5], [10, 20.5], [-13.5, 25.6], [13.5, 25.6], [0, 16.2]].forEach(([f, r], k) => mg('fx_v2_magma_pool_' + (k + 1), f, r, 1.8)); const m2 = mg('fx_v2_magma_terrace_pool', 9.5, 37.6, 2.2); mg('fx_v2_magma_summit_pool', 7.5, 48, 1.9);
+  stAddCell({ id: 'fx_v2_magma_crust_bridge', kind: 'bridge', mat: 'basalt_crust', state: 'basalt_crust', p: m2.p.slice(), r: 1.0, reset: 10, over: m2 }); stAddCell({ id: 'fx_v2_magma_vent', kind: 'vent', mat: 'magma_molten', state: 'vent_idle', p: Q(G, -8.5, 37.4), r: 1.3, cycle: 0, plumeR: 1.6 });
+  // ROCK: a pillar, the destructible perch and an overhang at the three markers; two more pillars; the five blockout boulders shared out
+  [[8, 17], [-12, 21.5], [13.5, 24.8]].forEach(([f, r], k) => { const q = Q(R, f, r); stAddCell({ id: 'fx_v2_rock_pillar_' + (k + 1), kind: 'pillar', mat: 'rock_solid', state: 'intact', p: q, r: 0.9, hp: 60, maxHp: 60, reset: 14, box: bx(q, 1.6, 4, 1.6) }); });
+  { const q = Q(R, 7, 47.8), c = stAddCell({ id: 'fx_v2_rock_overhang', kind: 'overhang', mat: 'rock_solid', state: 'intact', p: q, r: 2.2, hp: 80, reset: 16, crushR: 4.0 }); c.box = bx(q, 4.4, 0.6, 4.4, 3.6); c.posts = [stBox(q[0] - 1.8, q[1] - 1.8, 0.6, 3.6, 0.6, 6), stBox(q[0] + 1.8, q[1] + 1.8, 0.6, 3.6, 0.6, 6)]; }
+  const bould = (i, L) => L.forEach(([f, r, s, h], k) => { const q = Q(i, f, r); stAddCell({ id: 'fx_v2_' + (i === R ? 'rock' : 'earth') + '_boulder_' + (k + 1), kind: 'boulder', mat: 'rock_solid', state: 'intact', p: q, r: s * 0.55, box: bx(q, s, h, s, -0.1) }); });
+  bould(R, [[-14, 25.8, 2.4, 2.2], [-4.5, 16, 2.0, 1.5], [6, 25.2, 2.0, 1.4], [-9, 37.2, 2.4, 1.8], [-14, 47.5, 2.6, 2.4]]); bould(E, [[-11, 20.5, 2.2, 2.0], [-8, 26.6, 2.4, 1.6], [13.5, 25.4, 2.6, 2.4], [2, 16, 1.9, 1.3], [-14, 47.6, 2.4, 2.0]]);
+  // WATER: five linked basins, a deep pool on the middle terrace, a summit spring, falls down the terrace front
+  const wt = (id, kind, f, r, rr, d) => v2Pool({ id, kind, mat: 'water_surface', state: kind === 'deep' ? 'deep' : 'calm', p: Q(W, f, r), reset: 8 }, rr, d);
+  const wb = [[-10, 20.5], [-13.5, 25.6], [0, 16.2], [13.5, 25.6], [10, 20.5]].map(([f, r], k) => wt('fx_v2_water_basin_' + (k + 1), 'shallow', f, r, 1.9, 0.35)); wb[0].links = [wb[1], wb[2]]; wb[1].links = [wb[0]]; wb[2].links = [wb[0], wb[4]]; wb[4].links = [wb[2], wb[3]]; wb[3].links = [wb[4]];
+  const dp = wt('fx_v2_water_deep_pool', 'deep', -9.5, 37.4, 2.2, 1.3), sp = wt('fx_v2_water_spring', 'shallow', 7.5, 48, 2.0, 0.35); dp.links = [wb[1]]; sp.links = [dp]; { const q = Q(W, -13.4, 33.4); stAddCell({ id: 'fx_v2_water_fall', zone: 'zone_water', kind: 'fall', mat: 'water_surface', state: 'fall', p: q, r: 1.6, reset: 6, links: [wb[1]] }); }
+  // EARTH: mud at the three markers, a dry root patch
+  [[8, 17.5, 2.6], [-9.5, 37.4, 2.4], [7, 48, 2.4], [-13, 15.8, 2.0]].forEach(([f, r, rr], k) => stAddCell({ id: 'fx_v2_earth_mud_' + (k + 1), kind: 'mud', mat: 'soil_organic', state: 'dry_soil', p: Q(E, f, r), r: rr, reset: 10 })); roots('fx_v2_earth_roots_1', E, 9.5, 22.2, 2.4);
+  // destructible caster perches: a 5 m outcrop from the middle terrace, level with the summit
+  [[N, 'fx_l2_v2_canopy_perch', 75, ['fire', 'firestorm', 'magma'], null], [P, 'fx_l2_v2_gantry', 110, ['earth', 'thunder', 'magma'], 'gantry'], [G, 'fx_l2_v2_obsidian_perch', 95, ['water', 'ice', 'steam'], null], [R, 'fx_l2_v2_stone_perch', 90, ['earth', 'magma', 'thunder'], null], [W, 'fx_l2_v2_aqueduct_perch', 85, ['earth', 'thunder'], 'aqueduct'], [E, 'fx_l2_v2_terrace_perch', 90, ['wind', 'sandstorm', 'thunder'], null]].forEach(([i, id, hp, breakers, special]) => {
+    const q = Q(i, 11, 41.6), perch = stBox(q[0], q[1], 5, 3.02, 5, 3), D = { zone: ST.zones[i].id, p: q, top: 6.02, boxes: [], perch, id, stairBase: Q(i, 11, 46.5), stairDir: stZP(i, 11, 1) };
+    D.cell = stAddCell({ id, kind: 'perch', mat: 'perch', state: 'intact', p: q.slice(), r: 2.7, hp, maxHp: hp, deck: D, info: { breakers, special }, top: 6.02 }); ST_DECKS.push(D); });
+  // the Sky Ring: six bridges join the summits over the partitions
+  for (let i = 0; i < 6; i++) for (let k = -3; k <= 3; k++) { const q = stP(i * 60 + k * 2.15, 48); stBox(q[0], q[1], 2.7, 0.5, 2.7, 5.5).noGrab = false; }
+  // wind wells: step in and get thrown up onto the next terrace
+  for (let i = 0; i < 6; i++) stAddCell({ id: 'fx_v2_wind_well_' + (i + 1), kind: 'updraft', state: 'updraft', p: Q(i, -9, 31.6), r: 1.2, well: true });
+  ST.built = true;
+}
+function v2Dummies() { const f = i => stZP(i, 3.5, 20); return { fire: f(2), earth: f(3), poison: f(0), water: stZP(4, 4, 21), wind: [0, 5], electricity: f(1) }; }
+function v2Set(on) {               // swap the map; the other one is left exactly as it was
+  if (!V2.zones1) V2.zones1 = ST.zones; const was = V2.on && V2.applied; if (was) V2.meshes = ST.meshes; else V2.meshes1 = ST.meshes;
+  V2.on = on; V2.applied = on; ST.zones = on ? V2.zones : V2.zones1; ST.R = on ? 51.9 : 44; ST.CAT = on ? 99 : 38.5; ST.meshes = (on ? V2.meshes : V2.meshes1) || {}; ST.zoneNow = null; EV.act = null; EV.shrine = null;
+  for (const id of ARCH_IDS) { const A = ARCH[id]; if (A.zone1 === undefined) A.zone1 = A.zone; A.zone = on && A.zone1 === 'zone_earth' && A.aff === 'poison' ? 'zone_nature' : A.zone1; }   // the poison units' home is the Nature sector in V2
+}
+const v2Zone = z => v2On() && z === 'zone_earth' ? z : z;
+
+// ── arena events (survival, V2 only): built from existing fusion terrain, telegraphs and wave upgrades ──
+const EV = { opt: true, act: null, t: 0, next: 14, shrine: null, boon: 0, n: 0, claims: 0 };
+const EV_FORM = { zone_magma: 'magma', zone_power_plant: 'thunder', zone_water: 'ice', zone_rock: 'sandstorm', zone_earth: 'mud', zone_nature: 'miasma' };
+const EV_NAME = { zone_magma: 'ERUPTION', zone_power_plant: 'POWER SURGE', zone_water: 'FLASH FREEZE', zone_rock: 'ROCKSTORM', zone_earth: 'QUAKE', zone_nature: 'SPORE BLOOM' };
+const evBoon = () => EV.boon > simTime && upgOn();
+function evReset() { EV.act = null; EV.t = 0; EV.next = 14; EV.shrine = null; EV.boon = 0; EV.shrineT = 7; }
+function evStep(dt) {
+  if (!v2On() || !SURV.on || !EV.opt) { EV.act = null; EV.shrine = null; return; }
+  if (SURV.state !== 'fight') { EV.act = null; return; }
+  EV.t += dt;
+  // zone surge: the land itself turns on whoever is standing there. 3 s of warning, then the zone's own fusion erupts on each mark
+  if (!EV.act && EV.t >= EV.next) {
+    let z = stZoneAt(player.pos[0], player.pos[2]); if (!EV_FORM[z]) z = ST.zones[Math.floor(Math.random() * 6)].id;
+    const y0 = v2H(player.pos[0], player.pos[2]), here = stZoneAt(player.pos[0], player.pos[2]) === z, c = here ? [player.pos[0], player.pos[2]] : stZP(ST.zones.findIndex(q => q.id === z), 0, 22), marks = [];
+    for (let k = 0; k < 60 && marks.length < 4; k++) { const a = Math.random() * 6.283, d = marks.length ? 4 + Math.random() * 6 : 0, p = [c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d]; if (stZoneAt(p[0], p[1]) !== z || marks.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < 4.2) || here && Math.abs(v2H(p[0], p[1]) - y0) > 1.2 || v2H(p[0], p[1]) === V2.WALLH) continue; marks.push(p); }
+    EV.act = { z, form: EV_FORM[z], marks, t0: simTime, until: simTime + 3 }; EV.n++; cmHint(`${EV_NAME[z]} in the ${stZoneName(z).toLowerCase()} — get off the marks!`);
+  }
+  if (EV.act && simTime >= EV.act.until) {
+    const an = CM.actorNow; CM.actorNow = null; for (const p of EV.act.marks) { stFuse(EV.act.form, p, 'surge'); burst([p[0], tY(p[0], p[1]) + 0.4, p[1]], CM.reduced ? 10 : 24, 7, hex3(CM_COL(EV.act.form))); } CM.actorNow = an;
+    if (!CM.reduced) fx.shake = Math.max(fx.shake, 0.8); EV.act = null; EV.t = 0; EV.next = Math.max(13, 24 - SURV.wave * 1.5) + Math.random() * 4;
+  }
+  // ascension shrine: a beacon on one summit. Hold it 1.5 s: +20 HP and 14 s of ×1.25 magic with 40 % shorter cooldowns, for both heroes
+  if (!EV.shrine) { EV.shrineT -= dt; if (EV.shrineT <= 0) { let i = Math.floor(Math.random() * 6); if (i === EV.lastS) i = (i + 1) % 6; EV.lastS = i; const q = stZP(i, 0, 48.6); EV.shrine = { i, p: q, y: v2H(q[0], q[1]), hold: 0, t0: simTime }; cmHint(`Shrine lit on the ${ST.zones[i].name.toLowerCase()} summit — hold it for a boon`); } }
+  else { const S = EV.shrine, on = b => Math.hypot(b.pos[0] - S.p[0], b.pos[2] - S.p[1]) < 2.0 && Math.abs(b.pos[1] - S.y) < 1.2, foe = ENEMIES.some(e => e.alive && e.ar && on(e));
+    if (!foe && !player.dead && on(player)) S.hold += dt; else S.hold = Math.max(0, S.hold - dt * 0.7);
+    if (S.hold >= 1.5) { EV.boon = simTime + 14; EV.claims++; player.hp = Math.min(CFG.playerHp, player.hp + 20); if (allyStanding()) ally.hp = Math.min(ally.maxHp, ally.hp + 20); addPop('ASCENDED', 'pop melee big', [player.pos[0], player.pos[1] + 2.4, player.pos[2]]); burst([S.p[0], S.y + 1, S.p[1]], 40, 8, [1, 0.85, 0.4]); EV.shrine = null; EV.shrineT = 32; cmHint('ASCENDED: stronger, faster magic for 14 s'); }
+    else if (simTime - S.t0 > 45) { EV.shrine = null; EV.shrineT = 6; } }
+}
+function evDraw() {               // telegraphs in the game's own hatched language; beacon and wells as soft light (graphics layer)
+  if (!v2On()) return;
+  if (EV.act) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const R = (FUSE_FX[EV.act.form] || {}).r || 3; for (const p of EV.act.marks) hatchMark(p[0], tY(p[0], p[1]) + 0.06, p[1], R, markCol(EV.act.form), 0.34, Math.min(1, (simTime - EV.act.t0) / 3)); gl.depthMask(true); gl.disable(gl.BLEND); }
+  if (!(GFX.max > 0)) return;
+  if (EV.shrine) { const S = EV.shrine, k = S.hold / 1.5, c = [1, 0.80, 0.36]; for (let q = 0; q < 3; q++) gNow('streak', [S.p[0], S.y + 9, S.p[1]], 0.35 + q * 0.5, c, 0.5 - q * 0.13, [0, 17, 0]); gNow('rune', [S.p[0], S.y + 0.12, S.p[1]], 2.0, c, 0.9, null, 0.5, simTime * 0.4); gNow('ring', [S.p[0], S.y + 0.14, S.p[1]], 2.0 * k + 0.05, [1, 1, 0.9], k, null, 0.5, 0); gLight([S.p[0], S.y + 1.5, S.p[1]], c, 1.4 + k, 10); }
+  if (evBoon()) { gNow('rune', [player.pos[0], player.pos[1] + 0.08, player.pos[2]], 0.95, [1, 0.82, 0.4], 0.55, null, 0.2, simTime); gLight([player.pos[0], player.pos[1] + 1, player.pos[2]], [1, 0.8, 0.4], 0.7, 5); }
+}
+
+// ── the visible land: terraces, cliffs, stairs, ramps, partitions, rim, and each sector's own dressing ──
+function v2Meshes() {
+  if (ST.meshes.v2) return; const M = {}, D2 = Math.PI / 180, hs = k => { const s = Math.sin(k * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const tri = (o, a, b, c, out) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n); if (l < 1e-7) return; n = n.map(q => q / l); if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map(q => -q); stTri(o, a, b, c, n); };
+  const quad = (o, a, b, c, d, out) => { tri(o, a, b, c, out); tri(o, a, c, d, out); }, UP = [0, 1, 0];
+  const P3 = (deg, r, y) => { const q = stP(deg, r); return [q[0], y, q[1]]; };
+  // a rough face from bottom to top along a polyline; `inn(p)` pushes middle rows into the rock so the walkable line is never hidden
+  const cliff = (o, pts, y0, y1, depth, rows = 5) => { for (let i = 0; i + 1 < pts.length; i++) for (let j = 0; j < rows; j++) { const pt = (k, m) => { const [x, z, nx, nz, ya, yb] = pts[k], f = m / rows, lo = ya === undefined ? y0 : ya, hi = yb === undefined ? y1 : yb, e = m === rows ? 0.03 : m === 0 ? -0.05 : depth * (0.35 + 0.65 * hs(k * 7.3 + m * 3.1 + x)); return [x - nx * e, lo + (hi - lo) * f, z - nz * e]; }; quad(o, pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1), [pts[i][2], 0.2, pts[i][3]]); } };
+  M.hub = makeMesh((o => { stSector(o, 0, 12.2, 0, 360, 0.005, 60); return o; })([])); const ring = []; stSector(ring, 7.6, 8.2, 0, 360, 0.02, 64); stSector(ring, 3.0, 3.3, 0, 360, 0.02, 40); for (let i = 0; i < 12; i++) { const a = i * 30, p0 = stP(a, 3.3), p1 = stP(a, 7.6); stSlab(ring, p0[0], p0[1], p1[0], p1[1], 0.2, 0.03); } stSector(ring, 11.7, 12.0, 0, 360, 0.02, 72); M.ring = makeMesh(ring); M.cyl = makeMesh(stCylData(20));
+  const part = [], cap = [], bridge = [];
+  V2.zones.forEach((Z, zi) => {
+    const gr = [], top = [], cl = [], st = [], c = Z.c, nat = zi === 1 ? 0 : 1, depth = nat ? 0.55 : 0.12, seam = (r, th) => { const q = stP(c + th, r); return q; };
+    // ground, 0.65 m × 2°, following v2H (pools are carved)
+    for (let i = 0; i < 62; i++) for (let j = 0; j < 36; j++) { const r0 = 12 + i * 0.65, r1 = Math.min(52.2, r0 + 0.65), a0 = c - 30 + j * 60 / 36, a1 = a0 + 60 / 36, g = (a, r) => { const q = stP(a, r), h = v2H(q[0], q[1]); return [q[0], h > 0.7 ? 0 : h, q[1]]; }; quad(gr, g(a0, r0), g(a1, r0), g(a1, r1), g(a0, r1), UP); }
+    // terrace outlines: the angle at which bd = edge for a given r, and the wobbling inner arcs
+    const lim = (r, s) => { let lo = 0, hi = 30; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2, q = stP(c + s * m, r), bd = r * Math.sin((30 - m) * D2), e = V2.EDGE + nat * (0.35 + 0.35 * v2n(q[0], q[1])); if (bd >= e) lo = m; else hi = m; } return lo; };
+    const arc = (th, R0) => { let r = R0; for (let k = 0; k < 5; k++) { const q = stP(c + th, r); r = R0 + nat * 0.45 * v2n(q[0], q[1]); } return r; };
+    for (const [R0, y, y0] of [[34, 3, 0], [44, 6, 3]]) { const nA = 44, nR = R0 === 34 ? 13 : 9, tL = lim(R0, -1), tR = lim(R0, 1);
+      const pt = (i, u) => { const f = i / nR, rm = R0 + (52.2 - R0) * f, l = lim(Math.max(R0, rm), -1), rr = lim(Math.max(R0, rm), 1), th = -l + (l + rr) * u, r = i === 0 ? arc(th, R0) : rm, q = stP(c + th, r), h = v2H(q[0], q[1]); return [q[0], Math.abs(h - y) < 0.3 || (h < y && h > y - 1.6 && V2.pools.some(p => Math.hypot(p.x - q[0], p.z - q[1]) < p.r)) ? h : y, q[1]]; };
+      for (let i = 0; i < nR; i++) for (let j = 0; j < nA; j++) quad(top, pt(i, j / nA), pt(i, (j + 1) / nA), pt(i + 1, (j + 1) / nA), pt(i + 1, j / nA), UP);
+      const front = []; for (let j = 0; j <= 60; j++) { const th = -tL + (tL + tR) * j / 60, r = arc(th, R0), q = stP(c + th, r), n = stP(c + th, 1); front.push([q[0], q[1], -n[0], -n[1]]); } cliff(cl, front, y0, y, depth);
+      for (const s of [-1, 1]) { const side = [], b = stP(c + s * 30 + s * 90, 1); for (let j = 0; j <= 16; j++) { const r = R0 + (52.2 - R0) * j / 16, q = stP(c + s * lim(r, s), r); side.push([q[0], q[1], b[0], b[1]]); } cliff(cl, side, y0 === 3 ? 0 : 0, y, depth, y0 ? 8 : 5); } }
+    // stairs (solid 0.25 m steps, 5 m wide, from the blockout)
+    const ax = stP(c, 1), px = [-ax[1], ax[0]];
+    for (const [r0, base, rEnd] of [[27.75, 0, 34.4], [37.75, 3, 44.4]]) for (let k = 0; k < 12; k++) { const ra = r0 + k * 0.5, rb = k === 11 ? rEnd : ra + 0.5, y = base + (k + 1) * 0.25, V = (r, s, yy) => [ax[0] * r + px[0] * 2.5 * s, yy, ax[1] * r + px[1] * 2.5 * s]; quad(st, V(ra, -1, y), V(ra, 1, y), V(rb, 1, y), V(rb, -1, y), UP); quad(st, V(ra, -1, y - 0.25), V(ra, 1, y - 0.25), V(ra, 1, y), V(ra, -1, y), [-ax[0], 0, -ax[1]]); for (const s of [-1, 1]) quad(st, V(ra, s, base - 0.1), V(rb, s, base - 0.1), V(rb, s, y), V(ra, s, y), [px[0] * s, 0, px[1] * s]); }
+    // natural ramps hugging the cliffs
+    for (const [s, r0, r1, base, l1] of [[1, 31, 34.6, 0, 11.9], [-1, 41, 44.6, 3, 12.4]]) { const n = 14, face = []; for (let k = 0; k < n; k++) { const L0 = 4 + (l1 - 4) * k / n, L1 = 4 + (l1 - 4) * (k + 1) / n, V = (L, r) => { const th = Math.asin(Math.min(0.99, s * L / r)) / D2, q = stP(c + th, r), k2 = Math.min(1, (L - 4) / (s > 0 ? 6.9 : 7.4)); return [q[0], base + 3 * k2 + 0.012, q[1]]; }; for (let j = 0; j < 3; j++) { const ra = r0 + (r1 - r0) * j / 3, rb = r0 + (r1 - r0) * (j + 1) / 3; quad(top, V(L0, ra), V(L1, ra), V(L1, rb), V(L0, rb), UP); } const a = V(L0, r0); face.push([a[0], a[2], -ax[0], -ax[1], base - 0.05, a[1]]); if (k === n - 1) { const e = V(l1, r0), f = V(l1, r1); face.push([e[0], e[2], -ax[0], -ax[1], base - 0.05, e[1]]); const ed = [[e[0], e[2], px[0] * s, px[1] * s, base - 0.05, e[1]], [f[0], f[2], px[0] * s, px[1] * s, base - 0.05, f[1]]]; cliff(cl, ed, 0, 0, 0.1); } } cliff(cl, face, 0, 0, depth * 0.5, 4); }
+    M['g' + zi] = makeMesh(gr); M['g' + zi].flat = true; M['t' + zi] = makeMesh(top); M['c' + zi] = makeMesh(cl); M['s' + zi] = makeMesh(st);
+    // rim: a jagged ring of cliffs in the sector's own stone
+    const rim = [], pk = []; for (let j = 0; j <= 30; j++) { const q = stP(c - 30 + j * 2, 52.05), n = stP(c - 30 + j * 2, 1), y = 8.5 + 4.5 * Math.abs(v2n(q[0] * 1.3, q[1] * 1.3)) + 2.5 * hs(j * 3.7 + zi) * nat; pk.push([q[0], q[1], -n[0], -n[1], 0, nat ? y : 10 + (j % 6 < 3 ? 1.5 : 0)]); } cliff(rim, pk, 0, 0, nat ? -0.0 + 1.1 : 0.2, 8);
+    for (let j = 0; j < 30; j++) { const a = pk[j], b = pk[j + 1], O = (p, k) => [p[0] - p[2] * k, p[5] + 0, p[1] - p[3] * k]; quad(rim, O(a, 0), O(b, 0), [O(b, 6)[0], b[5] + 3, O(b, 6)[2]], [O(a, 6)[0], a[5] + 3, O(a, 6)[2]], [a[2], 1, a[3]]); } M['r' + zi] = makeMesh(rim);
+  });
+  // partitions: rough coursed stone, 1.3 m, with the gate at 21.5–26 m
+  for (let i = 0; i < 6; i++) for (const [r0, r1] of [[13.5, V2.gate[0]], [V2.gate[1], 52]]) { const n = Math.round((r1 - r0) / 1.7); for (let k = 0; k < n; k++) { const a = r0 + (r1 - r0) * k / n + 0.02, b = r0 + (r1 - r0) * (k + 1) / n - 0.02, p = stP(i * 60, a), q = stP(i * 60, b); stSlab(part, p[0], p[1], q[0], q[1], 1.72 - 0.10 * hs(k + i * 9), 1.17 - 0.04 * hs(k * 3 + i)); stSlabY(cap, p[0], p[1], q[0], q[1], 1.86, 1.14, 1.3); } }
+  // Sky Ring bridges
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 14; k++) { const a = i * 60 - 7.4 + k * 14.8 / 14, p = stP(a, 48), q = stP(a + 14.8 / 14 - 0.12, 48); stSlabY(bridge, p[0], p[1], q[0], q[1], 2.7 - 0.12 * hs(k + i), 5.62, 6.0); if (k % 3 === 0) for (const s of [-1.28, 1.28]) { const e = stP(a, 48 + s), f = stP(a + 0.25, 48 + s); stSlabY(bridge, e[0], e[1], f[0], f[1], 0.14, 6, 6.85); } }
+  for (let i = 0; i < 6; i++) for (const s of [-1.28, 1.28]) for (let k = 0; k < 8; k++) { const p = stP(i * 60 - 7.4 + k * 1.85, 48 + s), q = stP(i * 60 - 7.4 + (k + 1) * 1.85, 48 + s); stSlabY(bridge, p[0], p[1], q[0], q[1], 0.09, 6.78, 6.88); }
+  M.part = makeMesh(part); M.cap = makeMesh(cap); M.bridge = makeMesh(bridge);
+  // rocks for every boulder, and sector dressing
+  const rock = (o, x, y, z, sx, sy, sz, sd) => { const P = (i, j) => { const th = Math.PI * i / 6, a = j / 8 * 6.2832, k = 0.80 + 0.34 * hs(sd + i * 5.1 + (j % 8) * 2.3); return [x + Math.sin(th) * Math.cos(a) * sx * k, y + (0.5 + 0.5 * Math.cos(th)) * sy * (i ? 1 : 0.98), z + Math.sin(th) * Math.sin(a) * sz * k]; }; for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) { const a = P(i, j), b = P(i, j + 1), d = P(i + 1, j), e = P(i + 1, j + 1), m = [(a[0] + e[0]) / 2 - x, (a[1] + e[1]) / 2 - y - sy * 0.45, (a[2] + e[2]) / 2 - z]; quad(o, a, b, e, d, m); } };
+  const cone = (o, x, y, z, r0, r1, h, n = 7, tx = 0, tz = 0) => { for (let j = 0; j < n; j++) { const a = j / n * 6.2832, b = (j + 1) / n * 6.2832, A = [x + Math.cos(a) * r0, y, z + Math.sin(a) * r0], B2 = [x + Math.cos(b) * r0, y, z + Math.sin(b) * r0], C2 = [x + tx + Math.cos(b) * r1, y + h, z + tz + Math.sin(b) * r1], E2 = [x + tx + Math.cos(a) * r1, y + h, z + tz + Math.sin(a) * r1], m = (a + b) / 2; quad(o, A, B2, C2, E2, [Math.cos(m), 0.2, Math.sin(m)]); if (r1 > 0.02) tri(o, [x + tx, y + h, z + tz], C2, E2, UP); } };
+  const stone = [], earthR = [], wood = [], leaf = [], shroom = [], glow = [], metal = [], pipe = [], hot = [], fallW = [], fallM = [], aq = [];
+  for (const q of ST.cells) { if (q.kind === 'boulder') rock(q.zone === 'zone_earth' ? earthR : stone, q.p[0], q.box.min[1] - 0.15, q.p[1], (q.box.max[0] - q.box.min[0]) * 0.60, q.box.max[1] - q.box.min[1] + 0.15, (q.box.max[2] - q.box.min[2]) * 0.60, q.p[0]); if (q.kind === 'overhang') for (const b of q.posts) stSlabY(stone, b.min[0], (b.min[2] + b.max[2]) / 2, b.max[0], (b.min[2] + b.max[2]) / 2, 0.6, b.min[1], b.max[1]); }
+  const mush = (x, y, z, h, R) => { cone(wood, x, y - 0.3, z, 0.55 + R * 0.09, 0.34 + R * 0.04, h + 0.3, 8, 0.2, 0.1); for (const [a, b, k] of [[R, R * 0.93, 0.18], [R * 0.93, R * 0.62, 0.55], [R * 0.62, 0.05, 0.42]]) { const yy = y + h + (a === R ? 0 : a === R * 0.93 ? 0.18 : 0.73) * (R / 3); cone(shroom, x + 0.2, yy, z + 0.1, a, b, k * (R / 3), 12); } cone(glow, x + 0.2, y + h - 0.04, z + 0.1, R * 0.90, R * 0.96, 0.05, 12); };
+  for (const q of ST.cells) if (q.tree) mush(q.p[0], tY(q.p[0], q.p[1]), q.p[1], q.tree, 2.6 + q.tree * 0.12);
+  for (let k = 0; k < 9; k++) { const q = stP(4 + k * 6.6, 52.0 + hs(k) * 0.6), y = v2H(q[0], q[1]); mush(q[0], y, q[1], 5 + 4 * hs(k * 3), 2.2 + 1.6 * hs(k * 5)); }                               // Nature: a mushroom forest along the rim
+  for (let k = 0; k < 42; k++) { const q = stP(3 + hs(k * 1.7) * 54, 14 + hs(k * 2.9) * 36), y = v2H(q[0], q[1]); if (y === 1.3 || Math.abs(y % 3) > 0.4 && Math.abs(y % 3) < 2.7) continue; cone(k % 3 ? leaf : glow, q[0], y - 0.05, q[1], 0.05, k % 3 ? 0.42 : 0.16, k % 3 ? 0.5 : 0.28, 5, 0.1); if (!(k % 3)) cone(shroom, q[0] + 0.1, y + 0.2, q[1], 0.22, 0.02, 0.14, 7); }
+  for (const [f, R0, y0, y1] of [[-14, 33.9, 0, 3], [3.6, 33.9, 0, 3], [15, 43.9, 3, 6], [3.8, 43.9, 3, 6], [-5, 33.9, 0, 3]]) for (let k = 0; k < 4; k++) { const q = stP(30 + f + k * 0.7, R0), n = stP(30 + f, 1); cone(leaf, q[0] - n[0] * 0.12, y0, q[1] - n[1] * 0.12, 0.05, 0.10, y1 - y0 + 0.1, 5, n[0] * 0.1, n[1] * 0.1); }   // vines on the cliffs
+  for (const [f, r] of [[-17, 20], [17.5, 29.5], [18, 47]]) { const q = stP(90 + f, r), y = v2H(q[0], q[1]); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) cone(metal, q[0] + a * 0.9, y, q[1] + b * 0.9, 0.11, 0.08, 9, 5, -a * 0.6, -b * 0.6); for (let k = 1; k < 5; k++) { const w = 0.9 - 0.13 * k; stSlabY(metal, q[0] - w, q[1], q[0] + w, q[1], w * 2, y + k * 1.9, y + k * 1.9 + 0.09); } cone(glow, q[0], y + 9, q[1], 0.32, 0.32, 0.5, 8); }   // Power: lattice masts
+  for (let k = 0; k < 3; k++) for (const [R0, y] of [[33.7, 0.7], [43.7, 3.7]]) { for (let j = 0; j < 8; j++) { const p = stP(90 - 14 + j * 3.5, R0), q = stP(90 - 14 + (j + 1) * 3.5, R0); if (Math.abs(-14 + (j + 0.5) * 3.5) < 5) continue; stSlabY(pipe, p[0], p[1], q[0], q[1], 0.16, y + k * 0.55, y + k * 0.55 + 0.16); } }
+  for (let k = 0; k < 16; k++) { const q = stP(121 + hs(k * 2.1) * 58, 51.4 + hs(k * 1.3) * 0.7), y = v2H(q[0], q[1]); if (y < 5.9 && y > 0.4) continue; cone(hot, q[0], y - 0.2, q[1], 0.45 + 0.5 * hs(k), 0.03, 2 + 3.5 * hs(k * 7), 5, hs(k * 9) - 0.5, hs(k * 11) - 0.5); }                       // Magma: obsidian teeth
+  for (const [f, R0, y0, y1, o] of [[-6.4, 43.75, 3, 6, fallM], [15.6, 33.75, 0, 3, fallM]]) for (let k = 0; k < 4; k++) { const p = stP(150 + f + k * 0.55, R0), q = stP(150 + f + (k + 1) * 0.55, R0), n = stP(150 + f, 1); quad(o, [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0] + n[0] * 0.1, y1 + 0.05, q[1] + n[1] * 0.1], [p[0] + n[0] * 0.1, y1 + 0.05, p[1] + n[1] * 0.1], [-n[0], 0, -n[1]]); }
+  for (const [f, R0, y0, y1] of [[-16, 33.7, 0, 3], [-3.9 - 1, 43.7, 3, 6], [16.2, 33.7, 0, 3], [15.4, 43.7, 3, 6]]) for (let k = 0; k < 5; k++) { const p = stP(270 + f + k * 0.6, R0), q = stP(270 + f + (k + 1) * 0.6, R0), n = stP(270 + f, 1); quad(fallW, [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0] + n[0] * 0.15, y1 + 0.04, q[1] + n[1] * 0.15], [p[0] + n[0] * 0.15, y1 + 0.04, p[1] + n[1] * 0.15], [-n[0], 0, -n[1]]); }
+  for (let k = 0; k <= 8; k++) { const q = stP(270 - 26 + k * 6.5, 52.1), y = v2H(q[0], q[1]); cone(aq, q[0], y, q[1], 0.6, 0.5, 12 - y, 4); if (k < 8) { const e = stP(270 - 26 + (k + 1) * 6.5, 52.1); stSlabY(aq, q[0], q[1], e[0], e[1], 1.5, 11.6, 12.6); for (let j = 0; j < 5; j++) { const u = (j + 0.5) / 5, x = q[0] + (e[0] - q[0]) * u, z = q[1] + (e[1] - q[1]) * u, d = 1.5 * Math.abs(u - 0.5) * 2; stSlabY(aq, x - (e[0] - q[0]) * 0.1, z - (e[1] - q[1]) * 0.1, x + (e[0] - q[0]) * 0.1, z + (e[1] - q[1]) * 0.1, 0.9, 11.6 - d * d * 0.8 - 0.1, 11.65); } } }   // Water: the aqueduct along the rim
+  for (let k = 0; k < 9; k++) { const q = stP(182 + k * 6.6, 52.4 + hs(k * 3) * 0.8), y = v2H(q[0], q[1]); rock(stone, q[0], y - 0.4, q[1], 1.0 + hs(k), 5 + 5 * hs(k * 4), 1.0 + hs(k * 2), k * 9); }                                    // Rock: spires
+  for (let k = 0; k < 12; k++) { const q = stP(303 + hs(k * 1.9) * 54, 15 + hs(k * 3.3) * 35), y = v2H(q[0], q[1]); if (y === 1.3) continue; for (let j = 0; j < 3; j++) cone(wood, q[0] + j * 0.12, y - 0.1, q[1], 0.09, 0.02, 0.9 + 0.5 * hs(k + j), 5, hs(k * 7 + j) - 0.5, hs(k * 5 + j) - 0.5); }   // Earth: dead brush
+  for (const [n, o] of Object.entries({ stone, earthR, wood, leaf, shroom, glow, metal, pipe, hot, fallW, fallM, aq })) M[n] = makeMesh(o); M.glow.flat = M.fallW.flat = M.fallM.flat = M.ring.flat = M.hub.flat = true;
+  const th = []; for (let k = 0; k < 34; k++) { const a = hs(k * 1.3) * 6.283, q = Math.sqrt(hs(k * 2.7)) * 0.95; cone(th, Math.cos(a) * q, 0, Math.sin(a) * q, 0.015, 0.11, 0.5 + 0.7 * hs(k * 3.9), 4, (hs(k * 5) - 0.5) * 0.25, (hs(k * 6) - 0.5) * 0.25); } M.thicket = makeMesh(th);
+  M.v2 = true; ST.meshes = M;
+}
+function stSlabY(out, ax, az, bx, bz, w, y0, y1) { const n = out.length; stSlab(out, ax, az, bx, bz, w, y1 - y0); for (let i = n + 1; i < out.length; i += 6) out[i] += y0; }
+function v2DrawLand() {
+  v2Meshes(); const I = GFX_ID, M = ST.meshes, q = GFX.max > 0, m = k => q ? k : 1;
+  draw(I, [0.56, 0.54, 0.50], 1, M.hub); draw(I, [0.86, 0.60, 0.24], 0, M.ring, 0.3);
+  V2.zones.forEach((Z, i) => { draw(I, Z.col, m(Z.mat), M['g' + i]); draw(I, Z.col.map(v => v * 1.1), m(Z.mat), M['t' + i]); draw(I, Z.cliff, m(i === 1 ? 16 : 17), M['c' + i]); draw(I, Z.cliff.map(v => v * 1.18), m(i === 1 ? 16 : 13), M['s' + i]); draw(I, Z.cliff.map(v => v * 0.8), m(i === 1 ? 16 : 17), M['r' + i]); });
+  draw(I, [0.40, 0.37, 0.36], m(17), M.part); draw(I, [0.52, 0.48, 0.45], m(13), M.cap); draw(I, [0.42, 0.33, 0.25], m(13), M.bridge);
+  draw(I, [0.42, 0.38, 0.35], m(17), M.stone); draw(I, [0.45, 0.33, 0.22], m(17), M.earthR); draw(I, [0.38, 0.29, 0.21], m(17), M.wood); draw(I, [0.22, 0.38, 0.14], m(11), M.leaf); draw(I, [0.52, 0.20, 0.34], m(11), M.shroom); draw(I, [0.45, 0.95, 0.75], 0, M.glow, 0.75);
+  draw(I, [0.42, 0.46, 0.53], m(16), M.metal); draw(I, [0.55, 0.36, 0.22], m(16), M.pipe); draw(I, [0.13, 0.10, 0.12], m(17), M.hot); draw(I, [0.50, 0.54, 0.55], m(13), M.aq);
+  draw(I, [0.35, 0.62, 0.85], m(18), M.fallW, q ? 0 : 0.4); draw(I, [1, 0.4, 0.08], m(19), M.fallM, q ? 0 : 0.8);
+}
+// discs that follow the land (residues, bogs, roots …): one small mesh per cell, rebuilt when it moves, recycled when it is gone
+function v2Conform(c, r) {
+  const k = c.gm; if (k && Math.abs(k.x - c.p[0]) + Math.abs(k.z - c.p[1]) < 0.35 && Math.abs(k.r - r) < 0.05) return k.m;
+  if (k) { gl.deleteBuffer(k.m.b); const i = V2.gms.indexOf(k); if (i >= 0) V2.gms.splice(i, 1); }
+  const o = [], y0 = v2H(c.p[0], c.p[1]), P = (a, q) => { const x = c.p[0] + Math.cos(a) * q, z = c.p[1] + Math.sin(a) * q, h = v2H(x, z); return [x, Math.abs(h - y0) > 0.9 ? NaN : h, z]; };
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 24; j++) { const a = j / 24 * 6.2832, b = (j + 1) / 24 * 6.2832, A = P(a, r * i / 5), B2 = P(b, r * i / 5), C2 = P(b, r * (i + 1) / 5), D = P(a, r * (i + 1) / 5); if (A[1] + B2[1] + C2[1] + D[1] !== A[1] + B2[1] + C2[1] + D[1]) continue; if (i) stTri(o, A, B2, C2, [0, 1, 0]); stTri(o, A, C2, D, [0, 1, 0]); }
+  curMesh = null; const m = makeMesh(o); m.flat = true; c.gm = { x: c.p[0], z: c.p[1], r, m, c }; V2.gms.push(c.gm);
+  if (V2.gms.length > 70) for (let i = V2.gms.length - 1; i >= 0; i--) if (!ST.cells.includes(V2.gms[i].c) && !ST.clouds.includes(V2.gms[i].c)) { gl.deleteBuffer(V2.gms[i].m.b); V2.gms[i].c.gm = null; V2.gms.splice(i, 1); }
+  return m;
+}
+const v2Lift = y => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, y, 0, 1];
+function stDummySpots() { if (V2.on) return v2Dummies(); return { fire: stZP(3, 12, 30), earth: stZP(0, -8, 24), poison: stZP(1, 0, 27.5), water: stZP(4, 0, 25), wind: [0, 5], electricity: stZP(2, 0, 20) }; }
 
 // ───────────────────────── ASCENSION-001 · Stage C: elemental enemies, second floors, floor chemistry, waves ─────────────────────────
 // Archetypes and AI contracts are VIOLET's #61 provisional set (ascension_ai_and_waves.json): Hunters chase across zones,
@@ -5895,7 +6172,9 @@ function stBuildDecks() {
 }
 function stPerchOf(x, z, y) { for (const D of ST_DECKS) { const b = D.perch; if (WORLD.includes(b) && x >= b.min[0] - 0.1 && x <= b.max[0] + 0.1 && z >= b.min[2] - 0.1 && z <= b.max[2] + 0.1 && y >= D.top - 0.7) return D; } return null; }
 function stOnStairs(x, z, D) { const sb = D.stairBase, d = Math.hypot(D.p[0] - sb[0], D.p[1] - sb[1]), ux = (D.p[0] - sb[0]) / d, uz = (D.p[1] - sb[1]) / d, t = (x - sb[0]) * ux + (z - sb[1]) * uz, lat = Math.abs(-(x - sb[0]) * uz + (z - sb[1]) * ux); return t > -0.5 && t < d && lat < 1.7; }
-function stRouteUp(e, D) {   // reach a perch by its stepped ramp: first the ramp foot, then straight up toward the perch centre
+function stRouteUp(e, D) {
+  if (V2.on) return [D.p[0], D.p[1]];   // V2: straight for it; enemies climb terraces with their own 3.6 m jump, stairs and ramps
+    // reach a perch by its stepped ramp: first the ramp foot, then straight up toward the perch centre
   if (stOnStairs(e.pos[0], e.pos[2], D) || Math.hypot(e.pos[0] - D.stairBase[0], e.pos[2] - D.stairBase[1]) < 1.6) return [D.p[0], D.p[1]];
   return [D.stairBase[0], D.stairBase[1]];
 }
@@ -5932,7 +6211,7 @@ function stFuse(id, p, by) {          // spawn a fusion terrain outcome at p
   ST.fusions = ST.fusions || {}; ST.fusions[id] = (ST.fusions[id] || 0) + 1;
   ST.log.push({ t: simTime, ev: 'fuse', id, by }); ST.reactions++;
   if (F.cloud) { stCloud(F.cloud, p, F.r, F.dur); return true; }
-  if (F.burst) { stBlast(p, F.r, F.burst, F.stun, id === 'combustion' ? ['fire', 'poison'] : null); if (id === 'plasma') for (const b of stBodies()) if (b !== player && b.cm && Math.hypot(b.pos[0] - p[0], b.pos[2] - p[1]) < F.r) b.cm.ionized = simTime + 3; burst([p[0], 1, p[1]], 30, 7, hex3(CM_COL(id))); return true; }
+  if (F.burst) { stBlast(p, F.r, F.burst, F.stun, id === 'combustion' ? ['fire', 'poison'] : null); if (id === 'plasma') for (const b of stBodies()) if (b !== player && b.cm && Math.hypot(b.pos[0] - p[0], b.pos[2] - p[1]) < F.r) b.cm.ionized = simTime + 3; burst([p[0], 1 + tY(p[0], p[1]), p[1]], 30, 7, hex3(CM_COL(id))); return true; }
   const zone = stZoneAt(p[0], p[1]); stMakeRoom(zone);
   const c = stAddCell({ id: 'fuse_' + id, kind: 'fuse', fuse: id, state: F.strike ? 'fuse_tele' : 'fuse', base: 'gone', p: [p[0], p[1]], r: F.r, dyn: true });
   if (F.strike) stSet(c, 'fuse_tele', F.tele, 'strike'); else stSet(c, 'fuse', F.dur, 'gone');
@@ -5962,7 +6241,7 @@ function stFuseStep(c, dt) {          // per-step behaviour of a live fusion cel
     if (tg) { const dx = tg.pos[0] - c.p[0], dz = tg.pos[2] - c.p[1], l = Math.hypot(dx, dz) || 1; c.p[0] += dx / l * 2.2 * dt; c.p[1] += dz / l * 2.2 * dt; }
   }
   for (const b of stBodies()) {
-    if (b === player && player.pos[1] > 0.6 + (c.y || 0)) continue;
+    if (V2.on ? b.pos[1] - v2H(b.pos[0], b.pos[2]) > 0.6 : b === player && player.pos[1] > 0.6 + (c.y || 0)) continue;
     if (Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) > c.r) continue;
     if (heroFriendly(b, c.owner)) { MP.ffBlocked = (MP.ffBlocked || 0) + 1; continue; }   // own / ally fusion floor: no damage, slow, ice or pull
     stTick(b, F, dt, c);
@@ -5980,6 +6259,7 @@ function stFuseStep(c, dt) {          // per-step behaviour of a live fusion cel
 // ── archetype enemies ──
 const HURT_STATES = new Set(['molten_active', 'splash_telegraph', 'burning_brush', 'vent_erupt', 'toxic_water', 'poison_bloom', 'grid_caustic', 'grid_live', 'electrified_water', 'electrified_mud', 'deep']);
 function spawnHazardAt(A, x, z) {
+  if (V2.on && !v2Free(x, z, 0.8, v2H(x, z) + 0.45)) return true;   // never inside a cliff or a partition
   const probe = { ar: A };
   return ST.cells.some(c => Math.hypot(x - c.p[0], z - c.p[1]) < c.r + 0.8 && (c.kind === 'fuse' || c.kind === 'vent' || c.kind === 'magma' || c.kind === 'deep' || HURT_STATES.has(c.state)) && !terrImmune(probe, hazEls(c, {}).length ? hazEls(c, {}) : c.kind === 'magma' ? ['fire'] : ['water']))
     || ST.cells.some(c => c.kind !== 'decor' && c.box && x > c.box.min[0] - 0.6 && x < c.box.max[0] + 0.6 && z > c.box.min[2] - 0.6 && z < c.box.max[2] + 0.6 && c.box.max[1] > 0.6 && c.kind !== 'perch');
@@ -5989,7 +6269,7 @@ function archSafeSpot(A, p) {
   const a0 = Math.atan2(p[1], p[0]);
   for (let k = 1; k <= 24; k++) for (const s of [1, -1]) {             // spiral outward around the intended spot, staying inside the stadium
     const a = a0 + s * k * 0.35, r = 1.4 * k * 0.5, x = p[0] + Math.cos(a) * r, z = p[1] + Math.sin(a) * r;
-    if (Math.hypot(x, z) < 40 && !spawnHazardAt(A, x, z)) return [x, z];
+    if (Math.hypot(x, z) < 40 && !spawnHazardAt(A, x, z) && !(V2.on && (v2H(x, z) > 0.9 || !v2Free(x, z, 0.9, v2H(x, z) + 0.45)))) return [x, z];
   }
   return p;
 }
@@ -5997,12 +6277,13 @@ function archSpawn(id, at, safe = !at, deckZone = null) {
   const A = ARCH[id]; if (!A) return null;
   const alive = ENEMIES.filter(e => e.ar && e.alive).length; if (alive >= 12) return null;   // VIOLET v2 training cap (12 manual enemies)
   const n = ENEMIES.filter(e => e.ar && e.arId === id).length;
-  const zi = A.zone ? ST.zones.findIndex(z => z.id === A.zone) : (n % 5);
+  const zi = A.zone ? ST.zones.findIndex(z => z.id === A.zone) : (n % ST.zones.length);
   let p = at || (A.zone ? stZP(zi, ((n * 37) % 40) - 20, 22 + (n % 3) * 4) : stZP(zi, 0, 40.5)), py = 0;
   if (A.tier2 && !A.zone && !deckZone && ST_DECKS.length) { const occ = D => ENEMIES.filter(q => q.ar && q.alive && q.ar.tier2 && (q.deckZone || q.ar.zone) === D.zone).length; deckZone = ST_DECKS.slice().sort((a, b) => occ(a) - occ(b))[0].zone; }   // v0.14: the wind mage takes the emptiest perch
   if (A.tier2) { const D = ST_DECKS.find(d => d.zone === (deckZone || A.zone)); if (D) { const o = [[0, 0], [1.8, 1.8], [-1.8, 1.8], [1.8, -1.8]][n % 4]; p = at || [D.p[0] + o[0], D.p[1] + o[1]]; py = at ? 0 : D.top; } }
   if (!py && safe) p = archSafeSpot(A, p);                                // Founder playtest: never drop an enemy into a hazard that hurts it
-  spawnEnemies([[id, p[0], py, p[1]]], [-45, 45, -45, 45]);
+  if (!py) py = tY(p[0], p[1]);
+  const bl = V2.on ? 53 : 45; spawnEnemies([[id, p[0], py, p[1]]], [-bl, bl, -bl, bl]);
   const e = ENEMIES[ENEMIES.length - 1];
   e.id = 'AR-' + id.replace('arch_', '') + '-' + (n + 1); e.ar = A; e.arId = id; e.aff = A.aff; e.home = e.pos.slice();
   e.vy = 0; e.grounded = true; e.atkCd = {}; e.lock = 0.8 + Math.random() * 0.6; e.state = 'chase'; e.t = 0;
@@ -6197,7 +6478,7 @@ function allyStanding() { return allyActive() && ally.alive && !ally.downed; }
 function allySpawn(at) {
   const f = player.facing, p = at || [player.pos[0] - Math.sin(f + 0.6) * 3, player.pos[2] - Math.cos(f + 0.6) * 3];
   ally = { id: 'ally', actor_id: 'ally', team: 'heroes', controller: 'ai_ally', archetype: 'arch_mirror_maxel',
-    pos: [p[0], 0, p[1]], vel: [0, 0], vy: 0, grounded: true, r: 0.38, facing: f, hp: ALLY_CFG.hp, maxHp: ALLY_CFG.hp, alive: true, downed: false,
+    pos: [p[0], tY(p[0], p[1]), p[1]], vel: [0, 0], vy: 0, grounded: true, r: 0.38, facing: f, hp: ALLY_CFG.hp, maxHp: ALLY_CFG.hp, alive: true, downed: false,
     state: 'follow', t: 0, phase: 0, flash: 0, T: { scale: 1, speed: CFG.runSpeed, damage: 0 }, ar: { ally: true }, home: [p[0], 0, p[1]],
     jumps: 0, stuckT: 0, detour: 0, detourDir: 1, blockedT: 0, mCd: {}, combo: null, comboCd: 0, castLock: 0.8, mDodgeCd: 0, iframeT: 0, guardT: 0, staggerT: 0,
     tgt: null, tgtT: 0, flankSide: 1, closeT: 0, closeMax: 0, downedT: 0, reviveT: 0, autoRecov: 0, downs: 0,
@@ -6213,7 +6494,7 @@ function allySeenRecord() {
   const list = ENEMIES.filter(e => e.alive && e.ar).map(e => {
     const was = prev && prev.list.find(q => q.id === e.id), tele = ['windup', 'cast', 'tele', 'charging'].includes(e.state);
     return { id: e.id, pos: e.pos.slice(), state: e.state, onAlly: e.tgt === ally, onHuman: e.tgt !== ally, tele, teleStart: tele && !(was && was.tele), atkK: e.atk ? e.atk.k : null,
-      armored: !!(e.mArmorMax && e.mArmor > 0 && !(e.shatterT > 0)), shattered: e.shatterT > 0, air: e.pos[1] > 0.9 && !e.grounded, miniBoss: !!e.ar.miniBoss };
+      armored: !!(e.mArmorMax && e.mArmor > 0 && !(e.shatterT > 0)), shattered: e.shatterT > 0, air: e.pos[1] > 0.9 + tY(e.pos[0], e.pos[2]) && !e.grounded, miniBoss: !!e.ar.miniBoss };
   });
   B.push({ t: simTime, list }); while (B.length && B[0].t < simTime - 1.5) B.shift();
 }
@@ -6443,7 +6724,7 @@ function allyStep(dt) {
   // 4 — casts: detonate Maxel's primed floor (after 0.6 s), erode armour, or ranged pressure — never across Maxel's aim line
   if (A.castLock <= 0 && !A.returning) {
     const det = allyDetonation(S);
-    let plan = det ? { id: det.form, to: [det.cell.p[0], 1, det.cell.p[1]], why: 'detonate' } : null;
+    let plan = det ? { id: det.form, to: [det.cell.p[0], 1 + tY(det.cell.p[0], det.cell.p[1]), det.cell.p[1]], why: 'detonate' } : null;
     if (!plan && engage && T) {
       const armored = T.mArmorMax && T.mArmor > 0 && !(T.shatterT > 0), dT = Math.hypot(tSeen.pos[0] - A.pos[0], tSeen.pos[2] - A.pos[2]);
       const pool = armored ? ['corrosion', 'acid', 'plasma', 'magma', 'electrolysis', 'thunder'] : dT > 4 ? ['electricity', 'fire', 'water', 'earth', 'ice', 'wind'] : [];
@@ -6565,7 +6846,7 @@ function archStep(e, dt) {
     if ((outsideP && e.outT > 2.0) || e.knockedT > 1.5) { goal = [e.home[0], e.home[2]]; engage = false; e.returning = true; speed *= 1.15; }
     else if (outsideP) {                                   // skirmish at the boundary: hold the nearest in-zone point
       const zc = ST.zones.find(z => z.id === A.zone), a = Math.atan2(-P[2], P[0]) * 180 / Math.PI;
-      const rel = ((a - zc.c + 540) % 360) - 180, cl = Math.max(-33, Math.min(33, rel)), rr = Math.max(ST.HUB + 2, Math.min(ST.CAT - 1, Math.hypot(P[0], P[2])));
+      const rel = ((a - zc.c + 540) % 360) - 180, cl = Math.max(V2.on ? -24 : -33, Math.min(V2.on ? 24 : 33, rel)), rr = Math.max(ST.HUB + 2, Math.min((V2.on ? ST.R : ST.CAT) - 1, Math.hypot(P[0], P[2])));
       goal = stP(zc.c + cl, rr); e.returning = false;
     } else e.returning = false;
     if (e.returning && Math.hypot(e.pos[0] - e.home[0], e.pos[2] - e.home[2]) < 2 && !outsideP) e.returning = false;
@@ -6606,7 +6887,7 @@ function archStep(e, dt) {
   // anti-stall: blocked for > 1 s → sidestep along the obstacle (VIOLET: switch to an alternate path)
   if (e.detour > 0) { e.detour -= dt; want = [-want[1] * e.detourDir + want[0] * 0.3, want[0] * e.detourDir + want[1] * 0.3]; }
   // jump: Maxel above and close, or walking into something climbable
-  const onRamp = ST_DECKS.some(Dk => stOnStairs(e.pos[0], e.pos[2], Dk));
+  const onRamp = !V2.on && ST_DECKS.some(Dk => stOnStairs(e.pos[0], e.pos[2], Dk));
   const wantJump = e.grounded && !onRamp && ((dy > 0.9 && dy < 3.6 && d < 7.5 && engage) || (e.blockedT > 0.2 && (dy > 0.3 || e.blockedT > 0.5)));
   if (wantJump) e.jumpDir = want.slice();
   if (Math.hypot(...want) > 0.1 && !e.noTurn) e.facing = turnToward(e.facing, Math.atan2(want[0], want[1]), 8 * dt);
@@ -6700,14 +6981,17 @@ function archPhys(e, want, speed, dt, jump, dash, ballistic) {
   if (e.grounded && e.vy <= 0) {                        // step up stairs (≤ 0.45 m): look one body-radius ahead before walls push
     const vl = Math.hypot(e.vel[0], e.vel[1]);
     const ax = vl > 0.2 ? e.pos[0] + e.vel[0] / vl * (e.r + 0.08) : e.pos[0], az = vl > 0.2 ? e.pos[2] + e.vel[1] / vl * (e.r + 0.08) : e.pos[2];
-    const up = Math.max(cmGroundAt(ax, az, e.pos[1] + 0.45), cmGroundAt(e.pos[0], e.pos[2], e.pos[1] + 0.45));
+    const up = Math.max(v2On() ? v2Ground(ax, az, e.pos[1] + 0.45, false) : cmGroundAt(ax, az, e.pos[1] + 0.45), cmGroundAt(e.pos[0], e.pos[2], e.pos[1] + 0.45));
     if (up > e.pos[1]) e.pos[1] = up;
   }
+  const v2c = v2On() ? v2Slide(e.pos, before[0], before[1], e.r, e.grounded ? 0.45 : 0.4) : null; if (v2c) { const k = e.vel[0] * v2c[0] + e.vel[1] * v2c[1]; if (k < 0) { e.wallHitV = Math.max(e.wallHitV || 0, -k); if (ballistic) { e.vel[0] -= k * v2c[0]; e.vel[1] -= k * v2c[1]; } } }
+  if (ballistic) e.flungT = simTime;
   pushOutBoxes(e.pos, e.r);
   let g = cmGroundAt(e.pos[0], e.pos[2], e.pos[1] + 0.45);            // support under the whole footprint (edges of steps count)
-  for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g = Math.max(g, cmGroundAt(e.pos[0] + ox * e.r * 0.75, e.pos[2] + oz * e.r * 0.75, e.pos[1] + 0.45));
+  for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g = Math.max(g, v2On() ? v2Ground(e.pos[0] + ox * e.r * 0.75, e.pos[2] + oz * e.r * 0.75, e.pos[1] + 0.45, false) : cmGroundAt(e.pos[0] + ox * e.r * 0.75, e.pos[2] + oz * e.r * 0.75, e.pos[1] + 0.45));
+  if (v2On() && e.grounded && e.vy <= 0 && !ballistic && e.pos[1] > g && e.pos[1] - g < 0.5) e.pos[1] = g;   // walk down slopes and steps
   if (e.pos[1] <= g) {
-    if (!e.grounded && e.peakY !== undefined && e.peakY - g > 2.6) { if (!e.cm) cmClearStatus(e); e.cm.stun = Math.max(e.cm.stun, e.softLand ? 0.45 : 1.8); e.softLand = false; e.falls = (e.falls || 0) + 1; addPop('FALL', 'pop cmweak', [e.pos[0], g + 2.2, e.pos[2]]); }
+    if (!e.grounded && e.peakY !== undefined && e.peakY - g > (v2On() && !(simTime - (e.flungT === undefined ? -9 : e.flungT) < 1.6) ? 7.5 : 2.6)) { if (!e.cm) cmClearStatus(e); e.cm.stun = Math.max(e.cm.stun, e.softLand ? 0.45 : 1.8); e.softLand = false; e.falls = (e.falls || 0) + 1; addPop('FALL', 'pop cmweak', [e.pos[0], g + 2.2, e.pos[2]]); }
     e.pos[1] = g; e.vy = 0; e.grounded = true; e.peakY = undefined; if (e.knockT <= 0) e.softLand = false;
   } else if (e.pos[1] > g + 0.05) e.grounded = false;
   if (e.ar && e.ar.tier2 && !(e.knockT > 0) && !(e.reelT > 0) && e.grounded) {   // casters never walk off their own perch
@@ -6719,7 +7003,7 @@ function archPhys(e, want, speed, dt, jump, dash, ballistic) {
   // blocked detection (drives jumping and the anti-stall detour)
   if (intended > 0.02 && moved < intended * 0.35) { e.blockedT = (e.blockedT || 0) + dt; e.stuckT += dt; } else { e.blockedT = 0; e.stuckT = Math.max(0, e.stuckT - dt * 2); }
   if (e.stuckT > 1.0 && e.detour <= 0) { e.detour = 1.1; e.detourDir = -e.detourDir; e.stuckT = 0; e.detours = (e.detours || 0) + 1; }
-  e.pos[0] = Math.max(-44, Math.min(44, e.pos[0])); e.pos[2] = Math.max(-44, Math.min(44, e.pos[2]));
+  const lim = V2.on ? 52 : 44; e.pos[0] = Math.max(-lim, Math.min(lim, e.pos[0])); e.pos[2] = Math.max(-lim, Math.min(lim, e.pos[2]));
   stBoundary(e, e.r || 0.42);
   e.center = [e.pos[0], e.pos[1] + 1.1 * e.T.scale, e.pos[2]];
   if (e.pos[1] < -5) { e.pos = e.home.slice(); e.vy = 0; }
@@ -6784,14 +7068,14 @@ const SURV = { on: false, wave: 0, state: 'off', t: 0, result: null, bestWave: 0
 const UPG = { atk: { step: 0.15, txt: n => `+${Math.round(n * 15)}% melee` }, def: { step: 0.12, txt: n => `−${Math.round((1 - Math.pow(0.88, n)) * 100)}% damage taken` },
   cd: { step: 0.12, txt: n => `−${Math.round((1 - Math.max(0.4, Math.pow(0.88, n))) * 100)}% cooldowns` }, mag: { step: 0.15, txt: n => `+${Math.round(n * 15)}% spells` } };
 const upgOn = () => SURV.on && scene === 'arena';
-const upgAtk = () => upgOn() ? 1 + 0.15 * SURV.upg.atk : 1, upgMag = () => upgOn() ? 1 + 0.15 * SURV.upg.mag : 1;
-const upgDef = () => upgOn() ? Math.pow(0.88, SURV.upg.def) : 1, upgCd = () => upgOn() ? Math.max(0.4, Math.pow(0.88, SURV.upg.cd)) : 1;
+const upgAtk = () => upgOn() ? 1 + 0.15 * SURV.upg.atk : 1, upgMag = () => (upgOn() ? 1 + 0.15 * SURV.upg.mag : 1) * (evBoon() ? 1.25 : 1);
+const upgDef = () => upgOn() ? Math.pow(0.88, SURV.upg.def) : 1, upgCd = () => upgOn() ? Math.max(0.4, Math.pow(0.88, SURV.upg.cd)) * (evBoon() ? 0.6 : 1) : 1;
 function upgShow(on) { const el = document.getElementById('cmUpg'); if (!el) return; el.classList.toggle('on', on); if (on) for (const k of Object.keys(UPG)) document.querySelector('#cmUp-' + k + ' small').textContent = `now: ${SURV.upg[k] ? UPG[k].txt(SURV.upg[k]) : 'none'} → ${UPG[k].txt(SURV.upg[k] + 1)}`; }
 function upgPick(k) { if (!SURV.pick || !UPG[k]) return false; SURV.upg[k]++; SURV.pick = false; SURV.t = 0; upgShow(false); cmHint(`Upgrade: ${UPG[k].txt(SURV.upg[k])} — next wave in 4 s`); return true; }
 function survStart(wave = 0) {
   SURV.on = true; SURV.wave = wave; SURV.state = 'breather'; SURV.t = 0; SURV.result = null; if (!wave) SURV.cleared = false; if (!wave) SURV.startT = simTime;
   SURV.pick = false; upgShow(false); if (!wave) SURV.upg = { atk: 0, def: 0, cd: 0, mag: 0 };   // a fresh run starts without upgrades; a retry keeps them
-  archClear(); cmResetTargets(); ENEMIES.length = 0;             // survival: no practice dummies
+  evReset(); archClear(); cmResetTargets(); ENEMIES.length = 0;             // survival: no practice dummies
   Object.assign(player, { hp: CFG.playerHp, dead: false, pos: [0, 0, -4], vel: [0, 0, 0], staggerT: 0 }); player.cmS = null;
   if (ally) { allySpawn([player.pos[0] + 2.5, player.pos[2] - 2.5]); }   // a fresh ally for a fresh run
   CM.god = false; document.getElementById('cmEnd').classList.remove('on'); cmHud();
@@ -6818,7 +7102,7 @@ function survStep(dt) {
     SURV.state = 'fight'; SURV.t = 0; cmHint(SURV.wave < WAVES.length ? `Wave ${SURV.wave + 1}: ${W.label}` : `Round ${SURV.wave + 1} · ${W.label} · HP ×${roundHpMult(SURV.wave + 1).toFixed(2)}`); cmHud();
   } else if (SURV.state === 'fight') {
     const alive = ENEMIES.filter(e => e.ar && e.alive);
-    for (const e of alive) if (e.pos[1] < -3 || Math.hypot(e.pos[0], e.pos[2]) > 45) { e.pos = e.home.slice(); e.vy = 0; }   // watchdog: nobody stranded
+    for (const e of alive) if (e.pos[1] < -3 || Math.hypot(e.pos[0], e.pos[2]) > (V2.on ? 53 : 45)) { e.pos = e.home.slice(); e.vy = 0; }   // watchdog: nobody stranded
     if (!alive.length) {
       SURV.bestWave = Math.max(SURV.bestWave, SURV.wave + 1);
       if (SURV.wave === WAVES.length - 1 && !SURV.cleared) { SURV.cleared = true; SURV.clearT = Math.round(simTime - SURV.startT); }
@@ -6860,11 +7144,14 @@ function archDraw() {
   const M = ST.meshes; if (!M.cyl) return;
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   const ring = (x, y, z, R, col, a, h = 0.05) => { if (stInView(x, z, R, 1)) draw([R, 0, 0, 0, 0, h, 0, 0, 0, 0, R, 0, x, y + 0.04, z, 1], col, 0, M.cyl, 1, a); };
+  evDraw();
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   for (const c of ST.cells) {
+    if (V2.on && (c.kind === 'res' || c.kind === 'fuse' && c.state === 'fuse')) { const k = Math.max(0, Math.min(1, (c.until - simTime) / 1.2)); if (k > 0 && stInView(c.p[0], c.p[1], c.r, 2)) draw(v2Lift(0.06), hex3(CM_COL(c.el || c.fuse)), 0, v2Conform(c, c.r), 1, (c.kind === 'res' ? (GFX.max ? 0.2 : 0.38) : GFX.max ? 0.28 : 0.6) * k); continue; }
     if (c.kind === 'res') { const k = Math.max(0, Math.min(1, (c.until - simTime) / 1.2)); if (!k) continue; ring(c.p[0], 0, c.p[1], c.r, hex3(CM_COL(c.el)), (GFX.max ? 0.2 : 0.38) * k, 0.03); }
     else if (c.kind === 'fuse') {
       const F = FUSE_FX[c.fuse], k = Math.min(1, (c.until - simTime) / 1.0), col = hex3(CM_COL(c.fuse));
-      if (c.state === 'fuse_tele') hatchMark(c.p[0], 0, c.p[1], c.r, markCol('thunder'), 0.3, Math.min(1, (simTime - c.t0) / F.tele));   // thunder strike warning
+      if (c.state === 'fuse_tele') hatchMark(c.p[0], tY(c.p[0], c.p[1]), c.p[1], c.r, markCol('thunder'), 0.3, Math.min(1, (simTime - c.t0) / F.tele));   // thunder strike warning
       else ring(c.p[0], 0, c.p[1], c.r, col, (GFX.max ? (F.ice ? 0.5 : 0.28) : F.ice ? 0.75 : 0.6) * k, F.moving ? 2.4 : 0.06);
     }
   }
@@ -6921,7 +7208,7 @@ function stFloorOf(c) {
     case 'mud': return S === 'dry_soil' ? 'floor_earth' : 'surf_mud';
     case 'roots': return S === 'burning_brush' ? 'floor_fire' : S === 'poison_bloom' ? 'floor_poison' : S === 'frozen_brittle_vines' ? 'surf_ice' : 'floor_earth';
     case 'spore': return 'floor_poison';
-    case 'perch': return { gantry: 'surf_metal_grid', aqueduct: 'floor_water' }[c.info.special] || (c.deck.zone === 'zone_earth' ? 'floor_earth' : 'surf_rock');
+    case 'perch': return { gantry: 'surf_metal_grid', aqueduct: 'floor_water' }[c.info.special] || (c.deck.zone === 'zone_earth' || c.deck.zone === 'zone_nature' ? 'floor_earth' : 'surf_rock');
     default: return 'surf_rock';   // pillars, overhang, boulders, ledges, decor
   }
 }
@@ -6932,8 +7219,8 @@ function stFloorAt(at, R) {
   if (cells.length) return { floor: stFloorOf(cells[0]), cell: cells[0], cloud: cl || null };
   if (cl) return { floor: 'surf_gas_cloud', cell: cl, cloud: cl };
   // Founder playtest: the bare zone floor counts too — the Earth zone is living soil, the Rock zone is stone
-  const zf = { zone_earth: 'floor_earth', zone_rock: 'surf_rock' }[stZoneAt(at[0], at[2])];
-  if (zf && at[1] < 1.6) return { floor: zf, cell: { p: [at[0], at[2]], y: 0 }, cloud: null, bare: true };
+  const zf = { zone_earth: 'floor_earth', zone_nature: 'floor_earth', zone_rock: 'surf_rock' }[stZoneAt(at[0], at[2])];
+  if (zf && at[1] - tY(at[0], at[2]) < 1.6) return { floor: zf, cell: { p: [at[0], at[2]], y: tY(at[0], at[2]) }, cloud: null, bare: true };
   return null;
 }
 function stV2(formId, at, R, dir, handled, F0) {
@@ -6943,14 +7230,14 @@ function stV2(formId, at, R, dir, handled, F0) {
   ST.v2Seen = ST.v2Seen || new Set(); ST.v2Seen.add(formId + '|' + F.floor); ST.v2Count = (ST.v2Count || 0) + 1;
   ST.v2Last = { form: formId, floor: F.floor, name: E[0], cls: k, handled: !!handled };
   if (MP.coop) mpEvent('floor_cell_delta', { pair: [formId, F.floor], reaction: E[0], cell_id: F.cell.id || null, owner_actor_id: F.cell.owner || 'world', trigger_actor_id: CM.actorNow || 'p1' });
-  addPop(E[0].toUpperCase(), 'pop cmv2', [p[0], (at[1] > 2 ? at[1] : 0) + 2.6, p[1]]);
+  addPop(E[0].toUpperCase(), 'pop cmv2', [p[0], (V2.on ? tY(p[0], p[1]) : at[1] > 2 ? at[1] : 0) + 2.6, p[1]]);
   if (handled && k !== 'updraft' && k !== 'cover') return ST.v2Last;   // a fixture / residue rule already did the specific thing
   const mR = (E[1].match(/(\d+(?:\.\d+)?) m\b/) || [])[1], r = mR ? Math.min(5.5, +mR) : 3.0, dur = Math.max(1.5, E[2] || 4);
   if (FUSE_FX[k]) stFuse(k, p, 'v2');
-  else if (k === 'clear') { for (const c of ST.cells.slice()) if ((c.kind === 'res' || c.kind === 'fuse') && Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) < r + c.r) ST.cells.splice(ST.cells.indexOf(c), 1); for (const c of ST.clouds.slice()) if (Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) < r + c.r) ST.clouds.splice(ST.clouds.indexOf(c), 1); burst([p[0], 0.6, p[1]], 16, 4, [0.85, 0.9, 1]); }
+  else if (k === 'clear') { for (const c of ST.cells.slice()) if ((c.kind === 'res' || c.kind === 'fuse') && Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) < r + c.r) ST.cells.splice(ST.cells.indexOf(c), 1); for (const c of ST.clouds.slice()) if (Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) < r + c.r) ST.clouds.splice(ST.clouds.indexOf(c), 1); burst([p[0], 0.6 + tY(p[0], p[1]), p[1]], 16, 4, [0.85, 0.9, 1]); }
   else if (k === 'burn') { stResidue('fire', p, 2.6); for (const b of stBodies()) if (Math.hypot(b.pos[0] - p[0], b.pos[2] - p[1]) < 2.6) stHurtBody(b, 6, { dot: 'fire', els: ['fire'] }); }
   else if (k === 'cover') {   // a stone platform rises exactly where the Earth landed: cover from volleys, and a step Maxel can jump onto
-    const H = 1.2, box = Object.assign(B(p[0], 0, p[1], 2.8, H, 2.8, STONE), { hidden: true, st: true }); WORLD.push(box);
+    const y0 = tY(p[0], p[1]), H = y0 + 1.2, box = Object.assign(B(p[0], y0, p[1], 2.8, 1.2, 2.8, STONE), { hidden: true, st: true }); WORLD.push(box);
     for (const b of stBodies()) if (Math.abs(b.pos[0] - p[0]) < 1.6 && Math.abs(b.pos[2] - p[1]) < 1.6 && b.pos[1] < H) { b.pos[1] = H; if (b === player) { player.vel[1] = Math.max(player.vel[1], 0); } else b.vy = 0; }
     const c = stAddCell({ id: 'v2_cover', kind: 'cover', state: 'cover', base: 'gone', p: p.slice(), r: 1.5, dyn: true, box }); stSet(c, 'cover', Math.max(dur, 8), 'gone'); ST.covers = (ST.covers || 0) + 1; }
   else if (k === 'push') { for (const e of ENEMIES) if (e.alive && Math.hypot(e.pos[0] - p[0], e.pos[2] - p[1]) < r + 1) cmPush(e, dir, 4.5); }
@@ -6962,6 +7249,7 @@ function stV2(formId, at, R, dir, handled, F0) {
 function stUpdraftStep(dt) {                                  // Vertical Updraft: launches whoever steps in (Maxel can vault to a perch)
   for (const c of ST.cells) if (c.kind === 'updraft') for (const b of stBodies()) {
     if (Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) > c.r || (b.upT || 0) > simTime) continue;
+    if (c.well && (Math.abs(b.pos[1] - v2H(c.p[0], c.p[1])) > 1 || b !== player && b !== ally && !b.ar)) continue;   // V2 wind well
     b.upT = simTime + 1.2;
     if (b === player) { player.vel[1] = Math.max(player.vel[1], 13.5); player.grounded = false; ST.updrafts = (ST.updrafts || 0) + 1; }
     else if (b.ar && !b.T.static && !bodyImmune(b, ['wind']) && !(b.mArmor > 0 && !(b.shatterT > 0))) { b.vy = 9; b.grounded = false; b.knockT = Math.max(b.knockT || 0, 0.6); b.vel = [0, 0]; b.softLand = true; }
@@ -7056,6 +7344,7 @@ void main(){ float r = length(v), m = 0.0, body = 0.0; vec3 q = c.rgb;
   } catch (e) { console.error('graphics pass off: ' + e.message); GFX.ok = false; GFX.level = GFX.max = 0; gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   gfxLabel(); cmRestoreGL();
 }
+function v2Label() { const m = document.getElementById('mMap'), v = document.getElementById('mEv'); if (m) m.textContent = 'Arena map: ' + (V2.on ? 'V2' : 'V1'); if (v) v.textContent = 'Arena events: ' + (EV.opt ? 'ON' : 'OFF'); }
 function gfxLabel() { const el = document.getElementById('mGfx'); if (el) el.textContent = 'Graphics: ' + (GFX.max ? 'HIGH' : 'BASIC'); }
 function gfxToggle() { if (!GFX.ok) return; GFX.max = GFX.max ? 0 : 2; GFX.level = GFX.max; GFX.P.length = 0; try { localStorage.setItem('mycelium_gfx', GFX.max ? '2' : '0'); } catch (_) {} gfxLabel(); }
 
@@ -7152,12 +7441,12 @@ function gfxStep() {
     }
   }
   if (arena && ST.built) for (const c of ST.cells) {      // elemental floors come alive too
-    if (Math.hypot(c.p[0] - player.pos[0], c.p[1] - player.pos[2]) > 34 || !stInView(c.p[0], c.p[1], c.r, 2)) continue; const p = [c.p[0], 0, c.p[1]];
-    if (c.kind === 'res') gLinger(c.el, p, 0, c.r, dt, 0.6 * Math.min(1, (c.until - simTime) / 1.2));
-    else if (c.kind === 'fuse' && c.state === 'fuse') gLinger(c.fuse, p, 0, c.r, dt, 0.85 * Math.min(1, c.until - simTime));
-    else if (c.kind === 'magma' && c.state === 'molten_active') { gLight([p[0], 0.8, p[2]], [1, 0.36, 0.08], 1.15 + 0.12 * Math.sin(simTime * 3 + p[0]), c.r * 1.5 + 3.5); if (gR() < dt * 9) { const a = gR() * 6.283, r = gR() * c.r; gP('streak', [p[0] + Math.cos(a) * r, 0.1, p[2] + Math.sin(a) * r], [gS() * 0.6, 1.6 + gR() * 1.6, gS() * 0.6], 1.6, 0.03, [1, 0.6, 0.15], { st: 0.05, dr: 0.4 }); } }
-    else if (c.state === 'burning_brush') gLinger('fire', p, 0, c.r, dt, 0.8);
-    else if (c.state === 'grid_live' || c.state === 'electrified_water' || c.state === 'electrified_mud') { gLight([p[0], 0.7, p[2]], [0.7, 0.85, 1], 0.9 + 0.5 * gR(), c.r * 1.5 + 2.5); if (gR() < dt * 18) { const a = gR() * 6.283, b = a + 1 + gR() * 2; gBolt([p[0] + Math.cos(a) * c.r * 0.8, 0.12, p[2] + Math.sin(a) * c.r * 0.8], [p[0] + Math.cos(b) * c.r * 0.8, 0.12, p[2] + Math.sin(b) * c.r * 0.8], [0.6, 0.85, 1], 0.035, 0.3, 1); } }
+    if (Math.hypot(c.p[0] - player.pos[0], c.p[1] - player.pos[2]) > 34 || !stInView(c.p[0], c.p[1], c.r, 2)) continue; const gy = tY(c.p[0], c.p[1]), p = [c.p[0], gy, c.p[1]];
+    if (c.kind === 'res') gLinger(c.el, p, gy, c.r, dt, 0.6 * Math.min(1, (c.until - simTime) / 1.2));
+    else if (c.kind === 'fuse' && c.state === 'fuse') gLinger(c.fuse, p, gy, c.r, dt, 0.85 * Math.min(1, c.until - simTime));
+    else if (c.kind === 'magma' && c.state === 'molten_active') { gLight([p[0], gy + 0.9, p[2]], [1, 0.36, 0.08], 1.15 + 0.12 * Math.sin(simTime * 3 + p[0]), c.r * 1.5 + 3.5); if (gR() < dt * 9) { const a = gR() * 6.283, r = gR() * c.r; gP('streak', [p[0] + Math.cos(a) * r, gy + 0.4, p[2] + Math.sin(a) * r], [gS() * 0.6, 1.6 + gR() * 1.6, gS() * 0.6], 1.6, 0.03, [1, 0.6, 0.15], { st: 0.05, dr: 0.4 }); } }
+    else if (c.state === 'burning_brush') gLinger('fire', p, gy, c.r, dt, 0.8);
+    else if (c.state === 'grid_live' || c.state === 'electrified_water' || c.state === 'electrified_mud') { gLight([p[0], gy + 0.7, p[2]], [0.7, 0.85, 1], 0.9 + 0.5 * gR(), c.r * 1.5 + 2.5); if (gR() < dt * 18) { const a = gR() * 6.283, b = a + 1 + gR() * 2; gBolt([p[0] + Math.cos(a) * c.r * 0.8, gy + 0.14, p[2] + Math.sin(a) * c.r * 0.8], [p[0] + Math.cos(b) * c.r * 0.8, gy + 0.14, p[2] + Math.sin(b) * c.r * 0.8], [0.6, 0.85, 1], 0.035, 0.3, 1); } }
   }
   for (const s of eShots) if (!(s.delay > 0)) {          // enemy shots
     const col = s.reflected ? [1, 0.75, 0.2] : s.col || [1, 0.25, 0.08], r = s.r || 0.32, l = Math.hypot(...s.v) || 1; gNow('glow', s.p, r * 3.6, col, 0.8); gNow('glow', s.p, r * 1.4, gMix(col, [1, 1, 1], 0.6), 1); gLight(s.p, col, 1.3, 5.5);
@@ -7520,6 +7809,7 @@ function render() {
   // blob shadow on the highest surface under the player
   let groundY = -1e9;
   for (const b of WORLD) if (player.pos[0] >= b.min[0] && player.pos[0] <= b.max[0] && player.pos[2] >= b.min[2] && player.pos[2] <= b.max[2] && b.max[1] <= player.pos[1] + 0.01) groundY = Math.max(groundY, b.max[1]);
+  if (v2On()) groundY = v2Ground(player.pos[0], player.pos[2], player.pos[1] + 0.02);
   const hAbove = Math.max(0, player.pos[1] - groundY);
   const shadowV = [player.pos[0], groundY, player.pos[2], 0.55 / (1 + hAbove * 0.15)];
   gl.uniform4fv(U.uShadow, shadowV);
@@ -8565,6 +8855,7 @@ requestAnimationFrame(frame);
 
 // ───────────────────────── test hooks (read-only state + deterministic clock) ─────────────────────────
 window.__mycelium = {
+  v2: { h: (x, z) => v2H(x, z), on: () => V2.on, set: on => { v2Set(on); setScene('arena'); }, ev: () => ({ act: EV.act && { z: EV.act.z, form: EV.act.form, marks: EV.act.marks.map(m => m.slice()), t: +(simTime - EV.act.t0).toFixed(2) }, n: EV.n, shrine: EV.shrine && { p: EV.shrine.p, y: EV.shrine.y, hold: EV.shrine.hold }, claims: EV.claims, boon: evBoon(), mag: upgMag(), cd: upgCd() }), evSet: o => Object.assign(EV, o), pools: () => V2.pools.map(p => ({ ...p })), free: (x, z, r = 0.42) => v2Free(x, z, r, v2H(x, z) + 0.45), ground: (x, z, y) => v2Ground(x, z, y), look: (y, p) => { cam.yaw = y; cam.pitch = p; } },
   mirrorCam: d => { MXL.mcam = d; },
   maxel: o => { if (o) Object.assign(MXL.dbg, o); return { ok: MXL.ok, tris: MXL.n / 3, buildMs: MXL.ms, drop: MXL.drop, lo: MXL.lo, pose: MXL.cur }; },
   gfx: () => ({ ok: GFX.ok, level: GFX.level, max: GFX.max, particles: GFX.n, lights: GFX.lights.length, shadowDraws: GFX.shadowDraws, draws: perf.draws, noSh: !!GFX.noSh }),
@@ -8738,6 +9029,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Mirror Maxel · f1b41ba</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2 · b0105dd</div>
 </body>
 </html>
