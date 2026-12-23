@@ -52,7 +52,7 @@
   #cmWheel text { fill: #fff; font: 700 11px system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: rgba(0,0,0,.6); stroke-width: 3px; }
   #cmWName { position: absolute; left: 50%; top: -26px; transform: translateX(-50%); white-space: nowrap; font: 700 15px system-ui, sans-serif; text-shadow: 0 1px 3px #000; }
   #cmSel, #cmPanel, #cmList { display: none; }
-  body.arena #cmSel { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(24px + env(safe-area-inset-top)); background: rgba(0,0,0,.45); color: #eee; padding: 5px 12px; border-radius: 10px; font: 13px system-ui, sans-serif; text-align: center; pointer-events: none; }
+  body.arena #cmSel { display: block; position: absolute; right: calc(12px + env(safe-area-inset-right) * .3); top: calc(20px + env(safe-area-inset-top)); background: rgba(0,0,0,.45); color: #eee; padding: 5px 12px; border-radius: 10px; font: 13px system-ui, sans-serif; text-align: right; pointer-events: none; }
   body.arena #cmSel span { opacity: .8; } body.arena #cmSel small { opacity: .75; }
   body.arena #cmPanel { display: flex; flex-direction: column; gap: 5px; position: absolute; left: calc(12px + env(safe-area-inset-left)); top: calc(100px + env(safe-area-inset-top)); }
   body.arena #cmPanel.min > div:not(#cmPanelTog) { display: none; }
@@ -62,6 +62,8 @@
   body.arena #cmList.on { display: block; position: absolute; left: calc(160px + env(safe-area-inset-left)); top: calc(60px + env(safe-area-inset-top)); bottom: 12px; overflow-y: auto; background: rgba(0,0,0,.75); color: #eee; font: 12px system-ui, sans-serif; padding: 8px 12px; border-radius: 10px; columns: 2; }
   #cmList div { padding: 2px 0; break-inside: avoid; } #cmList div.ok { color: #9f9; } #cmList i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
   body.arena #cast { background: color-mix(in srgb, var(--cm, #f60) 35%, transparent); border-color: var(--cm, #fb8); overflow: hidden; line-height: 1.1; display: flex; align-items: center; justify-content: center; }
+  @media (max-width: 760px) { body.arena #cmSel small { display: none; } }
+  body.arena #cast .cmn.long { font-size: 8.5px !important; letter-spacing: 0 !important; }
   body.arena #cast .cmn { font-size: 12px; font-weight: 700; position: relative; z-index: 1; text-shadow: 0 1px 2px #000; }
   #cmCd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.45); pointer-events: none; }
   body.arena #saveBtn, body.arena #quest { display: none; }
@@ -76,12 +78,12 @@
   @media (max-width: 480px) { #cmUpg .row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   body.arena #cmSpawn.on { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: calc(100% - 130px); overflow-y: auto; position: absolute; left: calc(150px + env(safe-area-inset-left)); top: calc(100px + env(safe-area-inset-top)); background: rgba(0,0,0,.7); padding: 8px; border-radius: 10px; }
   #cmSpawn div { background: rgba(255,255,255,.12); color: #fff; font: 600 11px system-ui, sans-serif; padding: 7px 9px; border-radius: 7px; border-left: 4px solid var(--c, #888); }
-  body.arena #cmWave { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(98px + env(safe-area-inset-top)); color: #fff; font: 800 14px system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  body.arena #cmWave { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(42px + env(safe-area-inset-top)); width: 256px; text-align: center; color: #fff; font: 800 12px system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 3px #000; pointer-events: none; }
   body.arena #cmEnd.on { display: flex; flex-direction: column; gap: 10px; align-items: center; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,.8); padding: 18px 26px; border-radius: 14px; color: #fff; font: 15px system-ui, sans-serif; z-index: 40; }
   #cmEnd b { font-size: 19px; } #cmEnd div { background: rgba(255,255,255,.15); padding: 9px 16px; border-radius: 9px; font-weight: 700; font-size: 13px; }
   #evMark { display: none; position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; color: #ffe3a0; background: rgba(40,28,6,.72); border: 1px solid #ffcf7a; border-radius: 10px; padding: 4px 9px; font: 800 12px system-ui, sans-serif; }
   .cdBar { display: none; position: absolute; left: 0; top: 0; width: 38px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.6); pointer-events: none; overflow: hidden; } .cdBar i { display: block; height: 100%; background: #7db4ff; } #cdMirror i { background: #ff5a5a; }
-  #cmZone { display: none; } body.arena #cmZone { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(80px + env(safe-area-inset-top)); color: #ffe3a8; font: 700 13px system-ui, sans-serif; letter-spacing: .14em; text-shadow: 0 1px 3px #000; pointer-events: none; opacity: .8; }
+  #cmZone { display: none; } body.arena #cmZone { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(23px + env(safe-area-inset-top)); white-space: nowrap; color: #ffe3a8; font: 700 13px system-ui, sans-serif; letter-spacing: .14em; text-shadow: 0 1px 3px #000; pointer-events: none; opacity: .8; }
   body.arena #cmZone.flash { animation: cmz 1.6s ease-out; } @keyframes cmz { 0% { opacity: 0; transform: translateX(-50%) scale(1.3); } 25% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: .8; } }
   .pop.cmv2 { color: #c7f3ff; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-shadow: 0 1px 2px #000; }
   .pop.cmnum { color: #fff; font-weight: 800; } .pop.cmweak { color: #ffd34a; font-size: 12px; } .pop.cmres { color: #9ab; font-size: 12px; }
@@ -5047,7 +5049,7 @@ function cmHud() {
   const castEl = document.getElementById('cast');
   if (!on) { castEl.innerHTML = 'FIRE'; castEl.style.removeProperty('--cm'); return; }
   const F = CM_FORMS[CM.sel];
-  castEl.innerHTML = `<span class="cmn">${F.name.toUpperCase()}</span><i id="cmCd"></i>`;
+  castEl.innerHTML = `<span class="cmn${F.name.length > 8 ? " long" : ""}">${F.name.toUpperCase()}</span><i id="cmCd"></i>`;
   castEl.style.setProperty('--cm', F.palette.primary);
   const s = document.getElementById('cmSel');
   s.innerHTML = `<b style="color:${F.palette.primary}">${F.name}</b> <span>${F.category === 'fusion' ? F.elements.map(x => CM_FORMS[x].name).join(' + ') : 'base element'}</span><br><small>${F.status_effect.name} · ${F.range_m} m · AoE ${F.aoe_radius_m} m · ${F.cooldown_s}s</small>` +
@@ -5897,9 +5899,10 @@ const NAV = { S: 1.25, N: 84, O: -52.5, UP: 3.4, DROP: 6.6, LEAP: 1.9, every: 0.
 function navBoxes(x, z) { return NAV.hash[Math.floor((x - NAV.O) / NAV.S) + Math.floor((z - NAV.O) / NAV.S) * NAV.N] || []; }
 function navGround(x, z, yMax) { const t = v2H(x, z); let g = t <= yMax ? t : -99; for (const b of navBoxes(x, z)) if (x >= b.min[0] && x <= b.max[0] && z >= b.min[2] && z <= b.max[2] && b.max[1] <= yMax && b.max[1] > g) g = b.max[1]; return g; }
 function navShut(x, z, lo, hi, m, top) { for (const b of navBoxes(x, z)) if (x > b.min[0] - m && x < b.max[0] + m && z > b.min[2] - m && z < b.max[2] + m && b.min[1] < hi && b.max[1] > lo && !(top !== undefined && Math.abs(b.max[1] - top) < 0.12)) return true; return false; }
-function navWalk(ax, az, ay, bx, bz, by, m = 0.3) {      // can a body simply walk this line?
+function navWalk(ax, az, ay, bx, bz, by, m = 0.3, wide = 0) {      // can a body simply walk this line?
   const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / 0.25)); let y = ay;
-  for (let i = 1; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, g = navGround(x, z, y + 0.45); if (g < y - 0.6) return false; y = g; if (navShut(x, z, y + 0.45, y + 1.7, m)) return false; }
+  for (let i = 1; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, g = navGround(x, z, y + 0.45); if (g < y - 0.6) return false; y = g; if (navShut(x, z, y + 0.45, y + 1.7, m)) return false;
+    if (wide) { const sx = -(bz - az) / l * wide, sz = (bx - ax) / l * wide; if (v2H(x + sx, z + sz) > y + 0.6 || v2H(x - sx, z - sz) > y + 0.6) return false; } }   // room for the shoulders: do not clip the end of a partition
   return Math.abs(y - by) < 0.6;
 }
 function navSig() { let k = ST.boxes.length + ':' + V2.pools.length; for (const b of ST.boxes) if (WORLD.includes(b)) k += '|' + b.min[0].toFixed(1) + ',' + b.min[2].toFixed(1); return k; }
@@ -5942,14 +5945,14 @@ function navSteer(e, gx, gz, gy) {
   navReady(); const V = e.nav || (e.nav = { t: -9 });
   if (simTime - V.t < 0.12 && Math.hypot(V.gx - gx, V.gz - gz) < 2.5) return V.out; V.t = simTime; V.gx = gx; V.gz = gz;
   const y = e.pos[1], l = Math.hypot(gx - e.pos[0], gz - e.pos[2]);
-  if (Math.abs(gy - y) < 1.6 && l < 16 && navWalk(e.pos[0], e.pos[2], y, gx, gz, gy, Math.min(0.5, e.r * 0.8))) { V.why = 'direct'; return V.out = { x: gx, z: gz }; }
+  if (Math.abs(gy - y) < 1.6 && l < 16 && navWalk(e.pos[0], e.pos[2], y, gx, gz, gy, Math.min(0.5, e.r * 0.8), Math.min(0.7, e.r + 0.05))) { V.why = 'direct'; return V.out = { x: gx, z: gz }; }
   let G = navNode(gx, gz, gy); if (V.G >= 0 && V.G !== G && simTime - V.Gt < NAV.every && V.b === NAV.builds) G = V.G; else { V.G = G; V.Gt = simTime; V.b = NAV.builds; }
   let a = navNode(e.pos[0], e.pos[2], y); if (a < 0 || G < 0) { V.why = 'lost'; return V.out = null; }
   const F = navField(G); V.left = F.dist[a]; if (F.dist[a] >= 1e9) { V.why = 'no way'; return V.out = null; }
   if (a === G) { V.why = 'there'; return V.out = { x: gx, z: gz }; }
   if (F.kind[a] === 1 || F.kind[a] === 2) { const b = F.next[a]; V.why = 'climb'; return V.out = { x: NAV.X[a], z: NAV.Z[a], up: b }; }
   let q = F.next[a], best = q; V.why = F.kind[a] === 3 ? 'drop' : 'path';
-  if (F.kind[a] !== 3) for (let k = 0; k < 7 && F.kind[q] === 0 && F.next[q] >= 0; k++) { q = F.next[q]; if (navWalk(e.pos[0], e.pos[2], y, NAV.X[q], NAV.Z[q], NAV.Y[q], Math.min(0.5, e.r * 0.8))) best = q; else break; }
+  if (F.kind[a] !== 3) for (let k = 0; k < 7 && F.kind[q] === 0 && F.next[q] >= 0; k++) { q = F.next[q]; if (navWalk(e.pos[0], e.pos[2], y, NAV.X[q], NAV.Z[q], NAV.Y[q], Math.min(0.5, e.r * 0.8), Math.min(0.7, e.r + 0.05))) best = q; else break; }
   return V.out = { x: NAV.X[best], z: NAV.Z[best] };
 }
 // turn a goal into a walking direction, or start a climb. Returns the new `want`, or null when a climb just began
@@ -6457,9 +6460,9 @@ function archSpawn(id, at, safe = !at, deckZone = null) {
 }
 // #68 (SCARLETT, Founder-approved): the closed six-element cycle — each base affinity has exactly one base weakness.
 const BASE_WEAK = { fire: 'water', earth: 'wind', poison: 'fire', water: 'electricity', wind: 'poison', electricity: 'earth' };   // defender → weak to
-const BASE_WEAK_MULT = 1.5;
+const BASE_WEAK_MULT = 2;     // Founder (23 Dec): every super-effective hit, base spell or fusion, deals 2× (was 1.50× / 1.30×)
 function archMult(e, formId) {
-  // Base spells: 1.50× on the defender's one base weakness, 0.75× on its own element where it already resisted it, 1.00× otherwise
+  // Base spells: 2× on the defender's one base weakness, 0.75× on its own element where it already resisted it, 1.00× otherwise
   // (elemental immunity 0.20× is applied separately). Fusions keep their existing special entries only (e.g. Magnetism vs
   // electricity units, form id in the weak/resist lists); the new base chart is not extended to fusions or to armour erosion.
   const A = e.ar, F = CM_FORMS[formId];
@@ -6470,7 +6473,7 @@ function archMult(e, formId) {
     if (A.aff && el === A.aff && A.resist.includes(el)) return 0.75;
     return 1;
   }
-  if (A.weak.includes(formId)) return 1.30; if (A.resist.includes(formId)) return 0.75;
+  if (A.weak.includes(formId)) return BASE_WEAK_MULT; if (A.resist.includes(formId)) return 0.75;
   let m = 0; for (const el of F.elements) m += el === A.aff && A.resist.includes(el) ? 0.75 : 1;
   return m / F.elements.length;
 }
@@ -9271,6 +9274,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2.2 · 14de2ef</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2.3 · 8fcd0f0</div>
 </body>
 </html>
