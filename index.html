@@ -81,6 +81,11 @@
   body.arena #cmWave { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(42px + env(safe-area-inset-top)); width: 256px; text-align: center; color: #fff; font: 800 12px system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 3px #000; pointer-events: none; }
   body.arena #cmEnd.on { display: flex; flex-direction: column; gap: 10px; align-items: center; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,.8); padding: 18px 26px; border-radius: 14px; color: #fff; font: 15px system-ui, sans-serif; z-index: 40; }
   #cmEnd b { font-size: 19px; } #cmEnd div { background: rgba(255,255,255,.15); padding: 9px 16px; border-radius: 9px; font-weight: 700; font-size: 13px; }
+  #khHud { display: none; position: absolute; left: 50%; transform: translateX(-50%); top: calc(24px + env(safe-area-inset-top)); width: 262px; white-space: nowrap; text-align: center; pointer-events: none; color: #fff; text-shadow: 0 1px 3px #000; font: 700 11px system-ui, sans-serif; }
+  #khHud b { letter-spacing: .06em; font-size: 12px; } #khHud em { font-style: normal; margin-left: 7px; padding: 1px 7px; border-radius: 8px; background: rgba(0,0,0,.55); color: #cfe3ff; border: 1px solid currentColor; font-size: 10px; } #khHud > div { position: relative; height: 15px; margin: 4px 0 2px; border-radius: 8px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.45); overflow: hidden; } #khHud u { position: absolute; left: 0; top: 0; bottom: 0; background: #7fa6d8; } #khHud s { position: relative; text-decoration: none; line-height: 15px; }
+  #khHud[data-s=held] em { color: #8dff9f; } #khHud[data-s=held] u { background: #35b954; } #khHud[data-s=contested] em { color: #ffc14a; border-style: dashed; } #khHud[data-s=contested] u { background: #c98a1c; } #khHud[data-s=enemy] em { color: #ff9a8d; }
+  body.koth #cmZone, body.koth #cmWave { display: none !important; }
+  #khMark, #khNext { display: none; position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; color: #fff; background: rgba(8,26,44,.78); border: 1px solid #cfe3ff; border-radius: 10px; padding: 4px 9px; font: 800 12px system-ui, sans-serif; } #khNext { background: rgba(34,20,66,.78); border: 1px dashed #b9a8ff; font-size: 11px; }
   #evMark { display: none; position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; color: #ffe3a0; background: rgba(40,28,6,.72); border: 1px solid #ffcf7a; border-radius: 10px; padding: 4px 9px; font: 800 12px system-ui, sans-serif; }
   .cdBar { display: none; position: absolute; left: 0; top: 0; width: 38px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.6); pointer-events: none; overflow: hidden; } .cdBar i { display: block; height: 100%; background: #7db4ff; } #cdMirror i { background: #ff5a5a; }
   #cmZone { display: none; } body.arena #cmZone { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(23px + env(safe-area-inset-top)); white-space: nowrap; color: #ffe3a8; font: 700 13px system-ui, sans-serif; letter-spacing: .14em; text-shadow: 0 1px 3px #000; pointer-events: none; opacity: .8; }
@@ -226,11 +231,11 @@
   <div id="caption"></div>
   <div id="menuBtn">MENU</div>
   <div id="saveBtn">SAVE POINT</div>
-  <div id="menu"><div id="mRestart">Restart mission</div><div id="mDay2">Replay day 2 (from the morning)</div><div id="mCombat">Combat test mode: OFF</div><div id="mArena">Color Magic arena (dev)</div><div id="mGfx">Graphics: HIGH</div><div id="mMap">Arena map: V2</div><div id="mEv">Arena events: ON</div><div id="mClose">Close</div></div>
+  <div id="menu"><div id="mRestart">Restart mission</div><div id="mDay2">Replay day 2 (from the morning)</div><div id="mCombat">Combat test mode: OFF</div><div id="mArena">Color Magic arena (dev)</div><div id="mKoth">King of the Hill</div><div id="mGfx">Graphics: HIGH</div><div id="mMap">Arena map: V2</div><div id="mEv">Arena events: ON</div><div id="mClose">Close</div></div>
   <div id="cmWheel"></div><div id="cmSel"></div><div id="cmZone"></div>
   <div id="cmPanel"><div id="cmPanelTog">ARENA ▾</div><div id="cmReset">RESET TARGETS</div><div id="cmInf">INFUSE: OFF</div><div id="cmRM">REDUCED MOTION: OFF</div><div id="cmEn">ENEMIES ▸</div><div id="cmSurv">SURVIVAL ▸</div><div id="cmGod">INVULNERABLE: OFF</div><div id="cmAlly">AI ALLY: OFF</div><div id="cmRound">ROUND 1 ▸</div><div id="cmRoundDn">◂ ROUND DOWN</div><div id="cmCount">FORMS 0/21</div></div>
   <div id="cmList"><div id="cmListBody"></div></div>
-  <div id="cmSpawn"></div><div id="cmWave"></div><div id="evMark"></div><div id="cdAlly" class="cdBar"><i></i></div><div id="cdMirror" class="cdBar"><i></i></div>
+  <div id="cmSpawn"></div><div id="cmWave"></div><div id="evMark"></div><div id="khHud"><b></b><em></em><div><u></u><s></s></div></div><div id="khMark"></div><div id="khNext"></div><div id="cdAlly" class="cdBar"><i></i></div><div id="cdMirror" class="cdBar"><i></i></div>
   <div id="cmUpg"><b>WAVE CLEARED — CHOOSE AN UPGRADE</b><div class="row"><div id="cmUp-atk">+ ATTACK<small></small></div><div id="cmUp-def">+ DEFENSE<small></small></div><div id="cmUp-cd">FASTER MAGIC<small></small></div><div id="cmUp-mag">+ MAGIC POWER<small></small></div></div></div>
   <div id="cmEnd"><b></b><div id="cmRetry">RETRY WAVE</div><div id="cmRestart">RESTART FROM WAVE 1</div><div id="cmQuit">BACK TO TRAINING</div></div>
   <div id="rotate">Rotate to landscape for best play</div>
@@ -2586,6 +2591,7 @@ function onDown(e) {
     if (tgt.id === 'mGfx') gfxToggle();
     if (tgt.id === 'mEv') { EV.opt = !EV.opt; if (!EV.opt) { EV.act = null; EV.shrine = null; } v2Label(); }
     if (tgt.id === 'mMap') { const had = !!ally; if (SURV.on) survStop(); if (ally) allyRemove(); v2Set(!V2.on); setScene('arena'); if (had) allySpawn(); cmHint(V2.on ? 'Arena V2: six zones, three levels' : 'Arena V1: the original stadium'); v2Label(); }
+    if (tgt.id === 'mKoth') { if (KH.on) survStop(); else kothStart(); }
     if (tgt.id === 'mArena') setScene(scene === 'arena' ? 'mission' : 'arena');
     mEl.classList.remove('on'); return;
   }
@@ -2773,6 +2779,7 @@ function phys() {
            : { heavy: false, runSpeed: CFG.runSpeed, gravity: CFG.gravity, jumpVel: CFG.jumpVel, airJumps: CFG.airJumps, accel: 1 };
 }
 function stepSim(dt) {
+  if (KH.on && SURV.pick && scene === 'arena') { input.camDX = input.camDY = 0; return; }   // King of the Hill: the match waits while an upgrade is chosen
   simTime += dt;
   const GP = phys();
   stepMission(dt);
@@ -3711,7 +3718,7 @@ function restoreSavePoint() { const S = savePoint; savePoint = null; document.ge
 function setScene(name) {
   const mission = name === 'mission'; if (mission) name = 'district';
   combatMode = name === 'district' && !mission;
-  scene = name;
+  scene = name; if (name !== 'arena' && KH.on) { kothReset(); SURV.on = false; SURV.state = 'off'; SURV.pick = false; upgShow(false); document.getElementById('cmEnd').classList.remove('on'); }
   WORLD.length = 0; WORLD.push(...(name === 'district' ? DISTRICT_WORLD : name === 'arena' ? stWorld() : OLD_WORLD));
   SPORES = name === 'district' ? DISTRICT_SPORE_LIST : name === 'arena' ? [] : OLD_SPORE_LIST;
   const st0 = mission ? MISSION_START : (SCENE_START[name] || SCENE_START.fight); SPAWN[0] = st0[0][0]; SPAWN[1] = st0[0][1]; SPAWN[2] = st0[0][2];
@@ -4038,6 +4045,7 @@ function stepEnemies(dt) {
   }
   for (const e of live) {
     if (e.state !== 'down' && player.pos[1] - e.pos[1] < 1.5 && player.pos[1] - e.pos[1] > -1.0) {
+      if (e.ar && e.ar.beast && e.state === 'charging') continue;      // a pouncing beast goes past him, not into him
       const dx = e.pos[0] - player.pos[0], dz = e.pos[2] - player.pos[2], d = Math.hypot(dx, dz), m = e.r + CFG.radius;
       const share = e.T.armor ? 0.2 : 0.6;
       if (d < m && d > 1e-6) { const k = (m - d) / d; e.pos[0] += dx * k * share; e.pos[2] += dz * k * share; player.pos[0] -= dx * k * (1 - share); player.pos[2] -= dz * k * (1 - share); }
@@ -5059,7 +5067,7 @@ function cmHud() {
   document.getElementById('cmInf').textContent = 'INFUSE: ' + (CM.infuse ? 'ON' : 'OFF');
   const PT = document.getElementById('cmPanelTog'); PT.textContent = document.getElementById('cmPanel').classList.contains('min') ? 'ARENA ▸' : 'ARENA ▾';
   document.getElementById('cmRM').textContent = 'REDUCED MOTION: ' + (CM.reduced ? 'ON' : 'OFF');
-  document.getElementById('cmSurv').textContent = SURV.on ? 'END SURVIVAL' : 'SURVIVAL ▸';
+  document.getElementById('cmSurv').textContent = KH.on ? 'END KING OF THE HILL' : SURV.on ? 'END SURVIVAL' : 'SURVIVAL ▸';
   document.getElementById('cmGod').textContent = 'INVULNERABLE: ' + (CM.god ? 'ON' : 'OFF');
   document.getElementById('cmAlly').textContent = 'AI ALLY: ' + (ally ? 'ON' : 'OFF');
   { const r = CM.trainRound || 1; document.getElementById('cmRound').textContent = `ROUND ${r} ▸ · HP ×${roundHpMult(r).toFixed(2)}`; }
@@ -5073,7 +5081,7 @@ function hudMarks() {
   const S = scene === 'arena' && SURV.on && lastVP && EV.shrine, el = document.getElementById('evMark'), W = innerWidth, H = innerHeight;
   el.style.display = S ? 'block' : 'none';
   if (S) {
-    let [x, y, front] = project([S.p[0], S.y + 2.6, S.p[1]]); const cx = W / 2, cy = H / 2, x0 = 92, x1 = W * 0.62, y0 = 146, y1 = Math.max(150, H * 0.48);
+    let [x, y, front] = project([S.p[0], S.y + 2.6, S.p[1]]); const cx = W / 2, cy = H / 2, x0 = 92, x1 = W * 0.62, y0 = KH.on ? 206 : 146, y1 = Math.max(KH.on ? 208 : 150, H * 0.48);
     if (!front) { x = W - x; y = y1; if (x > x0 && x < x1) x = x < cx ? x0 : x1; }
     const off = !front || x < x0 || x > x1; x = Math.min(x1, Math.max(x0, x)); y = Math.min(y1, Math.max(y0, y));
     const d = Math.hypot(S.p[0] - player.pos[0], S.p[1] - player.pos[2]), left = Math.max(0, Math.ceil(EV_SHRINE_S - (simTime - S.t0)));
@@ -5087,7 +5095,7 @@ function hudMarks() {
   }
 }
 function cmHudTick() {
-  hudMarks();
+  hudMarks(); kothHud();
   if (scene !== 'arena') return;
   const cd = document.getElementById('cmCd'); if (!cd) return;
   const F = CM_FORMS[CM.sel], left = Math.max(CM.cd[CM.sel] || 0, CM.gcd), k = left > 0 ? Math.min(1, left / Math.max(F.cooldown_s * upgCd(), 0.35)) : 0;
@@ -5106,7 +5114,7 @@ function cmUiClick(id) {
   else if (id === 'cmAlly') { if (ally) { allyRemove(); cmHint('AI ally dismissed — solo'); } else { allySpawn(); cmHint('AI ally joined: it follows you, picks targets, dodges and parries, and detonates floors you prime'); } }
   else if (id === 'cmRound' || id === 'cmRoundDn') { const r = CM.trainRound || 1; CM.trainRound = id === 'cmRound' ? r % 20 + 1 : (r + 18) % 20 + 1; cmHint(`Training round ${CM.trainRound}: new spawns HP ×${roundHpMult(CM.trainRound).toFixed(2)}, armour ×${roundArmorMult(CM.trainRound).toFixed(2)}`); }
   else if (id.startsWith('cmUp-')) upgPick(id.slice(5));
-  else if (id === 'cmRetry') survStart(SURV.wave);
+  else if (id === 'cmRetry') { if (KH.on) kothStart(); else survStart(SURV.wave); }
   else if (id === 'cmRestart') survStart(0);
   else if (id === 'cmQuit') survStop();
   else if (id === 'cmCount') document.getElementById('cmList').classList.toggle('on');
@@ -5122,7 +5130,7 @@ function cmRevive(dt) {   // training: a downed Maxel stands back up in the hub 
   CM.deadT = (CM.deadT || 0) + dt; fight.over = null; resultEl.classList.remove('on');
   if (CM.deadT > 1.5) { Object.assign(player, { hp: CFG.playerHp, dead: false, staggerT: 0, hurtT: 0, pos: [0, 0, -4], vel: [0, 0, 0] }); player.cmS = null; cam.target = [0, CFG.camHeight, -4]; CM.revives = (CM.revives || 0) + 1; cmHint('Back on your feet in the hub'); }
 }
-function cmEnterArena() { SURV.on = false; SURV.state = 'off'; document.getElementById('cmPanel').classList.toggle('min', innerHeight <= 500); cmSpawnArena(); CM.casts.length = 0; for (const P of CM.pool) { P.busy = false; P.en.root.visible = false; } cmHud(); cmInitVFX(); }
+function cmEnterArena() { kothReset(); SURV.on = false; SURV.state = 'off'; document.getElementById('cmPanel').classList.toggle('min', innerHeight <= 500); cmSpawnArena(); CM.casts.length = 0; for (const P of CM.pool) { P.busy = false; P.en.root.visible = false; } cmHud(); cmInitVFX(); }
 
 const cmLiftY = e => scene === 'arena' && e.cm && e.cm.lift > 0 ? Math.sin(Math.min(1, e.cm.lift / 0.8) * Math.PI) * 1.4 : 0;
 function cmHint(t) { const el = hintEl(); el.textContent = t; el.classList.add('on'); hintT = 3; }
@@ -5429,7 +5437,7 @@ function stReact0(f, c, depth, dir, at) {
       return false;
     case 'fall':
       if (S === 'ice_wall') { if (['fire', 'steam', 'acid', 'magma', 'plasma'].includes(f)) return did('fall'); return false; }
-      if (f === 'ice') { c.wall = Object.assign(B(c.p[0] * 0.97, tY(c.p[0] * 0.97, c.p[1] * 0.97), c.p[1] * 0.97, 3.0, 6, 3.0, STONE), { hidden: true, st: true }); WORLD.push(c.wall); return did('ice_wall', 6, 'fall'); }
+      if (f === 'ice') { c.wall = Object.assign(B(c.p[0] * 0.97, tY(c.p[0] * 0.97, c.p[1] * 0.97), c.p[1] * 0.97, 3.0, V2.on ? 3.0 : 6, 3.0, STONE), { hidden: true, st: true }); WORLD.push(c.wall); return did('ice_wall', 6, 'fall'); }
       if ((f === 'electricity' || f === 'thunder') && depth < ST.caps.depth) { c.icd = simTime + ST.caps.icd; stLog(c, 'arc'); stArc(c.p, c.links[0].p); return stConduct(c.links[0], 2.0, 1, new Set()); }
       return false;
     case 'magma':
@@ -5758,7 +5766,7 @@ function stDraw() {
         break; }
       case 'fall': {
         const b = { min: [c.p[0] - 1.6, 0, c.p[1] - 1.6], max: [c.p[0] + 1.6, 6, c.p[1] + 1.6] };
-        if (!boxInView(b.min, b.max, lastVP)) break;
+        if (V2.on || !boxInView(b.min, b.max, lastVP)) break;      // V2 draws its falls with the land
         draw(V2.on ? [1.0, 0, 0, 0, 0, 3.05, 0, 0, 0, 0, 1.0, 0, c.p[0] * 1.01, 0, c.p[1] * 1.01, 1] : [1.6, 0, 0, 0, 0, 6, 0, 0, 0, 0, 1.6, 0, c.p[0] * 0.985, 0, c.p[1] * 0.985, 1], S === 'ice_wall' ? ST_COL.ice_wall : ST_COL.fall, 0, M.cyl, S === 'ice_wall' ? 0.2 : 0.35, S === 'ice_wall' ? 1 : 0.75);
         break; }
       case 'magma': {
@@ -5969,7 +5977,7 @@ function climbStart(e, b) {
   const ex = e.pos[0] + ux * k, ez = e.pos[2] + uz * k, R = e.r || 0.42; let land = null;
   for (let f = R + 0.15; f < R + 1.7 && !land; f += 0.15) { const x = ex + ux * f, z = ez + uz * f, g = navGround(x, z, by + 0.35); if (g > y0 + 0.4 && v2Free(x, z, R * 0.85, g + 0.44) && !navShut(x, z, g + 0.45, g + 1.6, 0.2)) land = [x, g, z]; }
   if (!land) land = [bx, by, bz];
-  const rise = land[1] - y0, big = Math.max(1, e.T && e.T.scale || 1), hang = rise > NAV.LEAP;
+  const rise = land[1] - y0, big = Math.max(1, e.T && e.T.scale || 1), hang = rise > NAV.LEAP && !(e.ar && e.ar.beast);      // beasts clear a whole cliff in one bound
   e.climb = { t: 0, from: e.pos.slice(), hold: [ex - ux * (R * 0.8 + 0.08), land[1] - 1.45 * Math.min(1.35, big), ez - uz * (R * 0.8 + 0.08)], land, hang, T1: hang ? 0.40 : 0.48, T2: hang ? 0.14 + 0.16 * big : 0, T3: hang ? 0.34 + 0.08 * big : 0, dir: Math.atan2(ux, uz) };
   e.vel = [0, 0]; e.vy = 0; e.grounded = false; e.blockedT = 0; e.stuckT = 0; e.jumps = (e.jumps || 0) + 1; e.nav.t = -9; return true;
 }
@@ -5999,6 +6007,7 @@ function v2Grab(dir) {          // hang from a terrace edge exactly like from a 
   for (let d = r; d <= r + CFG.grabReach + 0.12; d += 0.06) { const x = p[0] + dir[0] * d, z = p[2] + dir[1] * d, top = v2H(x + dir[0] * 0.12, z + dir[1] * 0.12), dy = top - p[1]; if (dy < CFG.grabLow || dy > CFG.grabHigh) continue;
     let nx = 0, nz = 0; for (const [a, b] of V2_RING) if (v2H(x + a * 0.35, z + b * 0.35) > top - 0.5) { nx -= a; nz -= b; } const l = Math.hypot(nx, nz); if (l < 1e-6) continue; const n = [nx / l, nz / l]; if (dir[0] * n[0] + dir[1] * n[1] > -0.4) continue;
     const sx = x - n[0] * 0.55, sz = z - n[1] * 0.55, st = v2H(sx, sz); if (Math.abs(st - top) > 0.4 || !clearAbove(sx, sz, st)) continue;
+    if (st - v2H(x + n[0] * (r + 0.02), z + n[1] * (r + 0.02)) < CFG.hangDrop + 0.05) return false;   // a low partition: no room to hang, he just steps or jumps
     player.hang = { box: { id: 'terrace' }, edge: [x, z], n, top: st, stand: [sx, sz], t: 0, climbT: -1 }; player.pos = [x + n[0] * (r + 0.02), st - CFG.hangDrop, z + n[1] * (r + 0.02)]; player.vel = [0, 0, 0]; player.facing = Math.atan2(-n[0], -n[1]);
     player.airJumpsUsed = 0; anim.flipT = 0; player.grabs = (player.grabs || 0) + 1; for (let i = 0; i < 6; i++) spawnParticle([x, st, z], [(rand() - .5) * 1.5, rand(), (rand() - .5) * 1.5], 0.3, 0.12, [0.8, 0.78, 0.7]); return; }
 }
@@ -6089,7 +6098,7 @@ function evStep(dt) {
     if (!CM.reduced) fx.shake = Math.max(fx.shake, 0.8); EV.act = null; EV.t = 0; EV.next = Math.max(13, 24 - SURV.wave * 1.5) + Math.random() * 4;
   }
   // ascension shrine: a beacon on one summit. Hold it 1.5 s: +20 HP and 14 s of ×1.25 magic with 40 % shorter cooldowns, for both heroes
-  if (!EV.shrine) { EV.shrineT -= dt; if (EV.shrineT <= 0) { const near = ST.zones.findIndex(z => z.id === stZoneAt(player.pos[0], player.pos[2])); let i = near < 0 ? Math.floor(Math.random() * 6) : (near + Math.floor(Math.random() * 3) + 5) % 6; if (i === EV.lastS) i = (i + 1) % 6; EV.lastS = i; /* Maxel's own sector or a neighbour */ const q = stZP(i, 0, 48.6); EV.shrine = { i, p: q, y: v2H(q[0], q[1]), hold: 0, t0: simTime }; cmHint(`Shrine lit on the ${ST.zones[i].name.toLowerCase()} summit — hold it for a boon`); } }
+  if (!EV.shrine) { EV.shrineT -= dt; if (EV.shrineT <= 0) { const near = ST.zones.findIndex(z => z.id === stZoneAt(player.pos[0], player.pos[2])); let i = near < 0 ? Math.floor(Math.random() * 6) : (near + Math.floor(Math.random() * 3) + 5) % 6; if (i === EV.lastS) i = (i + 1) % 6; if (KH.on) for (let k = 0; k < 6 && [KH.hill, KH.next].some(H => H && H.z === i); k++) i = (i + 1) % 6; EV.lastS = i; /* Maxel's own sector or a neighbour */ const q = stZP(i, 0, 48.6); EV.shrine = { i, p: q, y: v2H(q[0], q[1]), hold: 0, t0: simTime }; cmHint(`Shrine lit on the ${ST.zones[i].name.toLowerCase()} summit — hold it for a boon`); } }
   else { const S = EV.shrine, on = b => Math.hypot(b.pos[0] - S.p[0], b.pos[2] - S.p[1]) < 2.0 && Math.abs(b.pos[1] - S.y) < 1.2, foe = ENEMIES.some(e => e.alive && e.ar && on(e));
     S.foe = foe; if (!foe && !player.dead && on(player)) S.hold += dt; else S.hold = Math.max(0, S.hold - dt * 0.7);
     if (S.hold >= 1.5) { EV.boon = simTime + 14; EV.claims++; player.hp = Math.min(CFG.playerHp, player.hp + 20); if (allyStanding()) ally.hp = Math.min(ally.maxHp, ally.hp + 20); addPop('ASCENDED', 'pop melee big', [player.pos[0], player.pos[1] + 2.4, player.pos[2]]); burst([S.p[0], S.y + 1, S.p[1]], 40, 8, [1, 0.85, 0.4]); EV.shrine = null; EV.shrineT = 32; cmHint('ASCENDED: stronger, faster magic for 14 s'); }
@@ -6157,7 +6166,18 @@ function v2Meshes() {
   for (let k = 0; k < 3; k++) for (const [R0, y] of [[33.7, 0.7], [43.7, 3.7]]) { for (let j = 0; j < 8; j++) { const p = stP(90 - 14 + j * 3.5, R0), q = stP(90 - 14 + (j + 1) * 3.5, R0); if (Math.abs(-14 + (j + 0.5) * 3.5) < 5) continue; stSlabY(pipe, p[0], p[1], q[0], q[1], 0.16, y + k * 0.55, y + k * 0.55 + 0.16); } }
   for (let k = 0; k < 16; k++) { const q = stP(121 + hs(k * 2.1) * 58, 51.4 + hs(k * 1.3) * 0.7), y = v2H(q[0], q[1]); if (y < 5.9 && y > 0.4) continue; cone(hot, q[0], y - 0.2, q[1], 0.45 + 0.5 * hs(k), 0.03, 2 + 3.5 * hs(k * 7), 5, hs(k * 9) - 0.5, hs(k * 11) - 0.5); }                       // Magma: obsidian teeth
   for (const [f, R0, y0, y1, o] of [[-6.4, 43.75, 3, 6, fallM], [15.6, 33.75, 0, 3, fallM]]) for (let k = 0; k < 4; k++) { const p = stP(150 + f + k * 0.55, R0), q = stP(150 + f + (k + 1) * 0.55, R0), n = stP(150 + f, 1); quad(o, [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0] + n[0] * 0.1, y1 + 0.05, q[1] + n[1] * 0.1], [p[0] + n[0] * 0.1, y1 + 0.05, p[1] + n[1] * 0.1], [-n[0], 0, -n[1]]); }
-  for (const [f, R0, y0, y1] of [[-16, 33.7, 0, 3], [-3.9 - 1, 43.7, 3, 6], [16.2, 33.7, 0, 3], [15.4, 43.7, 3, 6]]) for (let k = 0; k < 5; k++) { const p = stP(270 + f + k * 0.6, R0), q = stP(270 + f + (k + 1) * 0.6, R0), n = stP(270 + f, 1); quad(fallW, [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0] + n[0] * 0.15, y1 + 0.04, q[1] + n[1] * 0.15], [p[0] + n[0] * 0.15, y1 + 0.04, p[1] + n[1] * 0.15], [-n[0], 0, -n[1]]); }
+  // Water: real falls. Each column finds the true cliff lip, slides over it, bows out and lands in foam. The main one (φ −13.4) is the reactive cell, so it has its own mesh
+  const fallMain = [], fallIce = [], foamB = []; V2.falls = [];
+  for (const [f, R0, y0, half] of [[-13.4, 33.2, 0, 1.45], [-4.2, 43.2, 3, 0.75], [16.2, 43.2, 3, 0.7]]) {
+    const main = f === -13.4, o = main ? fallMain : fallW, ax2 = stP(270 + f, 1), sd = [-ax2[1], ax2[0]], n = 8, cols = [], y1 = y0 + 3; let foot = 0;
+    for (let k = 0; k <= n; k++) { const w = (k / n * 2 - 1) * half, at = r => [ax2[0] * r + sd[0] * w, ax2[1] * r + sd[1] * w]; let L = R0 - 1.6; while (L < R0 + 2.5 && v2H(...at(L)) < y1 - 0.6) L += 0.04; const e = 1 - Math.pow(Math.abs(k / n * 2 - 1), 4), b = 0.10 * Math.sin(k * 2.1 + f) + 0.16 * e;
+      const prof = [[L + 1.7, y1 + 0.03], [L + 0.8, y1 + 0.05], [L + 0.12, y1 + 0.07], [L - 0.16 - b * 0.4, y1 - 0.12], [L - 0.34 - b, y1 - 0.7], [L - 0.46 - b, y1 - 1.6], [L - 0.56 - b, y1 - 2.4], [L - 0.62 - b, y0 + 0.03]]; foot += (L - 0.62 - b) / (n + 1); cols.push(prof.map(([r, y]) => { const q = at(r); return [q[0], y, q[1]]; })); }
+    for (let k = 0; k < n; k++) for (let m = 0; m < 7; m++) quad(o, cols[k][m], cols[k + 1][m], cols[k + 1][m + 1], cols[k][m + 1], m < 2 ? UP : [-ax2[0], 0.15, -ax2[1]]);
+    const c0 = [ax2[0] * (foot - 0.25), ax2[1] * (foot - 0.25)]; V2.falls.push({ p: c0, y0, y1, half, sd, n: [-ax2[0], -ax2[1]], main });
+    for (let k = 0; k < 16; k++) { const a = k / 16 * 6.2832, b = (k + 1) / 16 * 6.2832, E1 = t => { const q = 0.86 + 0.24 * hs(Math.round(t * 16 / 6.2832) % 16 + f * 3), u = Math.cos(t) * (half + 0.45) * q, v = Math.sin(t) * 0.75 * q, x = c0[0] + sd[0] * u + ax2[0] * v, z = c0[1] + sd[1] * u + ax2[1] * v; return [x, v2H(x, z) > y0 + 0.6 ? y0 + 0.04 : v2H(x, z) + 0.04, z]; }; tri(foamB, [c0[0], v2H(c0[0], c0[1]) + 0.05, c0[1]], E1(a), E1(b), UP); }
+    for (let k = 0; k < 6; k++) { const w = (k / 5 * 2 - 1) * (half + 0.1), r2 = foot + 2.55 + 0.25 * hs(k * 3 + f), x = ax2[0] * r2 + sd[0] * w, z = ax2[1] * r2 + sd[1] * w, q = 0.24 + 0.2 * hs(k * 5 + f); rock(stone, x, y1 - 0.08, z, q, q * 0.9, q, k * 7 + 3); }
+    if (main) for (let k = 0; k < 9; k++) { const u = (k / 8 * 2 - 1) * 1.25, v = -0.9 + 1.7 * hs(k * 3.3), x = ax2[0] * (32.4 + v) + sd[0] * u, z = ax2[1] * (32.4 + v) + sd[1] * u; cone(fallIce, x, -0.1, z, 0.62 + 0.3 * hs(k), 0.10 + 0.22 * hs(k * 5), 2.3 + 0.9 * hs(k * 7), 6, 0.2 * hs(k * 2) - 0.1, 0.2 * hs(k * 4) - 0.1); }
+  }
   for (let k = 0; k <= 8; k++) { const q = stP(270 - 26 + k * 6.5, 52.1), y = v2H(q[0], q[1]); cone(aq, q[0], y, q[1], 0.6, 0.5, 12 - y, 4); if (k < 8) { const e = stP(270 - 26 + (k + 1) * 6.5, 52.1); stSlabY(aq, q[0], q[1], e[0], e[1], 1.5, 11.6, 12.6); for (let j = 0; j < 5; j++) { const u = (j + 0.5) / 5, x = q[0] + (e[0] - q[0]) * u, z = q[1] + (e[1] - q[1]) * u, d = 1.5 * Math.abs(u - 0.5) * 2; stSlabY(aq, x - (e[0] - q[0]) * 0.1, z - (e[1] - q[1]) * 0.1, x + (e[0] - q[0]) * 0.1, z + (e[1] - q[1]) * 0.1, 0.9, 11.6 - d * d * 0.8 - 0.1, 11.65); } } }   // Water: the aqueduct along the rim
   for (let k = 0; k < 9; k++) { const q = stP(182 + k * 6.6, 52.4 + hs(k * 3) * 0.8), y = v2H(q[0], q[1]); rock(stone, q[0], y - 0.4, q[1], 1.0 + hs(k), 5 + 5 * hs(k * 4), 1.0 + hs(k * 2), k * 9); }                                    // Rock: spires
   for (let k = 0; k < 12; k++) { const q = stP(183 + hs(k * 1.9) * 54, 15 + hs(k * 3.3) * 35), y = v2H(q[0], q[1]); if (y === 1.3) continue; for (let j = 0; j < 3; j++) cone(wood, q[0] + j * 0.12, y - 0.1, q[1], 0.09, 0.02, 0.9 + 0.5 * hs(k + j), 5, hs(k * 7 + j) - 0.5, hs(k * 5 + j) - 0.5); }   // Earth: dead brush
@@ -6171,7 +6191,7 @@ function v2Meshes() {
   V2.mills = [[-20, 51.6, 9], [0, 52.6, 11], [20, 51.6, 9]].map(([f, r, h]) => { const q = stP(330 + f, r), n = stP(330 + f, 1), y = v2H(q[0], q[1]); cone(gale, q[0], y - 0.2, q[1], 1.15, 0.65, h, 9); cone(sail, q[0], y + h - 0.2, q[1], 0.95, 0.05, 1.3, 9); return { p: [q[0] - n[0] * 1.15, y + h - 0.6, q[1] - n[1] * 1.15], a: Math.atan2(n[0], n[1]), h }; });
   for (let k = 0; k < 10; k++) { const q = stP(306 + k * 5.2, 47 + 5 * hs(k * 3)); rock(gale, q[0], 14 + 5 * hs(k * 5), q[1], 0.8 + 1.3 * hs(k), 1.0 + 1.6 * hs(k * 7), 0.8 + 1.2 * hs(k * 2), k * 11); }
   for (let k = 0; k < 46; k++) { const q = stP(303 + hs(k * 1.9) * 54, 14 + hs(k * 3.3) * 36), y = v2H(q[0], q[1]); if (y === 1.3 || Math.abs(y % 3) > 0.4 && Math.abs(y % 3) < 2.7) continue; const n = stP(330, 1); for (let j = 0; j < 4; j++) cone(leaf, q[0] + j * 0.13, y - 0.05, q[1] + hs(k + j) * 0.3, 0.05, 0.01, 0.45 + 0.35 * hs(k + j), 4, -n[0] * 0.35, -n[1] * 0.35); }
-  for (const [n, o] of Object.entries({ pads, reed, shore, gale, sail, stone, earthR, wood, leaf, shroom, glow, metal, pipe, hot, fallW, fallM, aq })) M[n] = makeMesh(o); M.glow.flat = M.fallW.flat = M.fallM.flat = M.ring.flat = M.hub.flat = true;
+  for (const [n, o] of Object.entries({ pads, reed, shore, gale, sail, stone, earthR, wood, leaf, shroom, glow, metal, pipe, hot, fallW, fallMain, fallIce, foamB, fallM, aq })) M[n] = makeMesh(o); M.glow.flat = M.fallW.flat = M.fallM.flat = M.ring.flat = M.hub.flat = true;
   const th = []; for (let k = 0; k < 34; k++) { const a = hs(k * 1.3) * 6.283, q = Math.sqrt(hs(k * 2.7)) * 0.95; cone(th, Math.cos(a) * q, 0, Math.sin(a) * q, 0.015, 0.11, 0.5 + 0.7 * hs(k * 3.9), 4, (hs(k * 5) - 0.5) * 0.25, (hs(k * 6) - 0.5) * 0.25); } M.thicket = makeMesh(th);
   M.v2 = true; ST.meshes = M;
 }
@@ -6186,7 +6206,12 @@ function v2DrawLand() {
   draw(I, [0.20, 0.46, 0.22], 0, M.pads); draw(I, [0.34, 0.48, 0.20], 0, M.reed); draw(I, [0.52, 0.58, 0.60], m(17), M.shore);
   draw(I, [0.62, 0.64, 0.64], m(17), M.gale); draw(I, [0.62, 0.30, 0.22], 0, M.sail);
   for (const w of V2.mills || []) if (stInView(w.p[0], w.p[2], 5, 14)) for (let k = 0; k < 4; k++) { const an = simTime * (CM.reduced ? 0.4 : 1.7) + k * Math.PI / 2, B0 = mul(mul(mT(w.p[0], w.p[1], w.p[2]), mRY(w.a)), mRZ(an)); draw(mul(mul(B0, mT(0, 1.9, 0)), mS(0.12, 3.6, 0.1)), [0.36, 0.28, 0.22], 0); draw(mul(mul(B0, mT(0.42, 2.3, 0)), mS(0.75, 2.6, 0.05)), [0.88, 0.86, 0.78], 0); }
-  draw(I, [0.35, 0.62, 0.85], m(18), M.fallW, q ? 0 : 0.4); draw(I, [1, 0.4, 0.08], m(19), M.fallM, q ? 0 : 0.8);
+  draw(I, [0.35, 0.62, 0.85], m(18), M.fallW, q ? 0 : 0.4); draw(I, [0.86, 0.95, 1.0], 0, M.foamB, 0.25);
+  { const fc = ST.cells.find(c => c.id === 'fx_v2_water_fall'), ice = fc && fc.state === 'ice_wall'; if (ice) draw(I, [0.72, 0.93, 1.0], m(4), M.fallIce, 0.12); else draw(I, [0.35, 0.62, 0.85], m(18), M.fallMain, q ? 0 : 0.4);
+    if (GFX.max > 0) for (const W of V2.falls || []) { if (W.main && ice || !stInView(W.p[0], W.p[1], 3, W.y1 + 1)) continue; const n = W.main ? 16 : 8;      // spray, mist and falling streaks
+      for (let k = 0; k < n; k++) { const u = (simTime * (0.7 + 0.25 * ((k * 7) % 5) / 5) + k * 0.618) % 1, w = Math.sin(k * 12.99) * W.half, o = 0.15 + u * 0.75, x = W.p[0] + W.sd[0] * w + W.n[0] * o, z = W.p[1] + W.sd[1] * w + W.n[1] * o; gNow('smoke', [x, W.y0 + 0.15 + u * 0.75, z], 0.42 + u * 0.75, [0.90, 0.97, 1], 0.85 * Math.sin(Math.min(1, u * 1.1 + 0.12) * 3.14)); }
+      for (let k = 0; k < n; k++) { const u = (simTime * 1.25 + k * 0.371) % 1, w = Math.sin(k * 7.7 + 1) * W.half * 0.92; gNow('streak', [W.p[0] + W.sd[0] * w + W.n[0] * 0.04, W.y1 - 0.2 - u * (W.y1 - W.y0 - 0.3), W.p[1] + W.sd[1] * w + W.n[1] * 0.04], 0.035, [0.9, 0.98, 1], 0.55, [0, -0.9, 0]); } } }
+ draw(I, [1, 0.4, 0.08], m(19), M.fallM, q ? 0 : 0.8);
 }
 // discs that follow the land (residues, bogs, roots …): one small mesh per cell, rebuilt when it moves, recycled when it is gone
 function v2Conform(c, r) {
@@ -6303,6 +6328,16 @@ Object.assign(ARCH, {
   arch_dynamo_tank: { name: 'Dynamo Juggernaut', role: 'melee', ai: 'adaptive', cls: 'tank', miniBoss: true, zone: 'zone_power_plant', aff: 'electricity', resist: ['electricity'], weak: ['earth', 'magnetism', 'corrosion'], hp: 40, magicArmor: 210, speed: 6.0 * 0.78, scale: 1.75, damage: 22, reach: 2.6, windup: 0.95, col: [0.62, 0.62, 0.70], metallic: true,
     attacks: [{ k: 'melee', r: [0, 2.8], cd: 1.7 }, { k: 'slam', el: 'electricity', res: 'electricity', r: [0, 5.5], cd: 5.0, dmg: 20, R: 5.0, windup: 1.0 }, { k: 'charge', el: 'electricity', r: [5, 12], cd: 6.5, dmg: 20, windup: 0.9, dashV: 11, dashT: 0.8 }] },
 });
+// Founder (23 Dec): beasts. Four-legged, faster than Maxel (6 m/s). They circle just out of reach, then lunge TWICE: 0.5 s crouch, leap, skid and turn (0.34 s), leap again.
+// A parry or a perfect dodge on the first leap cancels the second. Long recovery after both. Animals and names are provisional: the Founder is designing them.
+{ const beast = (id, name, animal, ai, zone, aff, weak, hp, sp, col, col2, x = {}) => { ARCH[id] = Object.assign({ name, ai, cls: 'beast', beast: animal, zone, aff, resist: [aff], weak, hp, speed: 6.0 * sp, scale: 0.78, damage: 8, reach: 1.7, windup: 0.4, col, col2, role: 'melee',
+    attacks: [{ k: 'charge', el: aff, r: [2.8, 8.0], cd: 3.2, dmg: 9, windup: 0.5, dashV: 15, dashT: 0.36, lunge: true, twice: true }, { k: 'melee', r: [0, 1.8], cd: 1.3 }] }, x); };
+  beast('arch_fire_hound', 'Ember Hound', 'dog', 'hunter', 'zone_magma', 'fire', ['water', 'ice', 'mud'], 10, 1.38, [0.34, 0.12, 0.08], [1.0, 0.42, 0.08]);
+  beast('arch_volt_lynx', 'Volt Lynx', 'cat', 'adaptive', 'zone_power_plant', 'electricity', ['earth', 'mud', 'magnetism'], 9, 1.45, [0.30, 0.31, 0.40], [1.0, 0.92, 0.30]);
+  beast('arch_rock_mastiff', 'Boulder Mastiff', 'dog', 'hunter', 'zone_rock', 'earth', ['wind', 'sandstorm', 'acid'], 14, 1.30, [0.42, 0.33, 0.24], [0.66, 0.55, 0.42]);
+  beast('arch_tide_panther', 'Riptide Panther', 'cat', 'adaptive', 'zone_water', 'water', ['electricity', 'electrolysis', 'ice'], 10, 1.40, [0.10, 0.22, 0.40], [0.30, 0.75, 1.0]);
+  beast('arch_blight_jackal', 'Blight Jackal', 'dog', 'hunter', 'zone_earth', 'poison', ['fire', 'combustion', 'firestorm'], 10, 1.38, [0.24, 0.30, 0.16], [0.66, 0.95, 0.25]);
+  beast('arch_gale_cheetah', 'Gale Cheetah', 'cat', 'hunter', null, 'wind', ['poison', 'miasma', 'thunder'], 9, 1.55, [0.70, 0.78, 0.74], [0.55, 1.0, 0.80], { floaty: true }); }
 const EROSION = { corrosion: 2.2, acid: 2.0, plasma: 1.9, magma: 1.7, electrolysis: 1.6, thunder: 1.5, combustion: 1.45, ice: 1.35, firestorm: 1.35, magnetism: 1.3, neurotoxin: 1.25, miasma: 1.2, sandstorm: 1.2, steam: 1.15, mud: 1.15, fire: 1.1, earth: 1.15, poison: 1.1, water: 1.05, wind: 1.0, electricity: 1.15 };
 const ARCH_IDS = Object.keys(ARCH);
 for (const id of ARCH_IDS) {
@@ -6779,6 +6814,7 @@ function allyChooseTarget(S, H) {
   const byD = (a, b) => dA(a) - dA(b);
   let pick = cand.filter(x => x.tele && x.onHuman && dH(x) < 6 && notStolen(x)).sort(byD)[0]; let why = 'attacking-human';
   if (!pick) { pick = cand.filter(x => x.onAlly && (x.tele || dA(x) < 8) && notStolen(x)).sort(byD)[0]; why = 'targeting-ally'; }
+  if (!pick && khLive() && khIn(KH.hill, H.pos, 4)) { pick = cand.filter(x => khIn(KH.hill, x.pos, 1) && notStolen(x)).sort(byD)[0]; why = 'on-the-hill'; }
   if (!pick) { pick = cand.filter(x => x.armored && notStolen(x) && dH(x) < ALLY_CFG.soft + 6).sort(byD)[0]; why = 'armor-tank'; }
   if (!pick) { pick = cand.filter(notStolen).sort((a, b) => dH(a) - dH(b))[0]; why = 'nearest-threat'; }
   if (!pick) return null;
@@ -6871,7 +6907,7 @@ function allyStep(dt) {
   // 3 — where to stand: rear-flank of Maxel (≈135° off his facing) inside the leash; engage targets within the leash
   const fa = player.facing + A.flankSide * ALLY_CFG.flank, anchor = [player.pos[0] + Math.sin(fa) * ALLY_CFG.comfort, player.pos[2] + Math.cos(fa) * ALLY_CFG.comfort];
   const T = A.tgt, tSeen = T && S.list.find(x => x.id === T.id);
-  let goal = anchor, engage = false, speed = CFG.runSpeed;
+  const khA = khAllyAnchor(); let goal = khA || anchor, engage = false, speed = CFG.runSpeed;
   if (hd > ALLY_CFG.hard) { if (!A.returning) A.st.leashReturns++; A.returning = true; }
   if (A.returning && hd < ALLY_CFG.comfort + 1) A.returning = false;
   const orbG = allyOrbGoal(); if (orbG) { goal = [orbG.p[0], orbG.p[2]]; A.st.orbRuns = (A.st.orbRuns || 0) + (A.orbT === orbG ? 0 : 1); A.orbT = orbG; }
@@ -6988,7 +7024,7 @@ function archStep(e, dt) {
   // ── state machine ──
   const S = e.state;
   if (S === 'windup' || S === 'cast' || S === 'tele') {          // telegraphs: committed, facing locked after the first 60%
-    if (e.t < e.curWindup * 0.6) e.facing = turnToward(e.facing, Math.atan2(dx, dz), 6 * dt);
+    if (e.lunge2) e.facing = turnToward(e.facing, Math.atan2(dx, dz), 18 * dt); else if (e.t < e.curWindup * 0.6) e.facing = turnToward(e.facing, Math.atan2(dx, dz), 6 * dt);
     if (e.t >= e.curWindup) archRelease(e);
     archPhys(e, [0, 0], 0, dt, false); return;
   }
@@ -7002,6 +7038,8 @@ function archStep(e, dt) {
       if (def === 'dodge-iframes') { if (player.dodgeT <= CFG.perfectDodge) { triggerBliss('dodge', [P[0], 1.2, P[2]]); if (e.atk.lunge) { if (!e.cm) cmClearStatus(e); e.cm.stun = Math.max(e.cm.stun, 0.9); addPop('COUNTER', 'pop cmweak', [e.pos[0], e.pos[1] + 2.2, e.pos[2]]); e.countered = (e.countered || 0) + 1; e.state = 'recover'; e.t = 0; e.recover = 0.9; return; } } e.lastOutcome = 'dodge'; }
       else { damagePlayer(e.atk.dmg * (e.home_adv ? 1.3 : 1), e.pos); e.lastOutcome = 'hit'; stTick(player, { dot: e.atk.el === 'fire' ? 'fire' : null, shock: e.atk.el === 'electricity' ? 0.6 : 0 }, 0); }
     }
+    if ((e.t > (e.atk.dashT || 1.0) || e.chargeBlocked) && e.atk.twice && !e.lunge2) { e.lunge2 = true; e.lunges2 = (e.lunges2 || 0) + 1; e.state = 'tele'; e.t = 0; e.curWindup = 0.34; e.vel = [e.vel[0] * 0.25, e.vel[1] * 0.25]; return; }   // skid, turn, leap again
+    if (e.atk.twice && (e.t > (e.atk.dashT || 1.0) || e.chargeBlocked)) e.atkCd.melee = 2.6;      // then it breaks away instead of standing there biting
     if (e.t > (e.atk.dashT || 1.0) || e.chargeBlocked) { e.state = 'recover'; e.t = 0; e.recover = 0.9; if (e.atk.el === 'fire') stResidue('fire', [e.pos[0], e.pos[2]], 2.4); }
     return;
   }
@@ -7010,7 +7048,8 @@ function archStep(e, dt) {
   if (A.mirror) { mirrorStep(e, dt, speed); return; }
   // ── navigation goal by contract ──
   let goal = [P[0], P[2]], engage = true;
-  if (A.ai === 'territorial' && A.zone) {
+  const kg = khLive() && e.kr ? khGoal(e, P) : null;
+  if (A.ai === 'territorial' && A.zone && e.kr !== 'range') {
     const outsideP = zoneP !== A.zone, outsideE = zoneE !== A.zone && zoneE !== null;
     e.outT = outsideP ? e.outT + dt : 0;
     if (outsideE) e.knockedT = (e.knockedT || 0) + dt; else e.knockedT = 0;
@@ -7021,6 +7060,9 @@ function archStep(e, dt) {
       goal = stP(zc.c + cl, rr); e.returning = false;
     } else e.returning = false;
     if (e.returning && Math.hypot(e.pos[0] - e.home[0], e.pos[2] - e.home[2]) < 2 && !outsideP) e.returning = false;
+  }
+  if (A.beast && engage && d < 7 && Math.abs(dy) < 1.2 && (e.atkCd.charge || 0) > 0.15 && !(e.biteT > simTime)) {   // prowl: circle at about 5 m until the next lunge is ready
+    if (!e.prowl || Math.random() < 0.25 * dt) e.prowl = Math.random() < 0.5 ? 1 : -1; const k = d < 4.4 ? -0.8 : d > 5.8 ? 0.6 : 0; goal = [e.pos[0] + (-dz / d * e.prowl + dx / d * k) * 2.6, e.pos[2] + (dx / d * e.prowl + dz / d * k) * 2.6]; if (d > 4.4) speed *= 0.72;
   }
   if (A.keepAway && engage && d < A.keepAway[0] && e.grounded) {   // ranged units back off to their preferred band
     goal = [e.pos[0] - dx / d * 4, e.pos[2] - dz / d * 4];
@@ -7035,12 +7077,13 @@ function archStep(e, dt) {
     const PD = stPerchOf(P[0], P[2], P[1]);
     if (PD && e.pos[1] < PD.top - 1.0) goal = stRouteUp(e, PD);
   }
+  if (kg && !(e.kr === 'range' && d < (A.keepAway ? A.keepAway[0] : 0) && Math.abs(dy) < 1.5)) goal = [kg[0], kg[2]];   // King of the Hill: the objective comes before the chase
   let gx = goal[0] - e.pos[0], gz = goal[1] - e.pos[2], gl = Math.hypot(gx, gz);
   if (gl > 0.6) want = [gx / gl, gz / gl];
   const nav = v2On();
   if (nav && gl > 0.6 || nav && Math.abs(dy) > 1) {            // V2: take a real route (stairs, ramps, ledges, drops) instead of the straight line
     const chase = goal[0] === P[0] && goal[1] === P[2], pd = engage && ST_DECKS.find(q => goal[0] === q.p[0] && goal[1] === q.p[1]);
-    const gy = chase ? v2Ground(P[0], P[2], P[1] + 0.3) : pd ? pd.top : goal[0] === e.home[0] && goal[1] === e.home[2] ? e.home[1] : v2Ground(goal[0], goal[1], Math.max(e.pos[1], v2H(goal[0], goal[1])) + 0.3);
+    const gy = kg && goal[0] === kg[0] ? kg[1] : chase ? v2Ground(P[0], P[2], P[1] + 0.3) : pd ? pd.top : goal[0] === e.home[0] && goal[1] === e.home[2] ? e.home[1] : v2Ground(goal[0], goal[1], Math.max(e.pos[1], v2H(goal[0], goal[1])) + 0.3);
     if (chase || gl > 4.5 || Math.abs(gy - e.pos[1]) > 0.9) { const w = navWant(e, goal, gy, want); if (!w) return; want = w; }
   }
   // Adaptive: sees hazards inside its 130° cone (or within 4 m), reacts after 0.45 s, routes around them
@@ -7083,7 +7126,7 @@ function archStep(e, dt) {
 }
 function turnToward(a, b, k) { const d = wrapAngle(b - a); return a + Math.sign(d) * Math.min(Math.abs(d), k); }
 function archBegin(e, atk) {
-  e.atk = atk; e.atkCd[atk.k] = atk.cd; e.lock = 0.5; e.t = 0;
+  e.atk = atk; e.atkCd[atk.k] = atk.cd; e.lock = 0.5; e.t = 0; e.lunge2 = false;
   e.curWindup = atk.k === 'melee' ? e.T.windup : atk.windup;
   e.state = atk.k === 'melee' ? 'windup' : atk.k === 'bolt' ? 'cast' : 'tele';
   e.resolved = false; e.comboLeft = 0;
@@ -7182,7 +7225,7 @@ function archPhys(e, want, speed, dt, jump, dash, ballistic) {
   if (e.stuckT > 1.0 && e.detour <= 0) { e.detour = 1.1; e.detourDir = -e.detourDir; e.stuckT = 0; e.detours = (e.detours || 0) + 1; }
   const lim = V2.on ? 52 : 44; e.pos[0] = Math.max(-lim, Math.min(lim, e.pos[0])); e.pos[2] = Math.max(-lim, Math.min(lim, e.pos[2]));
   stBoundary(e, e.r || 0.42);
-  e.center = [e.pos[0], e.pos[1] + 1.1 * e.T.scale, e.pos[2]];
+  e.center = [e.pos[0], e.pos[1] + (e.ar && e.ar.beast ? 0.85 : 1.1) * e.T.scale, e.pos[2]];
   if (e.pos[1] < -5) { e.pos = e.home.slice(); e.vy = 0; }
 }
 // Volt Tactician dodges a spell it can see coming (one sidestep per 3 s); others never dodge
@@ -7239,7 +7282,7 @@ const ENDLESS = [   // rounds 7+: rotating multi-boss squads, HP/armour keep sca
 ];
 const waveDef = i => i < WAVES.length ? WAVES[i] : ENDLESS[(i - WAVES.length) % ENDLESS.length];
 const roundHpMult = r => 1 + 0.18 * (r - 1), roundArmorMult = r => 1 + 0.15 * (r - 1);
-function cmRound() { return SURV.on ? SURV.wave + 1 : (CM.trainRound || 1); }
+function cmRound() { return KH.on ? 1 + SURV.wave * 0.5 : SURV.on ? SURV.wave + 1 : (CM.trainRound || 1); }
 const SURV = { on: false, wave: 0, state: 'off', t: 0, result: null, bestWave: 0, startT: 0, upg: { atk: 0, def: 0, cd: 0, mag: 0 }, pick: false };
 // v0.14 Founder: after each cleared wave Maxel picks one upgrade — it applies to the AI ally as well (stacks for the run; the next wave waits for the pick)
 const UPG = { atk: { step: 0.15, txt: n => `+${Math.round(n * 15)}% melee` }, def: { step: 0.12, txt: n => `−${Math.round((1 - Math.pow(0.88, n)) * 100)}% damage taken` },
@@ -7248,8 +7291,166 @@ const upgOn = () => SURV.on && scene === 'arena';
 const upgAtk = () => upgOn() ? 1 + 0.15 * SURV.upg.atk : 1, upgMag = () => (upgOn() ? 1 + 0.15 * SURV.upg.mag : 1) * (evBoon() ? 1.25 : 1);
 const upgDef = () => upgOn() ? Math.pow(0.88, SURV.upg.def) : 1, upgCd = () => upgOn() ? Math.max(0.4, Math.pow(0.88, SURV.upg.cd)) * (evBoon() ? 0.6 : 1) : 1;
 function upgShow(on) { const el = document.getElementById('cmUpg'); if (!el) return; el.classList.toggle('on', on); if (on) for (const k of Object.keys(UPG)) document.querySelector('#cmUp-' + k + ' small').textContent = `now: ${SURV.upg[k] ? UPG[k].txt(SURV.upg[k]) : 'none'} → ${UPG[k].txt(SURV.upg[k] + 1)}`; }
-function upgPick(k) { if (!SURV.pick || !UPG[k]) return false; SURV.upg[k]++; SURV.pick = false; SURV.t = 0; upgShow(false); cmHint(`Upgrade: ${UPG[k].txt(SURV.upg[k])} — next wave in 4 s`); return true; }
+function upgPick(k) { if (!SURV.pick || !UPG[k]) return false; SURV.upg[k]++; SURV.pick = false; SURV.t = 0; upgShow(false); cmHint(`Upgrade: ${UPG[k].txt(SURV.upg[k])}${KH.on ? '' : ' — next wave in 4 s'}`); return true; }
+// ═══ KING OF THE HILL / Crown of Ascension (#76, SCARLETT + VIOLET, Founder-approved 23 Dec). Offline: solo or with the AI ally ═══
+// It runs on the Survival machinery (upgrades, surges, shrine, hero rules) with SURV.wave as the pressure tier. One clock: simTime steps.
+const KHC = { goal: 100, cap: 300, hold: 50, warn: 10, open: 8, productive: 15, r0: 4,
+  heal: 35, hillHeal: 50, delay: [10, 9, 9, 8], home: 10, heavy: 10, gap: 0.6, retry: 1,
+  tiers: [[0, 'SCOUTS'], [26, 'MIXED ELEMENTS'], [51, 'ELITES'], [76, 'MAXIMUM PRESSURE']] };
+// seven hills on the three levels: sector index (−1 = centre), angle off the sector axis, distance from the centre, radius, level
+const HILLS = [
+  { id: 'crown', name: 'CROWN HUB', z: -1, f: 0, r: 0, R: 6.5, y: 0 },
+  { id: 'water', name: 'WATER ZONE', z: 4, f: 0, r: 21.8, R: 6.0, y: 0 },
+  { id: 'rock', name: 'EARTH & ROCK ZONE', z: 3, f: 0, r: 21.8, R: 6.0, y: 0 },
+  { id: 'nature', name: 'NATURE TERRACE', z: 0, f: -11, r: 38, R: 5.0, y: 3 },
+  { id: 'magma', name: 'MAGMA TERRACE', z: 2, f: -11, r: 38, R: 5.0, y: 3 },
+  { id: 'gale', name: 'GALE SUMMIT', z: 5, f: 0, r: 48, R: 4.6, y: 6 },
+  { id: 'power', name: 'POWER PLANT SUMMIT', z: 1, f: 0, r: 48, R: 4.6, y: 6 }];
+const KH = { on: false, phase: 'off', t: 0, match: 0, score: 0, hill: null, next: null, bag: [], state: 'neutral', slots: [], spawnT: 0, earned: 0, cards: 0, seq: 0, seed: 0, log: [], stats: null };
+const BEASTS = ['arch_fire_hound', 'arch_volt_lynx', 'arch_rock_mastiff', 'arch_tide_panther', 'arch_blight_jackal', 'arch_gale_cheetah'];
+const KROLE = {
+  contest: [['arch_pyre_rusher', 'arch_venom_rusher', 'arch_quake_rusher', 'arch_cinder_hound'], ['arch_volt_rusher', 'arch_tide_rusher', 'arch_gust_rusher', 'arch_gale_elemental', 'arch_iron_charger', 'arch_quake_rusher', 'arch_venom_rusher', ...BEASTS]],
+  range: [['arch_volt_tactician', 'arch_brine_sentinel', 'arch_spore_keeper'], ['arch_volt_tactician', 'arch_tide_elemental', 'arch_blight_elemental', 'arch_volt_elemental']],
+  home: [['arch_ember_elemental', 'arch_stone_golem', 'arch_crag_warden'], ['arch_ember_elemental', 'arch_stone_golem', 'arch_tide_elemental', 'arch_volt_elemental', 'arch_blight_elemental']],
+  perch: [['arch_spire_caster_fire', 'arch_aqueduct_caster_hydro', 'arch_gantry_caster_volt', 'arch_cliff_caster_geo', 'arch_canopy_caster_blight', 'arch_gust_caster_aero']],
+  heavy: [['arch_aegis_juggernaut', 'arch_obsidian_colossus', 'arch_blight_bulwark', 'arch_tidewall_tank', 'arch_storm_bulwark', 'arch_dynamo_tank']],
+  mirror: [['arch_mirror_maxel']] };
+const KROSTER = [['contest', 'contest', 'home'], ['range', 'contest'], ['heavy', 'home'], ['mirror']];   // slots added as each tier opens: 3, 5, 7, 8 enemies at most
+function khRnd(k = 'seed') { let a = KH[k] = (KH[k] + 0x6D2B79F5) | 0; a = Math.imul(a ^ a >>> 15, 1 | a); a = a + Math.imul(a ^ a >>> 7, 61 | a) ^ a; return ((a ^ a >>> 14) >>> 0) / 4294967296; }
+const khPick = L => L[Math.floor(khRnd() * L.length)];
+function khPos(H) { return H.p || (H.p = H.z < 0 ? [0, 0] : stZP(H.z, H.f, H.r)); }
+const khLive = () => KH.on && KH.phase === 'play' && !!KH.hill;
+// standing on this hill's own floor inside the ring: a body on the level above or below it, or on the cliff beside it, does not count
+function khIn(H, q, pad = 0) {
+  const c = khPos(H); if (Math.hypot(q[0] - c[0], q[2] - c[1]) > H.R + pad) return false; if (q[1] < H.y - 0.8 || q[1] > H.y + 3.6) return false;
+  return Math.abs(v2Ground(q[0], q[2], q[1] + 0.3) - H.y) < 1.15;
+}
+function khFoeIn(H) { return ENEMIES.some(e => e.alive && e.ar && !e.T.static && !e.climb && khIn(H, e.pos)); }
+function khHeroIn(H) { return !player.dead && !player.hang && khIn(H, player.pos) || !!ally && allyStanding() && !ally.climb && khIn(H, ally.pos); }
+function khDraw() {                             // a shuffled bag of all seven: no hill repeats until every hill was used
+  if (!KH.bag.length) { KH.bag = HILLS.slice(); for (let i = KH.bag.length - 1; i > 0; i--) { const j = Math.floor(khRnd('hseed') * (i + 1)); [KH.bag[i], KH.bag[j]] = [KH.bag[j], KH.bag[i]]; } if (KH.hill && KH.bag[0] === KH.hill) KH.bag.push(KH.bag.shift()); if (!KH.hill && KH.bag[0].y > 0) { const k = KH.bag.findIndex(h => h.y === 0); [KH.bag[0], KH.bag[k]] = [KH.bag[k], KH.bag[0]]; } }
+  return KH.bag.shift();
+}
+const khTier = () => { const n = Math.floor(KH.score + 1e-6); let t = 0; KHC.tiers.forEach((q, i) => { if (n >= q[0]) t = i; }); return t; };
+function kothStart(seed) {
+  if (!V2.on) v2Set(true); if (scene !== 'arena' || !ST.built) setScene('arena');
+  kothReset(); survStart(0); KH.on = true; KH.phase = 'open'; KH.seed = (seed === undefined ? Math.random() * 4294967296 : seed) | 0; KH.hseed = KH.seed ^ 0x5bd1e995; KH.hill = null; KH.next = khDraw(); KH.slots = []; KH.stats = { spawned: 0, deaths: 0, retries: 0, held: 0, contested: 0, neutral: 0, maxAlive: 0, maxZone: 0, clear: 0 };
+  document.body.classList.add('koth'); document.getElementById('cmPanel').classList.add('min'); cmHud(); cmHint(`First hill: ${KH.next.name}. Hold it alone to score — first to ${KHC.goal}`);
+}
+function kothReset() {
+  Object.assign(KH, { on: false, phase: 'off', t: 0, match: 0, score: 0, hill: null, next: null, bag: [], state: 'neutral', slots: [], spawnT: 0, earned: 0, cards: 0, log: [] });
+  document.body.classList.remove('koth'); for (const id of ['cmRestart']) document.getElementById(id).style.display = ''; document.getElementById('cmRetry').textContent = 'RETRY WAVE';
+}
+function kothEnd(won, why) {
+  KH.phase = won ? 'won' : 'lost'; SURV.state = won ? 'won' : 'lost'; SURV.result = SURV.state; SURV.pick = false; upgShow(false); EV.act = null; EV.shrine = null; archClear(); KH.slots = [];
+  document.getElementById('cmRestart').style.display = 'none'; document.getElementById('cmRetry').textContent = 'PLAY AGAIN';
+  survEnd(won ? `HILL KING · ${KHC.goal} points in ${khClock(KH.match)}` : `${why} · ${Math.floor(KH.score + 1e-6)} / ${KHC.goal}`);
+}
+function khHeal(n = KHC.heal) { player.hp = Math.min(CFG.playerHp, player.hp + n); if (allyStanding()) ally.hp = Math.min(ally.maxHp, ally.hp + n); }   // as Survival heals for a cleared wave (+25 there): +35 at each new pressure tier, +50 for a hill well held. Tuned on full simulated matches
+const khClock = s => { s = Math.max(0, Math.ceil(s - 1e-6)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function kothStep(dt) {
+  if (KH.phase !== 'open' && KH.phase !== 'play') return;
+  if (player.dead) return kothEnd(false, 'FALLEN'); KH.t += dt;
+  if (KH.phase === 'open') { SURV.state = 'breather'; if (KH.t >= KHC.open - 1e-6) { KH.phase = 'play'; SURV.state = 'fight'; KH.t = 0; KH.hill = KH.next; KH.next = null; KH.earned = 0; cmHint(`${KH.hill.name} is open — take it!`); cmHud(); } khSpawns(dt); return; }
+  KH.match += dt;
+  // score: exactly one point per second of holding alone, for the side, whoever stands there
+  const H = KH.hill, hero = khHeroIn(H), foe = khFoeIn(H), was = KH.state; KH.state = hero && foe ? 'contested' : hero ? 'held' : foe ? 'enemy' : 'neutral';
+  if (KH.state === 'held') { KH.score += dt; KH.earned += dt; KH.stats.held += dt; } else if (KH.state === 'contested') KH.stats.contested += dt; else KH.stats.neutral += dt;
+  if (was !== KH.state && KH.state === 'contested' && !(KH.beepT > simTime)) { KH.beepT = simTime + 3; }
+  const T = khTier(); if (T !== SURV.wave) { SURV.wave = T; khHeal(); cmHint(`${KHC.tiers[T][1]} — the hill fights back harder`); cmHud(); }
+  if (KH.score >= KHC.goal - 1e-6) { KH.score = KHC.goal; return kothEnd(true); }
+  if (KH.match >= KHC.cap - 1e-6) return kothEnd(false, 'TIME UP');
+  // rotation: the next hill is named 10 s ahead; the score carries over
+  if (!KH.next && KH.t >= KHC.hold - KHC.warn && KHC.cap - KH.match > KHC.warn) { KH.next = khDraw(); cmHint(`Next hill: ${KH.next.name}`); }
+  if (KH.t >= KHC.hold - 1e-6 && KH.next) {
+    KH.log.push({ id: H.id, earned: +KH.earned.toFixed(2), at: +KH.match.toFixed(2) }); const good = KH.earned >= KHC.productive;
+    KH.hill = KH.next; KH.next = null; KH.t = 0; KH.earned = 0; KH.state = 'neutral'; for (const e of ENEMIES) e.kSpot = null;
+    if (good) { KH.cards++; khHeal(KHC.hillHeal); SURV.pick = true; upgShow(true); }        // a hill well held earns one upgrade; the match waits for the choice
+    cmHint(`${KH.hill.name} is open`); cmHud();
+  }
+  khSpawns(dt);
+}
+// ── reinforcements: every slot refills 6–10 s after its fighter falls, one body at a time, far from the ring and the heroes ──
+function khSpawns(dt) {
+  const T = KH.phase === 'open' ? 0 : khTier(), S = KH.stats; for (let i = ENEMIES.length - 1; i >= 0; i--) { const e = ENEMIES[i]; if (e.ar && !e.alive && e.deadT > 2) ENEMIES.splice(i, 1); }
+  for (const e of ENEMIES) if (e.alive && e.ar && !e.climb && (e.pos[1] < -3 || Math.hypot(e.pos[0], e.pos[2]) > 53)) { e.pos = e.home.slice(); e.vy = 0; }
+  for (let t = 0; t <= T; t++) if (!KH.slots.some(q => q.tier === t)) KROSTER[t].forEach((role, i) => KH.slots.push({ tier: t, role, e: null, due: simTime + 1 + i * 1.6 }));
+  for (const q of KH.slots) if (q.e && (!q.e.alive || !ENEMIES.includes(q.e))) { q.e = null; S.deaths++; q.due = simTime + (q.role === 'home' ? KHC.home : q.role === 'heavy' || q.role === 'mirror' ? KHC.heavy : KHC.delay[T]); q.tries = 0; }
+  const alive = ENEMIES.filter(e => e.alive && e.ar); S.maxAlive = Math.max(S.maxAlive, alive.length); if (KH.phase === 'play' && !alive.length) S.clear += dt;
+  if (KH.spawnT > simTime || alive.length >= 14) return;
+  const q = KH.slots.filter(q => !q.e && q.due <= simTime).sort((a, b) => a.due - b.due)[0]; if (!q) return;
+  if (!KH.block && khSpawn(q, T, alive)) { q.tries = 0; KH.spawnT = simTime + KHC.gap; } else { q.due = simTime + KHC.retry; q.tries = (q.tries || 0) + 1; S.retries++; }
+}
+function khSpawn(q, T, alive) {
+  const sets = KROLE[q.role], pool = sets[Math.min(sets.length - 1, q.tier === 0 && T === 0 ? 0 : 1)], id = khPick(pool), A = ARCH[id], inZone = z => alive.filter(e => stZoneAt(e.pos[0], e.pos[2]) === z).length;
+  let e = null;
+  if (q.role === 'perch') { const free = ST_DECKS.filter(D => WORLD.includes(D.perch) && inZone(D.zone) < 4 && !alive.some(o => o.ar.tier2 && (o.deckZone || o.ar.zone) === D.zone) && Math.hypot(D.p[0] - player.pos[0], D.p[1] - player.pos[2]) > 10 && !khNear(D.p[0], D.p[1], 2)), D = free.find(D => D.zone === A.zone) || (A.zone ? null : free[0]); if (!D) return false; e = archSpawn(id, null, false, D.zone); }
+  else {
+    const homes = A.zone ? [A.zone] : ST.zones.map(z => z.id), order = homes.concat(q.role === 'home' ? [] : ST.zones.map(z => z.id).filter(z => !homes.includes(z)));
+    for (const z of A.zone ? order : order.sort(() => khRnd() - 0.5)) { if (inZone(z) >= 4) continue; const at = khSafeSpot(A, z, alive); if (at) { e = archSpawn(id, at, false); break; } }
+  }
+  if (!e) return false;
+  e.id = 'KH-' + (++KH.seq) + '-' + id.replace('arch_', ''); e.kr = q.role === 'heavy' ? 'contest' : q.role; e.kOff = [khRnd() * 6.283, 0.25 + 0.45 * khRnd()]; q.e = e; KH.stats.spawned++; burst([e.pos[0], e.pos[1] + 1, e.pos[2]], CM.reduced ? 6 : 14, 4, A.aff ? hex3(CM_COL(A.aff)) : [1, 1, 1]);
+  KH.stats.maxZone = Math.max(KH.stats.maxZone, inZone(stZoneAt(e.pos[0], e.pos[2])) + 1); return true;
+}
+const khNear = (x, z, pad) => [KH.hill, KH.next].some(H => H && Math.hypot(x - khPos(H)[0], z - khPos(H)[1]) < H.R + pad);
+function khSafeSpot(A, zone, alive) {           // open land in this sector, with a way to the hill, off every hazard, away from the ring and both heroes
+  navReady(); const zi = ST.zones.findIndex(z => z.id === zone), tgt = KH.hill || KH.next, tp = khPos(tgt), G = navNode(tp[0], tp[1], tgt.y), F = G >= 0 ? navField(G) : null, n = NAV.X.length;
+  for (let k = 0; k < 40; k++) { const p = stZP(zi, (khRnd() - 0.5) * 46, 15 + khRnd() * 35), i = navNode(p[0], p[1], v2H(p[0], p[1])); if (i < 0) continue; const x = NAV.X[i], z = NAV.Z[i], y = NAV.Y[i];
+    if (Math.abs(y - v2H(x, z)) > 0.2 || stZoneAt(x, z) !== zone || F && F.dist[i] >= 1e9) continue;
+    if (khNear(x, z, 5) || Math.hypot(x - player.pos[0], z - player.pos[2]) < 11 || ally && Math.hypot(x - ally.pos[0], z - ally.pos[2]) < 7) continue;
+    if (!v2Free(x, z, 0.9, y + 0.45) || navShut(x, z, y + 0.45, y + 2.4, 0.9) || spawnHazardAt(A, x, z) || archHazardAt(x, z) || ST.cells.some(c => (c.kind === 'gust' || c.kind === 'whirl' || c.kind === 'updraft' || c.kind === 'magma' || c.kind === 'deep') && Math.hypot(c.p[0] - x, c.p[1] - z) < c.r + (c.L || 0) + 0.8) || alive.some(e => Math.hypot(e.pos[0] - x, e.pos[2] - z) < 2.5)) continue;
+    return [x, z]; }
+  return null;
+}
+// ── objective behaviour: contesters take the ring, ranged units take a ledge that sees it, home units keep their sector ──
+function khGoal(e, P) {
+  const H = KH.hill, c = khPos(H);
+  if (e.kr === 'range') { const s = e.kSpot || (e.kSpot = khPerchSpot(H)); return s; }
+  if (e.kr !== 'contest') return null;
+  const d = Math.hypot(P[0] - e.pos[0], P[2] - e.pos[2]); if (khIn(H, P, 0.5) || d < 5 && Math.abs(P[1] - e.pos[1]) < 1.3) return null;     // a hero on the hill or in reach: fight him
+  const a = e.kOff[0], q = e.kOff[1] * H.R; return [c[0] + Math.cos(a) * q, H.y, c[1] + Math.sin(a) * q];
+}
+function khPerchSpot(H) {
+  navReady(); const c = khPos(H), L = []; for (let i = 0; i < NAV.X.length; i++) { const d = Math.hypot(NAV.X[i] - c[0], NAV.Z[i] - c[1]); if (d < H.R + 4 || d > 15 || NAV.Y[i] > 6.5 || archHazardAt(NAV.X[i], NAV.Z[i])) continue; L.push([NAV.Y[i] * 2 - Math.abs(d - 11) + khRnd() * 5, i]); }
+  L.sort((a, b) => b[0] - a[0]);
+  for (const [, i] of L.slice(0, 60)) { const o = [NAV.X[i], NAV.Y[i] + 1.5, NAV.Z[i]], t = [c[0], H.y + 1.1, c[1]], v = sub(t, o), l = Math.hypot(...v), n = v.map(q => q / l); if (v2Ray(o, n, 0.5, l) >= l - 0.2) return [o[0], NAV.Y[i], o[2]]; }
+  return [c[0], H.y, c[1]];
+}
+function khAllyAnchor() {                       // the ally guards the far side of the ring once Maxel is near it
+  if (!khLive()) return null; const H = KH.hill, c = khPos(H); if (Math.hypot(player.pos[0] - c[0], player.pos[2] - c[1]) > H.R + 6 || Math.abs(player.pos[1] - H.y) > 2) return null;
+  const dx = c[0] - player.pos[0], dz = c[1] - player.pos[2], l = Math.hypot(dx, dz), a = l > 0.8 ? Math.atan2(dz, dx) : ally.flankSide * 1.2 + player.facing, q = H.R * 0.45; return [c[0] + Math.cos(a) * q, c[1] + Math.sin(a) * q];
+}
+// ── what the player sees ──
+const KHCOL = { neutral: [0.80, 0.90, 1.0], held: [0.30, 1.0, 0.45], contested: [1.0, 0.66, 0.15], enemy: [1.0, 0.30, 0.25], next: [0.62, 0.55, 1.0] };
+function khMesh(H) {
+  if (H.m) return H.m; const o = [], c = khPos(H), band = (r0, r1, n, gap) => { for (let j = 0; j < n; j++) { if (gap && j % 4 === 3) continue; const a = j / n * 6.2832, b = (j + 1) / n * 6.2832, P = (t, q) => { const x = c[0] + Math.cos(t) * q, z = c[1] + Math.sin(t) * q; return [x, v2H(x, z) + 0.06, z]; }, Q = [P(a, r0), P(b, r0), P(b, r1), P(a, r1)]; if (Q.some(v => Math.abs(v[1] - H.y) > 1.2)) continue; stTri(o, Q[0], Q[1], Q[2], [0, 1, 0]); stTri(o, Q[0], Q[2], Q[3], [0, 1, 0]); } };
+  band(H.R - 0.28, H.R, 72); band(H.R - 0.75, H.R - 0.55, 72, 1); band(1.1, 1.25, 28); curMesh = null; H.m = makeMesh(o); H.m.flat = true; return H.m;
+}
+function kothDraw() {
+  if (!KH.on || KH.phase === 'won' || KH.phase === 'lost') return; const gq = GFX.max > 0;
+  const show = (H, col, main) => { const c = khPos(H), pulse = KH.state === 'contested' && main && !CM.reduced ? 0.65 + 0.35 * Math.sin(simTime * 7) : 1, C = col.map(v => v * pulse);
+    draw(v2Lift(0), C, 0, khMesh(H), main ? 0.85 : 0.4);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); const w = main ? 0.55 : 0.28, up = Math.hypot(player.pos[0] - c[0], player.pos[2] - c[1]) < H.R + 5 ? 5.5 : 0; draw([w, 0, 0, 0, 0, 26 - up, 0, 0, 0, 0, w, 0, c[0], H.y + up, c[1], 1], C, 0, M_cyl(), 0.9, main ? 0.34 : 0.22); gl.depthMask(true); gl.disable(gl.BLEND);
+    if (gq && main) { for (let q = 0; q < 10; q++) { const u = (simTime * 0.35 + q / 10) % 1, a = q * 2.4 + simTime * 0.3; gNow('streak', [c[0] + Math.cos(a) * H.R * 0.97, H.y + 0.2 + u * 2.2, c[1] + Math.sin(a) * H.R * 0.97], 0.05, C, 0.8 * (1 - u), [0, 0.7, 0]); } gLight([c[0], H.y + 2, c[1]], C, 0.8, H.R + 3); } };
+  if (KH.hill) show(KH.hill, KHCOL[KH.state], true); if (KH.next) show(KH.next, KHCOL.next, false);
+}
+const M_cyl = () => ST.meshes.cyl || CUBE;
+function kothHud() {
+  const el = document.getElementById('khHud'), on = KH.on && scene === 'arena'; el.style.display = on && KH.phase !== 'won' && KH.phase !== 'lost' ? 'block' : 'none';
+  for (const [id, H] of [['khMark', on && KH.phase === 'play' ? KH.hill : null], ['khNext', on && (KH.phase === 'open' || KH.phase === 'play') ? KH.next : null]]) {
+    const m = document.getElementById(id); if (!H || !lastVP) { m.style.display = 'none'; continue; } const c = khPos(H), d = Math.hypot(c[0] - player.pos[0], c[1] - player.pos[2]), inside = khIn(H, player.pos); if (inside) { m.style.display = 'none'; continue; }
+    const W = innerWidth, HH = innerHeight, x0 = 86, x1 = W * 0.62 + (id === 'khNext' && KH.hill ? 24 : 0), y0 = 150, y1 = Math.max(154, HH * 0.42); let [x, y, front] = project([c[0], H.y + 2.4, c[1]]); if (!front) { x = W - x; y = y1; if (x > x0 && x < x1) x = x < W / 2 ? x0 : x1; }
+    const off = !front || x < x0 || x > x1, L = x < W / 2; x = Math.min(x1, Math.max(x0, x)); y = Math.min(y1, Math.max(y0, y)); if (id === 'khNext' && KH.hill) y = Math.min(y + 26, y1 + 26);
+    const lv = H.y - Math.round(v2Ground(player.pos[0], player.pos[2], player.pos[1] + 0.3) / 3) * 3; m.style.display = 'block'; m.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-50%)`;
+    m.textContent = `${off && L ? '◀ ' : ''}${id === 'khNext' && KH.hill ? 'NEXT ' : 'HILL '}${Math.round(d)} m${lv > 1 ? ' ▲' : lv < -1 ? ' ▼' : ''}${id === 'khNext' && KH.hill ? ' · ' + khClock(KHC.hold - KH.t) : ''}${off && !L ? ' ▶' : ''}`;
+  }
+  if (!on) return; const n = Math.floor(KH.score + 1e-6), st = { neutral: 'EMPTY', held: 'HELD +1/s', contested: 'CONTESTED', enemy: 'ENEMY INSIDE' }[KH.state], q = s => el.querySelector(s);
+  const a = KH.phase === 'open' ? `${KH.next.name}` : KH.hill.name, b = KH.phase === 'open' ? `opens in ${khClock(KHC.open - KH.t)}` : `${st}`, key = a + b + n + khClock(KHC.hold - KH.t) + khClock(KHC.cap - KH.match) + (KH.next ? KH.next.id : ''); if (KH.hudKey === key) return; KH.hudKey = key;
+  q('b').textContent = a; q('em').textContent = b; el.dataset.s = KH.phase === 'open' ? 'neutral' : KH.state; q('u').style.width = Math.min(100, n / KHC.goal * 100) + '%'; q('s').textContent = KH.phase === 'open' ? `first to ${KHC.goal} · ${khClock(KHC.cap)}` : KH.next ? `${n} / ${KHC.goal} · NEXT: ${KH.next.name} ${khClock(KHC.hold - KH.t)}` : `${n} / ${KHC.goal} · moves ${khClock(KHC.hold - KH.t)} · match ${khClock(KHC.cap - KH.match)}`;
+}
 function survStart(wave = 0) {
+  if (KH.on) kothReset();
   SURV.on = true; SURV.wave = wave; SURV.state = 'breather'; SURV.t = 0; SURV.result = null; if (!wave) SURV.cleared = false; if (!wave) SURV.startT = simTime;
   SURV.pick = false; upgShow(false); if (!wave) SURV.upg = { atk: 0, def: 0, cd: 0, mag: 0 };   // a fresh run starts without upgrades; a retry keeps them
   evReset(); archClear(); cmResetTargets(); ENEMIES.length = 0;             // survival: no practice dummies
@@ -7257,9 +7458,10 @@ function survStart(wave = 0) {
   if (ally) { allySpawn([player.pos[0] + 2.5, player.pos[2] - 2.5]); }   // a fresh ally for a fresh run
   CM.god = false; document.getElementById('cmEnd').classList.remove('on'); cmHud();
 }
-function survStop() { SURV.on = false; SURV.state = 'off'; SURV.pick = false; upgShow(false); archClear(); cmSpawnArena(); document.getElementById('cmEnd').classList.remove('on'); cmHud(); }
+function survStop() { kothReset(); SURV.on = false; SURV.state = 'off'; SURV.pick = false; upgShow(false); archClear(); cmSpawnArena(); document.getElementById('cmEnd').classList.remove('on'); cmHud(); }
 function survStep(dt) {
   if (!SURV.on) return;
+  if (KH.on) { kothStep(dt); return; }
   SURV.t += dt;
   if (SURV.state === 'breather' && SURV.pick) SURV.t = 0;   // waiting for the upgrade pick
   if (SURV.state === 'breather' && !SURV.pick && SURV.t >= (SURV.wave === 0 ? 2 : 4)) {
@@ -7271,6 +7473,7 @@ function survStep(dt) {
       else if (zone) { const zi = ST.zones.findIndex(z => z.id === zone); at = stZP(zi, (i * 11) - 5, 24); }
       archSpawn(id, at, true, deck || null);
     }
+    if (V2.on && SURV.wave > 0) for (let i = 0; i < (SURV.wave > 2 ? 2 : 1); i++) { const id = BEASTS[(SURV.wave * 2 + i) % 6], Z = ARCH[id].zone; archSpawn(id, stZP(ST.zones.findIndex(z => z.id === Z), 14 - i * 28, 26), true); }   // V2: a beast from wave 2, a pair from wave 4
     if (MP.coop && ally) {                                         // VIOLET §2: +1 spawn per 4 solo spawns (a copy of the wave's most numerous regular unit)
       const solo = W.spawn.reduce((a, q) => a + q[1], 0), extra = Math.floor(solo / 4), reg = W.spawn.filter(q => !ARCH[q[0]].miniBoss).sort((a, b) => b[1] - a[1])[0];
       for (let i = 0; i < extra && reg; i++) { const zi = reg[2] && reg[2] !== 'central_hub' ? ST.zones.findIndex(z => z.id === v2Zone(reg[2], reg[0])) : -1; archSpawn(reg[0], zi >= 0 ? stZP(zi, 12 + i * 6, 26) : null, true, reg[3] || null); }
@@ -7321,7 +7524,7 @@ function archDraw() {
   const M = ST.meshes; if (!M.cyl) return;
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   const ring = (x, y, z, R, col, a, h = 0.05) => { if (stInView(x, z, R, 1)) draw([R, 0, 0, 0, 0, h, 0, 0, 0, 0, R, 0, x, y + 0.04, z, 1], col, 0, M.cyl, 1, a); };
-  evDraw();
+  evDraw(); kothDraw();
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   for (const c of ST.cells) {
     if (V2.on && (c.kind === 'res' || c.kind === 'fuse' && c.state === 'fuse')) { const k = Math.max(0, Math.min(1, (c.until - simTime) / 1.2)); if (k > 0 && stInView(c.p[0], c.p[1], c.r, 2)) draw(v2Lift(0.06), hex3(CM_COL(c.el || c.fuse)), 0, v2Conform(c, c.r), 1, (c.kind === 'res' ? (GFX.max ? 0.2 : 0.38) : GFX.max ? 0.28 : 0.6) * k); continue; }
@@ -8213,6 +8416,37 @@ function enemyPose(e) {
   else if (e.state === 'stagger') { P.lean = -0.45; P.armL = [0.6, 0.6]; P.armR = [0.6, -0.6]; }
   return P;
 }
+function drawBeast(e, root) {
+  const A = e.ar, cat = A.beast === 'cat', F = e.flash * 0.8, tn = c => F > 0 ? c.map(v => v + (1 - v) * F) : c, C = tn(A.col), D = tn(A.col.map(v => v * 0.62)), G = A.col2, now = simTime, dt = Math.min(0.1, Math.max(0, now - (e.bT === undefined ? now : e.bT))); e.bT = now;
+  const v = Math.hypot(e.vel[0], e.vel[1]), run = Math.min(1, v / 5), S = e.state, tele = S === 'tele', leap = S === 'charging' || e.climb && !e.climb.hang; e.bp = (e.bp || 0) + (3 + v * 1.55) * dt * (v > 0.3 ? 1 : 0.35);
+  const p = e.bp, crouch = tele ? Math.min(1, e.t / 0.18) : 0, dash = e.atk && e.atk.dashT || 0.36, arc = S === 'charging' ? 0.55 * Math.sin(Math.min(1, e.t / dash) * Math.PI) : 0, big = A.aff === 'earth' ? 1.16 : 1;
+  const st = S === 'stagger' || e.cm && e.cm.stun > 0, B0 = chain(root, mS(big, big, big), mT(0, (cat ? 0.60 : 0.64) - crouch * 0.17 + arc + (v > 0.3 ? 0.05 * run * Math.abs(Math.sin(p)) : 0.012 * Math.sin(now * 3)), 0), mRX(leap ? -0.22 + 0.5 * Math.min(1, e.t / dash) : crouch * 0.20 + 0.10 * run * Math.sin(p) + (st ? 0.25 : 0)));
+  const box = (M0, x, y, z, w, h, l, c, em = 0) => draw(chain(M0, mT(x, y, z), mS(w, h, l)), c, 0, CUBE, em), H = cat ? 0.27 : 0.32;
+  box(B0, 0, 0, -0.10, 0.30, H, 0.86, C); box(B0, 0, -0.03, 0.24, cat ? 0.33 : 0.40, H + 0.08, 0.36, C); box(B0, 0, 0.0, -0.44, 0.34, H + 0.03, 0.26, C); box(B0, 0, H + 0.0, -0.08, 0.10, 0.035, 0.80, G, 0.55);
+  // legs: hip or shoulder, then the lower leg with a paw
+  const leg = (x, z, a, b) => { const U = chain(B0, mT(x, 0.10, z), mRX(a)); box(U, 0, -0.34, 0, 0.13, 0.36, 0.15, C); const L = chain(U, mT(0, -0.32, 0), mRX(b)); box(L, 0, -0.32, 0, 0.09, 0.34, 0.10, D); box(L, 0, -0.36, 0.03, 0.12, 0.07, 0.18, D); };
+  const g = k => 0.95 * run * Math.sin(p + k), idle = 0.02 * Math.sin(now * 2);
+  if (leap) { leg(0.15, 0.30, -1.35, 0.35); leg(-0.15, 0.30, -1.15, 0.25); leg(0.15, -0.46, 1.15, -0.35); leg(-0.15, -0.46, 0.95, -0.25); }
+  else if (crouch > 0) { leg(0.17, 0.32, -0.75 * crouch, 1.15 * crouch); leg(-0.17, 0.32, -0.75 * crouch, 1.15 * crouch); leg(0.17, -0.44, 0.75 * crouch, -1.15 * crouch); leg(-0.17, -0.44, 0.75 * crouch, -1.15 * crouch); }
+  else { leg(0.15, 0.28, g(0), 0.35 * run + idle); leg(-0.15, 0.28, g(0.7), 0.35 * run - idle); leg(0.15, -0.44, g(3.3), -0.45 * run); leg(-0.15, -0.44, g(4.0), -0.45 * run); }
+  // neck, head, ears, muzzle
+  const N = chain(B0, mT(0, H * 0.75, 0.38), mRX((leap ? 0.25 : crouch * 0.35 - 0.06 * run * Math.sin(p)) + 0.55)); box(N, 0, -0.02, 0, cat ? 0.20 : 0.24, 0.32, 0.22, C);
+  const Hd = chain(N, mT(0, 0.27, 0.06), mRX(-0.55)), jaw = tele || leap || S === 'windup' ? 0.45 : 0.05;
+  box(Hd, 0, -0.06, 0.04, cat ? 0.30 : 0.28, 0.26, 0.28, C); const mz = cat ? 0.12 : 0.27; box(Hd, 0, 0.0, 0.18 + mz / 2, cat ? 0.18 : 0.15, 0.11, mz, C); draw(chain(Hd, mT(0, 0.0, 0.17), mRX(jaw), mT(0, -0.07, mz / 2), mS(cat ? 0.15 : 0.12, 0.06, mz)), D); box(Hd, 0, 0.07, 0.17 + mz, 0.07, 0.05, 0.05, [0.05, 0.05, 0.06]);
+  for (const q of [-1, 1]) { box(Hd, q * 0.085, 0.09, 0.18, 0.065, 0.045, 0.03, G, 1); if (cat) draw(chain(Hd, mT(q * 0.10, 0.19, 0.0), mRZ(-q * 0.18), mS(0.10, 0.13, 0.05)), D); else if (A.aff === 'earth') draw(chain(Hd, mT(q * 0.15, 0.18, 0.0), mRZ(q * 2.6), mS(0.08, 0.17, 0.12)), D); else draw(chain(Hd, mT(q * 0.09, 0.18, -0.03), mRX(-0.25), mRZ(-q * 0.15), mS(0.08, 0.22, 0.05)), D); if (jaw > 0.2) box(Hd, q * 0.05, -0.045, 0.15 + mz, 0.025, 0.055, 0.025, [0.95, 0.95, 0.9], 0.3); }
+  // tail: a dog's short and high, a cat's long and swinging
+  let T = chain(B0, mT(0, H * 0.8, -0.56), mRX(-(cat ? 0.9 : 1.0) - (leap ? 0.8 : 0) + (tele ? 0.7 : 0))); const n = cat ? 4 : 2, sw = 0.32 * Math.sin(now * (tele ? 14 : 5) + p * 0.5); for (let k = 0; k < n; k++) { const w = 0.08 - k * 0.012; T = chain(T, mRZ(sw * (cat ? 1 : 0.6)), mRX(cat ? 0.28 : 0.15)); box(T, 0, 0, 0, w, 0.24, w, k === n - 1 ? G : C, k === n - 1 ? 0.6 : 0); T = chain(T, mT(0, 0.22, 0)); }
+  // the element it is made of
+  if (A.aff === 'earth') for (let k = 0; k < 4; k++) draw(chain(B0, mT((k % 2 ? 0.07 : -0.07), H - 0.02, 0.28 - k * 0.22), mRY(k * 0.7), mRZ(k % 2 ? 0.2 : -0.2), mS(0.24, 0.13, 0.2)), G);
+  else if (A.aff === 'poison') for (let k = 0; k < 5; k++) draw(chain(B0, mT(0, H, 0.28 - k * 0.17), mRX(-0.5), mS(0.05, 0.2 - 0.02 * k, 0.05)), G, 0, CUBE, 0.7);
+  else if (A.aff === 'water') for (let k = 0; k < 4; k++) draw(chain(B0, mT(0, H, 0.24 - k * 0.16), mRX(-0.7), mS(0.03, 0.26 - 0.04 * k, 0.16)), G, 0, CUBE, 0.5);
+  else if (A.aff === 'electricity') for (let k = 0; k < 3; k++) for (const q of [-1, 1]) box(B0, q * 0.17, 0.05, -0.02 - k * 0.15, 0.02, H * 0.8, 0.045, G, 0.6 + 0.4 * Math.sin(now * 22 + k));
+  else if (A.aff === 'fire') for (let k = 0; k < 5; k++) draw(chain(B0, mT(0, H * 0.9, 0.36 - k * 0.11), mRX(-0.6 - 0.15 * Math.sin(now * 11 + k)), mS(0.12 - k * 0.012, 0.24 - k * 0.02, 0.06)), G, 0, CUBE, 0.9);
+  else for (let k = 0; k < 7; k++) box(B0, (k % 2 ? 1 : -1) * 0.155, 0.06 + 0.13 * ((k * 3) % 4) / 4, 0.22 - k * 0.11, 0.015, 0.06, 0.06, [0.22, 0.30, 0.28]);
+  if (GFX.max > 0 && e.alive) { const at = [e.pos[0] - Math.sin(e.facing) * 0.4, e.pos[1] + 0.9 * big + arc, e.pos[2] - Math.cos(e.facing) * 0.4], K = gPal(A.aff); if (A.aff === 'fire') for (let k = 0; k < 3; k++) { const u = (now * 1.6 + k / 3 + e.phase) % 1; gNow('flame', [at[0] + Math.sin(e.facing) * k * 0.3, at[1] + u * 0.4, at[2] + Math.cos(e.facing) * k * 0.3], 0.22 * (1 - u) + 0.08, K.a, 0.7 * (1 - u)); }
+    if (S === 'charging') for (let k = 0; k < 4; k++) gNow('streak', [e.pos[0] - e.vel[0] * 0.03 * k + (k % 2 ? 0.2 : -0.2), e.pos[1] + 0.45 + arc + k * 0.1, e.pos[2] - e.vel[1] * 0.03 * k], 0.05, G, 0.8 - k * 0.15, [e.vel[0] * 0.09, 0, e.vel[1] * 0.09]); }
+  if (tele) { const top = e.pos[1] + 1.95 * big, red = e.lunge2 || e.t > e.curWindup - 0.2; ball([e.pos[0], top, e.pos[2]], red ? 0.26 + 0.06 * Math.sin(now * 40) : 0.2, red ? [1, 0.12, 0.08] : [1, 0.85, 0.2]); }
+}
 function drawEnemy(e) {
   if (e.state === 'dead' && e.deadT > 1.0) return;
   const P = climbPose(e, e.ar && e.ar.mirror ? mirrorPose(e) : enemyPose(e)), sc = e.T.scale, sink = e.state === 'dead' ? e.deadT * 1.1 : 0, shrink = e.state === 'dead' ? 1 - e.deadT * 0.5 : 1;
@@ -8220,7 +8454,8 @@ function drawEnemy(e) {
   let root = chain(mT(e.pos[0], e.pos[1] + hover - sink + cmLiftY(e), e.pos[2]), mRY(e.facing), mS(sc * shrink, sc * shrink, sc * shrink));
   const cyb = MXL.ok && e.ar && e.ar.mirror;
   if (e.state === 'down' && !cyb) root = chain(root, mT(0, 0.22, 0), mRX(-1.45));
-  if (cyb) mxMirror(e, root, P); else drawRig(root, P, TYPE_COL[e.type], e.flash * 0.8);
+  if (e.ar && e.ar.beast) drawBeast(e, chain(mT(e.pos[0], e.pos[1] - sink * 0.4 + cmLiftY(e), e.pos[2]), mRY(e.facing), e.state === 'dead' || e.state === 'down' ? chain(mT(0, 0.18, 0), mRZ(1.5), mT(0, -0.3, 0)) : mS(1, 1, 1), mS(shrink, shrink, shrink)));
+  else if (cyb) mxMirror(e, root, P); else drawRig(root, P, TYPE_COL[e.type], e.flash * 0.8);
   if (e.type === 'wraith' && e.alive) {  // cold glow: a hint that fists won't work
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
     ball([e.pos[0], e.pos[1] + 1.1 + hover, e.pos[2]], 1.5, [0.4, 0.8, 1], 1, 0.12);
@@ -9156,7 +9391,7 @@ window.__mycelium = {
     clearEnemies: () => archClear(), arch: () => ARCH_IDS.slice(),
     godBlocked: () => CM.godBlocked || 0, mult: (id, form) => archMult({ ar: ARCH[id] }, form), baseWeak: () => ({ ...BASE_WEAK }), archInfo: () => ARCH_IDS.map(id => ({ id, cls: ARCH[id].cls || (ARCH[id].elemental ? 'elemental' : ARCH[id].mirror ? 'rival' : 'base'), aff: ARCH[id].aff, tier2: !!ARCH[id].tier2, zone: ARCH[id].zone, resist: ARCH[id].resist.slice(), weak: ARCH[id].weak.slice(), immune: (ARCH[id].immune || []).slice() })),
     armorHit: (id, form, dmg) => { const e = { ar: ARCH[id], mArmorMax: 100, mArmor: 100, shatterT: 0 }; cmArmorHit(e, form, dmg); return +(100 - e.mArmor).toFixed(4); },
-    enemies: () => ENEMIES.filter(e => e.ar).map(e => ({ id: e.id, arch: e.arId, ai: e.ar.ai, alive: e.alive, hp: +e.hp.toFixed(2), maxHp: e.maxHp, state: e.state, pos: e.pos.map(v => +v.toFixed(2)), zone: stZoneAt(e.pos[0], e.pos[2]), grounded: e.grounded, jumps: e.jumps, attacks: e.attacksStarted || 0, outcome: e.lastOutcome || null, evades: e.evades || 0, role: e.ar.role, mArmor: e.mArmorMax ? +e.mArmor.toFixed(1) : null, mArmorMax: e.mArmorMax || null, shatterT: +(e.shatterT || 0).toFixed(2), shatters: e.shatters || 0, deflects: e.deflects || 0, reeled: e.reeled || 0, pushed: e.pushed || 0, splats: e.splats || 0, spinning: !!e.spin, spun: e.spun || 0, launched: e.launched || 0, tripped: e.tripped || 0, airborne: !e.grounded, countered: e.countered || 0, falls: e.falls || 0, chemAim: e.chemAim || 0, tier2: !!e.ar.tier2, onPerch: !!stPerchOf(e.pos[0], e.pos[2], e.pos[1]), rerouted: e.rerouted || 0, elemental: !!e.ar.elemental, homeAdv: !!e.home_adv, elHeal: +(e.elHeal || 0).toFixed(2), returning: !!e.returning, armorBroken: e.armorBroken > simTime, stun: e.cm ? +e.cm.stun.toFixed(2) : 0, taken: e.cmTaken || 0, detours: e.detours || 0, round: e.round || 1, speed: e.T.speed, mArmorMax: e.mArmorMax || null, deckZone: e.deckZone || null,
+    enemies: () => ENEMIES.filter(e => e.ar).map(e => ({ id: e.id, arch: e.arId, ai: e.ar.ai, alive: e.alive, hp: +e.hp.toFixed(2), maxHp: e.maxHp, state: e.state, pos: e.pos.map(v => +v.toFixed(2)), zone: stZoneAt(e.pos[0], e.pos[2]), grounded: e.grounded, jumps: e.jumps, attacks: e.attacksStarted || 0, outcome: e.lastOutcome || null, lunges2: e.lunges2 || 0, evades: e.evades || 0, role: e.ar.role, mArmor: e.mArmorMax ? +e.mArmor.toFixed(1) : null, mArmorMax: e.mArmorMax || null, shatterT: +(e.shatterT || 0).toFixed(2), shatters: e.shatters || 0, deflects: e.deflects || 0, reeled: e.reeled || 0, pushed: e.pushed || 0, splats: e.splats || 0, spinning: !!e.spin, spun: e.spun || 0, launched: e.launched || 0, tripped: e.tripped || 0, airborne: !e.grounded, countered: e.countered || 0, falls: e.falls || 0, chemAim: e.chemAim || 0, tier2: !!e.ar.tier2, onPerch: !!stPerchOf(e.pos[0], e.pos[2], e.pos[1]), rerouted: e.rerouted || 0, elemental: !!e.ar.elemental, homeAdv: !!e.home_adv, elHeal: +(e.elHeal || 0).toFixed(2), returning: !!e.returning, armorBroken: e.armorBroken > simTime, stun: e.cm ? +e.cm.stun.toFixed(2) : 0, taken: e.cmTaken || 0, detours: e.detours || 0, round: e.round || 1, speed: e.T.speed, mArmorMax: e.mArmorMax || null, deckZone: e.deckZone || null,
       mirror: e.ar.mirror ? { mode: e.mode, combos: e.combos, maxStep: e.maxStep, hitsThrown: e.hitsThrown, hitsLanded: e.hitsLanded, dodges: e.dodges, guards: e.guards, parries: e.parries, feints: e.feints, punishes: e.punishes, dodgedHits: e.dodgedHits, castN: e.castN, formsCast: { ...e.formsCast }, chemCasts: e.chemCasts, minGap: e.minGap === undefined ? null : +e.minGap.toFixed(3), reactLags: e.reactLags.slice(-6), iframeT: +e.iframeT.toFixed(2), lastOutcome: e.lastOutcome || null } : null })),
     spawnArchAt: (id, x, z) => { const e = archSpawn(id, [x, z], true); return e ? { id: e.id, pos: e.pos.slice() } : null; },
     placeArch: (id, x, y, z) => { const e = ENEMIES.find(q => q.id === id); e.pos = [x, y, z]; e.vel = [0, 0]; e.vy = 0; e.center = [x, y + 1, z]; },
@@ -9208,7 +9443,10 @@ window.__mycelium = {
     coverBoxes: () => ST.cells.filter(c => c.kind === 'cover').map(c => ({ p: c.p.map(v => +v.toFixed(2)), top: c.box.max[1], inWorld: WORLD.includes(c.box) })),
     v2Stats: () => ({ seen: ST.v2Seen ? ST.v2Seen.size : 0, count: ST.v2Count || 0, updrafts: ST.updrafts || 0, cap: ST.caps.active, active: stActive() }),
     waves: () => WAVES.map(w => ({ label: w.label, units: w.spawn.flatMap(([id, n]) => Array(n).fill(id)).map(id => ({ id, role: ARCH[id].role })) })),
-    survRaw: () => SURV, upgrade: k => upgPick(k), upg: () => ({ stacks: { ...SURV.upg }, pick: SURV.pick, shown: document.getElementById('cmUpg').classList.contains('on'), mult: { atk: upgAtk(), def: upgDef(), cd: upgCd(), mag: upgMag() } }),
+    koth: () => ({ on: KH.on, phase: KH.phase, t: KH.t, match: KH.match, score: KH.score, state: KH.state, hill: KH.hill && KH.hill.id, next: KH.next && KH.next.id, tier: SURV.wave, earned: KH.earned, cards: KH.cards, log: KH.log.slice(), stats: { ...KH.stats }, slots: KH.slots.map(q => ({ role: q.role, up: !!q.e, id: q.e && q.e.id, due: +(q.due - simTime).toFixed(2), tries: q.tries || 0 })) }),
+    kothHills: () => HILLS.map(H => ({ id: H.id, p: khPos(H).slice(), R: H.R, y: H.y, z: H.z })), kothStart: s => kothStart(s), kothIn: (id, p) => khIn(HILLS.find(h => h.id === id), p), kothSet: o => { if (o.hill) { KH.hill = HILLS.find(h => h.id === o.hill); for (const e of ENEMIES) e.kSpot = null; } for (const k of ['score', 't', 'match']) if (o[k] !== undefined) KH[k] = o[k]; if (o.next === null) KH.next = null; }, kothBlock: on => { KH.block = on; }, kothHurt: n => damagePlayer(n, [0, 0, 0]), kothCfg: () => KHC, kothRoles: () => ENEMIES.filter(e => e.alive && e.ar).map(e => ({ id: e.id, arch: e.arId, r: e.kr, hp: e.hp, pos: e.pos.slice(), home: e.home.slice(), zone: stZoneAt(e.pos[0], e.pos[2]), hz: spawnHazardAt(e.ar, e.pos[0], e.pos[2]) })),
+    kothReach: () => { navReady(); return HILLS.map(H => { const p = khPos(H), G = navNode(p[0], p[1], H.y), F = navField(G), inRing = NAV.X.map((x, i) => khIn(H, [x, NAV.Y[i] + 0.02, NAV.Z[i]]) ? i : -1).filter(i => i >= 0); let bad = 0; const zone = {}; for (let i = 0; i < NAV.X.length; i++) if (F.dist[i] >= 1e9) bad++; else { const z = stZoneAt(NAV.X[i], NAV.Z[i]); zone[z] = 1; } return { id: H.id, y: NAV.Y[G], ring: inRing.length, bad, zones: Object.keys(zone).length }; }); },
+    strike: () => { melee.pressedAt = simTime; }, jumpKey: () => { player.jumpPressedAt = simTime; }, dodgeKey: () => { player.dodgePressedAt = simTime; }, parryKey: () => { player.parryAt = simTime; player.parryUsed = false; }, cds: () => ({ gcd: CM.gcd, cd: { ...CM.cd } }), marks: () => { const L = []; if (EV.act) for (const p of EV.act.marks) L.push([p[0], p[1], (FUSE_FX[EV.act.form] || {}).r || 3]); for (const e of ENEMIES) if (e.alive && e.mark) for (const q of e.mark) L.push([q.p[0], q.p[1], q.R]); return L; }, route: (x, z, y) => { KH.bot = KH.bot || {}; Object.assign(KH.bot, { pos: player.pos, r: CFG.radius, grounded: player.grounded }); const o = navSteer(KH.bot, x, z, y); return o && { x: o.x, z: o.z, up: o.up === undefined ? null : [NAV.X[o.up], NAV.Y[o.up], NAV.Z[o.up]], left: KH.bot.nav.left }; }, survRaw: () => SURV, upgrade: k => upgPick(k), upg: () => ({ stacks: { ...SURV.upg }, pick: SURV.pick, shown: document.getElementById('cmUpg').classList.contains('on'), mult: { atk: upgAtk(), def: upgDef(), cd: upgCd(), mag: upgMag() } }),
     surv: () => ({ on: SURV.on, wave: SURV.wave, state: SURV.state, pick: SURV.pick, result: SURV.result, best: SURV.bestWave, cleared: !!SURV.cleared, round: cmRound(), label: waveDef(SURV.wave).label }), survStart: w => survStart(w || 0), survStop: () => survStop(),
     shots: () => eShots.map(s => ({ el: s.el || null, lob: !!s.lob, p: s.p.map(v => +v.toFixed(2)) })),
     castAt: (id, x, y, z) => { CM.sel = id; CM.cd = {}; CM.gcd = 0; CM.forceAim = [x, y, z]; return cmCastSelected(); },
@@ -9274,6 +9512,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2.3 · 8fcd0f0</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2.4 · 9bad703</div>
 </body>
 </html>
