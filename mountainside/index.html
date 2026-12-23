@@ -79,6 +79,8 @@
   body.arena #cmWave { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(98px + env(safe-area-inset-top)); color: #fff; font: 800 14px system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 3px #000; pointer-events: none; }
   body.arena #cmEnd.on { display: flex; flex-direction: column; gap: 10px; align-items: center; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,.8); padding: 18px 26px; border-radius: 14px; color: #fff; font: 15px system-ui, sans-serif; z-index: 40; }
   #cmEnd b { font-size: 19px; } #cmEnd div { background: rgba(255,255,255,.15); padding: 9px 16px; border-radius: 9px; font-weight: 700; font-size: 13px; }
+  #evMark { display: none; position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; color: #ffe3a0; background: rgba(40,28,6,.72); border: 1px solid #ffcf7a; border-radius: 10px; padding: 4px 9px; font: 800 12px system-ui, sans-serif; }
+  .cdBar { display: none; position: absolute; left: 0; top: 0; width: 38px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.6); pointer-events: none; overflow: hidden; } .cdBar i { display: block; height: 100%; background: #7db4ff; } #cdMirror i { background: #ff5a5a; }
   #cmZone { display: none; } body.arena #cmZone { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(80px + env(safe-area-inset-top)); color: #ffe3a8; font: 700 13px system-ui, sans-serif; letter-spacing: .14em; text-shadow: 0 1px 3px #000; pointer-events: none; opacity: .8; }
   body.arena #cmZone.flash { animation: cmz 1.6s ease-out; } @keyframes cmz { 0% { opacity: 0; transform: translateX(-50%) scale(1.3); } 25% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: .8; } }
   .pop.cmv2 { color: #c7f3ff; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-shadow: 0 1px 2px #000; }
@@ -226,7 +228,7 @@
   <div id="cmWheel"></div><div id="cmSel"></div><div id="cmZone"></div>
   <div id="cmPanel"><div id="cmPanelTog">ARENA ▾</div><div id="cmReset">RESET TARGETS</div><div id="cmInf">INFUSE: OFF</div><div id="cmRM">REDUCED MOTION: OFF</div><div id="cmEn">ENEMIES ▸</div><div id="cmSurv">SURVIVAL ▸</div><div id="cmGod">INVULNERABLE: OFF</div><div id="cmAlly">AI ALLY: OFF</div><div id="cmRound">ROUND 1 ▸</div><div id="cmRoundDn">◂ ROUND DOWN</div><div id="cmCount">FORMS 0/21</div></div>
   <div id="cmList"><div id="cmListBody"></div></div>
-  <div id="cmSpawn"></div><div id="cmWave"></div>
+  <div id="cmSpawn"></div><div id="cmWave"></div><div id="evMark"></div><div id="cdAlly" class="cdBar"><i></i></div><div id="cdMirror" class="cdBar"><i></i></div>
   <div id="cmUpg"><b>WAVE CLEARED — CHOOSE AN UPGRADE</b><div class="row"><div id="cmUp-atk">+ ATTACK<small></small></div><div id="cmUp-def">+ DEFENSE<small></small></div><div id="cmUp-cd">FASTER MAGIC<small></small></div><div id="cmUp-mag">+ MAGIC POWER<small></small></div></div></div>
   <div id="cmEnd"><b></b><div id="cmRetry">RETRY WAVE</div><div id="cmRestart">RESTART FROM WAVE 1</div><div id="cmQuit">BACK TO TRAINING</div></div>
   <div id="rotate">Rotate to landscape for best play</div>
@@ -2844,7 +2846,7 @@ function stepSim(dt) {
     player.vel[1] -= GP.gravity * dt;
     player.pos[0] += player.vel[0] * dt;
     player.pos[2] += player.vel[2] * dt;
-    const v2px = player.pos[0] - player.vel[0] * dt, v2pz = player.pos[2] - player.vel[2] * dt;
+    if (player.whirl) player.vel[1] = 0; const v2px = player.pos[0] - player.vel[0] * dt, v2pz = player.pos[2] - player.vel[2] * dt;
     resolveHorizontal(); v2PlayerMove(v2px, v2pz);
     const prevY = player.pos[1], wasGrounded = player.grounded;
     player.pos[1] += player.vel[1] * dt;
@@ -4403,8 +4405,10 @@ function ball(p, d, color, emit = 1, alpha = 1) { draw([d,0,0,0, 0,d,0,0, 0,0,d,
 let dpr = 1;
 const perfCap = { dpr: 2, slow: 0, steps: 0 };   // v0.12: drop the render resolution if frames run long (fewer GPU resets on mobile)
 function adaptResolution(dt) {
-  if (dt > 0.028) perfCap.slow += dt; else perfCap.slow = Math.max(0, perfCap.slow - dt * 0.5);
-  if (perfCap.slow > 2.0 && GFX.level > 0) { GFX.level--; perfCap.slow = 0; return; }   // v0.15: shed shadows, then bloom, before resolution
+  // Founder (23 Dec): a steady 30 fps (iPhone Low Power Mode) is not "slow", and what was shed comes back after 12 s of smooth play (twice at most, so it cannot flicker)
+  if (dt > 0.040) { perfCap.slow += dt; perfCap.good = 0; } else { perfCap.slow = Math.max(0, perfCap.slow - dt * 0.5); perfCap.good = (perfCap.good || 0) + dt; }
+  if (perfCap.good > 12 && GFX.level < GFX.max && (perfCap.back || 0) < 2) { GFX.level++; perfCap.back = (perfCap.back || 0) + 1; perfCap.good = 0; gfxLabel(); }
+  if (perfCap.slow > 2.0 && GFX.level > 0) { GFX.level--; perfCap.slow = 0; gfxLabel(); return; }   // v0.15: shed shadows, then bloom, before resolution
   if (perfCap.slow > 2.0 && perfCap.dpr > 1.25) { perfCap.dpr = perfCap.dpr > 1.6 ? 1.5 : 1.25; perfCap.slow = 0; perfCap.steps++; resize(); }
 }
 function resize() {
@@ -5062,7 +5066,26 @@ function cmHud() {
   const L = document.getElementById('cmListBody');
   if (L && L.parentNode.classList.contains('on')) L.innerHTML = CM_MATRIX.forms.map(f => `<div class="${CM.castCount[f.id] ? 'ok' : ''}"><i style="background:${f.palette.primary}"></i>${f.name}${f.category === 'fusion' ? ' <small>' + f.elements.map(x => CM_FORMS[x].name).join('+') + '</small>' : ''} ${CM.castCount[f.id] ? '✓ ' + CM.castCount[f.id] : ''}</div>`).join('');
 }
+// on-screen marks: the way to the shrine (pinned to the screen edge when it is out of view), and a magic-cooldown bar over the ally and Mirror Maxel
+function hudMarks() {
+  const S = scene === 'arena' && SURV.on && lastVP && EV.shrine, el = document.getElementById('evMark'), W = innerWidth, H = innerHeight;
+  el.style.display = S ? 'block' : 'none';
+  if (S) {
+    let [x, y, front] = project([S.p[0], S.y + 2.6, S.p[1]]); const cx = W / 2, cy = H / 2, x0 = 92, x1 = W - 92, y0 = 146, y1 = Math.max(150, H * 0.48);
+    if (!front) { x = W - x; y = y1; if (x > x0 && x < x1) x = x < cx ? x0 : x1; }
+    const off = !front || x < x0 || x > x1; x = Math.min(x1, Math.max(x0, x)); y = Math.min(y1, Math.max(y0, y));
+    const d = Math.hypot(S.p[0] - player.pos[0], S.p[1] - player.pos[2]), left = Math.max(0, Math.ceil(EV_SHRINE_S - (simTime - S.t0)));
+    el.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-50%)`;
+    el.textContent = d < 3 && S.foe ? 'SHRINE · CLEAR THE ENEMY' : S.hold > 0 ? `HOLD ${Math.round(S.hold / 1.5 * 100)}%` : `${off && x < cx ? '◀ ' : ''}SHRINE ${Math.round(d)} m · ${left}s${off && x >= cx ? ' ▶' : ''}`;
+  }
+  const mm = scene === 'arena' ? ENEMIES.find(e => e.alive && e.ar && e.ar.mirror) : null;
+  for (const [id, b] of [['cdAlly', scene === 'arena' && allyStanding() ? ally : null], ['cdMirror', mm]]) {
+    const q = document.getElementById(id), k = b && b.castMax ? Math.max(0, Math.min(1, b.castLock / b.castMax)) : 0, p = k > 0 && lastVP ? project([b.pos[0], b.pos[1] + 2.15, b.pos[2]]) : null, on = p && p[2] && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H;
+    q.style.display = on ? 'block' : 'none'; if (on) { q.style.transform = `translate(${p[0].toFixed(0)}px,${p[1].toFixed(0)}px) translate(-50%,-50%)`; q.firstChild.style.width = ((1 - k) * 100).toFixed(0) + '%'; }
+  }
+}
 function cmHudTick() {
+  hudMarks();
   if (scene !== 'arena') return;
   const cd = document.getElementById('cmCd'); if (!cd) return;
   const F = CM_FORMS[CM.sel], left = Math.max(CM.cd[CM.sel] || 0, CM.gcd), k = left > 0 ? Math.min(1, left / Math.max(F.cooldown_s * upgCd(), 0.35)) : 0;
@@ -5337,21 +5360,21 @@ function stLog(c, ev) { ST.reactions++; ST.log.push({ t: simTime, ev, id: c.id |
 function stImpact(formId, at, R, from) {
   const v2F = stFloorAt(at, R);   // v2: read the floor before any rule changes it
   if (scene !== 'arena' || !ST.built) return;
-  const hit = ST.cells.filter(c => Math.hypot(c.p[0] - at[0], c.p[1] - at[2]) < R + c.r && (c.kind !== 'perch' || at[1] > c.top - 2.6) && !(c.kind !== 'perch' && stPerchOf(at[0], at[2], at[1])));
+  const hit = ST.cells.filter(c => (c.kind === 'gust' ? inLane(c, at[0], at[2], R * 0.5) : Math.hypot(c.p[0] - at[0], c.p[1] - at[2]) < R + c.r) && (c.kind !== 'perch' || at[1] > c.top - 2.6) && !(c.kind !== 'perch' && stPerchOf(at[0], at[2], at[1])));
   const dir = (() => { const dx = at[0] - from[0], dz = at[2] - from[2], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; })();
   let any = false;
   for (const c of hit) if (stReact(formId, c, 0, dir, at)) any = true;
   // free-floor reactions: soil turns to mud, Mud makes a bog on any solid ground, Sandstorm kicks up grit on stone/soil
   const zone = stZoneAt(at[0], at[2]), onCell = hit.some(c => ['shallow', 'deep', 'magma', 'mud', 'bridge'].includes(c.kind));
-  if (!onCell && (((zone === 'zone_earth' || zone === 'zone_nature') && (formId === 'water' || formId === 'electrolysis')) || formId === 'mud')) {
+  if (!onCell && (((zone === 'zone_earth' || zone === 'zone_nature' || V2.on && zone === 'zone_rock') && (formId === 'water' || formId === 'electrolysis')) || formId === 'mud')) {
     stMakeRoom(zone);
     const c = stAddCell({ id: 'mud_bog_dyn', kind: 'mud', mat: 'mud_bog', state: 'mud_bog', base: 'gone', p: [at[0], at[2]], r: 3.5, dyn: true, reset: 8 });
     stSet(c, 'mud_bog', 8, 'gone'); stLog(c, 'react'); any = true;
     if (formId === 'electrolysis') { stSet(c, 'electrified_mud', 2, 'mud_bog'); c.after = 6; }
   }
-  if (formId === 'sandstorm' && (zone === 'zone_rock' || zone === 'zone_earth')) { stCloud('sand_grit', [at[0], at[2]], 4.5, 5.5); any = true; }
+  if (formId === 'sandstorm' && (zone === 'zone_rock' || zone === 'zone_earth' || zone === 'zone_gale')) { stCloud('sand_grit', [at[0], at[2]], 4.5, 5.5); any = true; }
   // floor chemistry: a base element on bare floor leaves residue the next element can fuse with
-  if (RES_DUR[formId] && !hit.some(c => ['shallow', 'deep', 'magma', 'bridge', 'res', 'fuse', 'grid', 'mud', 'roots', 'fall', 'vent'].includes(c.kind)) && !(formId === 'water' && (zone === 'zone_earth' || zone === 'zone_nature'))) {
+  if (RES_DUR[formId] && !hit.some(c => ['shallow', 'deep', 'magma', 'bridge', 'res', 'fuse', 'grid', 'mud', 'roots', 'fall', 'vent'].includes(c.kind)) && !(formId === 'water' && (zone === 'zone_earth' || zone === 'zone_nature' || V2.on && zone === 'zone_rock'))) {
     if (!stPerchOf(at[0], at[2], at[1])) { const rc = stResidue(formId, [at[0], at[2]], R); if (rc) { rc.y = cmGroundAt(at[0], at[2], at[1] + 0.3); any = true; } }
   }
   // gas clouds: Wind pushes them, Fire / Combustion detonate toxic ones
@@ -5375,6 +5398,7 @@ function stReact(f, c, depth, dir, at) {
   return stReact0(f, c, depth, dir, at) || stChem(f, c, depth);
 }
 function stReact0(f, c, depth, dir, at) {
+  if (windCell(c)) return windInfuse(c, f);
   if (c.icd > simTime || c.state === 'gone') return false;
   const S = c.state, base = c.kind;
   const did = (state, dur, next, extra) => { stMakeRoom(c.zone); stSet(c, state, dur, next, extra); c.icd = simTime + ST.caps.icd; stLog(c, 'react'); return true; };
@@ -5645,7 +5669,7 @@ function stStep(dt) {
   }
   for (const c of ST.cells) if (c.kind === 'fuse' && c.state === 'fuse') stFuseStep(c, dt);   // Stage C fusion terrain
   evStep(dt);
-  stUpdraftStep(dt);
+  stUpdraftStep(dt); galeStep(dt);
   stEnforceCap();
   // Maxel's own burn / venom from terrain
   const S = player.cmS;
@@ -5681,6 +5705,7 @@ function stPlaceCrate(c) { c.box.min[0] = c.p[0] - 0.8; c.box.max[0] = c.p[0] + 
 const cmPS = () => scene === 'arena' && player.cmS ? (player.cmS.rootUntil > simTime ? 0 : player.cmS.slow === undefined ? 1 : player.cmS.slow) : 1;
 const cmPIce = () => scene === 'arena' && player.cmS && player.cmS.ice;
 function stResetAll() {
+  for (const c of ST.cells) c.inf = null; for (const b of stBodies()) b.whirl = null;
   for (const c of ST.cells.slice()) { if (c.dyn) { if (c.kind === 'cover' && c.box) { const bi = WORLD.indexOf(c.box); if (bi >= 0) WORLD.splice(bi, 1); } ST.cells.splice(ST.cells.indexOf(c), 1); continue; } stRevert(c); c.icd = 0; c.hp = c.maxHp || c.hp; c.cracked = 0; c.nerveUntil = 0; c.boostUntil = 0; c.damped = 0; }
   ST.clouds.length = 0;
   if (player.cmS) { player.cmS.dots = {}; player.cmS.soaked = 0; }
@@ -5688,6 +5713,8 @@ function stResetAll() {
 
 // ── drawing (one merged mesh per surface + frustum-culled cells) ──
 function stInView(x, z, r, h = 3) { return boxInView([x - r, V2.on ? -1.5 : -0.5, z - r], [x + r, V2.on ? h + 7 : h, z + r], lastVP); }
+function windPuff(F, K, p, s, a) { const E = CM_FORMS[F].elements; if (E.includes('fire')) return gNow('flame', p, s, K.a, a * 0.9);
+  gNow('smoke', p, s * 1.25, F === 'ice' ? [0.62, 0.88, 1] : F === 'sandstorm' ? [0.86, 0.64, 0.34] : F === 'thunder' ? [0.55, 0.62, 0.95] : K.a, Math.min(1, a * 1.15)); if (F === 'ice') gNow('shard', [p[0] + 0.15, p[1] + 0.1, p[2]], 0.13, [1, 1, 1], a); }
 function stDraw() {
   if (!ST.built) return;
   if (V2.on) v2Meshes(); else stMeshes();
@@ -5757,9 +5784,20 @@ function stDraw() {
         break; }
       case 'crate': if (S !== 'destroyed') boxd(c.box, ST_COL[S] || ST_COL.crate, S === 'crate_mag' ? 0.4 : 0, 16); break;
       case 'cover': boxd(c.box, [0.42, 0.38, 0.33]); break;
-      case 'updraft': if (c.well) { disc(c, [0.20, 0.42, 0.34], 0.02, 0.02, 0.15); if (gq && stInView(c.p[0], c.p[1], 2, 5)) { const wy = tY(c.p[0], c.p[1]); gNow('rune', [c.p[0], wy + 0.09, c.p[1]], c.r * 1.05, [0.45, 1, 0.75], 0.8, null, 0.3, simTime * 0.9); for (let q = 0; q < 4; q++) { const w = simTime * (1.6 + q * 0.2) + q * 1.7, u = (simTime * 0.55 + q * 0.25) % 1; gNow('streak', [c.p[0] + Math.cos(w) * c.r * 0.7, wy + 0.2 + u * 3.2, c.p[1] + Math.sin(w) * c.r * 0.7], 0.05, [0.6, 1, 0.85], 0.8 * (1 - u), [-Math.sin(w) * 0.5, 1.1, Math.cos(w) * 0.5]); } } break; } disc(c, [0.6, 1, 0.75], 0.03, 0.03, 0.6); if (Math.random() < 0.6) spawnParticle([c.p[0] + (Math.random() - 0.5) * 3, 0.2 + tY(c.p[0], c.p[1]), c.p[1] + (Math.random() - 0.5) * 3], [0, 6, 0], 0.6, 0.15, [0.7, 1, 0.8]); break;
+      case 'gust': { const [ph, u] = gustPhase(c), a = Math.atan2(c.dir[0], c.dir[1]), n = 3, blow = ph === 2, warn = ph === 1, F = infused(c), K = F ? gPal(F) : null; if (!stInView(c.p[0], c.p[1], 6, 6)) break;   // arrows on the ground: dim when calm, filling when about to blow
+          for (let q = 0; q < n; q++) { const L0 = -c.L + (q + 0.5) * 2 * c.L / n, x = c.p[0] + c.dir[0] * L0, z = c.p[1] + c.dir[1] * L0, lit = blow || warn && u * n > q, h = v2H(x, z);
+            for (const s of [-1, 1]) { const ax = x + c.dir[1] * s * 0.55, az = z - c.dir[0] * s * 0.55; draw(model([ax, Math.max(h, v2H(ax, az)) + 0.05, az], a + s * -0.75, [0, 0, 0], [0.26, 0.03, 1.7]), K ? K.a : lit ? [0.75, 1, 1] : [0.5, 0.62, 0.66], 0, CUBE, lit ? 0.8 : 0.15); } }
+          if (gq && (blow || warn)) for (let q = 0; q < (F ? 26 : blow ? 16 : 5); q++) { const f = (simTime * (blow ? 1.6 : 0.5) + q * 0.371) % 1, w = Math.sin(q * 12.9) * c.W2 * 0.95, L0 = -c.L + f * 2 * c.L, x = c.p[0] + c.dir[0] * L0 + c.dir[1] * w, z = c.p[1] + c.dir[1] * L0 - c.dir[0] * w, p = [x, v2H(x, z) + 0.35 + (q % 5) * 0.42, z]; if (F && q % 2) windPuff(F, K, p, 0.6 + (q % 3) * 0.2, 0.75 * Math.sin(f * 3.14)); else gNow('streak', p, 0.05, K ? K.b : [0.85, 0.97, 1], (blow ? 0.8 : 0.35) * Math.sin(f * 3.14), [c.dir[0] * 1.5, 0, c.dir[1] * 1.5]); }
+          if (F) gLight([c.p[0], v2H(c.p[0], c.p[1]) + 1.2, c.p[1]], K.a, 1.1, 9); break; }
+      case 'whirl': { const y = v2H(c.p[0], c.p[1]), F = infused(c), K = F ? gPal(F) : null, big = F ? 1.5 : 1; if (!stInView(c.p[0], c.p[1], 3, 6)) break; disc(c, K ? K.a.map(v => v * 0.6) : [0.55, 0.66, 0.70], 0.03, 0.03, 0.12);
+          if (!gq) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (let q = 0; q < 7; q++) { const w = simTime * 7 + q * 1.05, R2 = (0.3 + q * 0.13) * big; draw(model([c.p[0] + Math.cos(w) * 0.03 * q, y + 0.2 + q * 0.4 * big, c.p[1] + Math.sin(w) * 0.03 * q], w, [0, 0, 0], [R2, 0.16, R2]), K ? K.a : [0.82, 0.92, 0.96], 0, M.cyl || CUBE, 0.3, 0.26); } gl.depthMask(true); gl.disable(gl.BLEND); }
+          else { const H = 3.2 * big, n = F ? 44 : 34; for (let q = 0; q < n; q++) { const h = (q / n + simTime * 0.28) % 1, w = simTime * (9 - h * 3) + q * 2.4, R2 = (0.22 + h * h * 1.25) * big, p = [c.p[0] + Math.cos(w) * R2 + Math.sin(simTime * 2 + h * 4) * 0.15, y + 0.1 + h * H, c.p[1] + Math.sin(w) * R2 + Math.cos(simTime * 1.7 + h * 4) * 0.15], al = Math.sin(Math.min(1, h * 1.15) * 3.14) * 0.85;
+              if (q % 2 === 0) { if (F) windPuff(F, K, p, 0.5 + h * 0.65, al); else gNow('smoke', p, 0.45 + h * 0.7, [0.86, 0.94, 0.98], al * 0.62); } else gNow('streak', p, 0.035 + h * 0.03, K ? (q % 4 === 1 ? K.a : K.b) : [0.86, 0.96, 1], al * 0.8, [-Math.sin(w) * (0.5 + h), 0.12, Math.cos(w) * (0.5 + h)]); }
+            if (F) { gLight([c.p[0], y + 1.4, c.p[1]], K.a, 1.5, 10); if (CM_FORMS[F].elements.includes('electricity')) gBolt([c.p[0], y + H, c.p[1]], [c.p[0] + Math.sin(simTime * 9), y + 0.1, c.p[1] + Math.cos(simTime * 9)], K.a, 0.07, 0.5, 0.9); } }
+          break; }
+      case 'updraft': if (c.well) { const wF = infused(c), wK = wF ? gPal(wF) : null; if (wF && gq) { for (let q = 0; q < 14; q++) { const u = (simTime * 0.8 + q / 14) % 1, w = q * 2.4 + simTime * 3; windPuff(wF, wK, [c.p[0] + Math.cos(w) * c.r * 0.7, tY(c.p[0], c.p[1]) + 0.2 + u * 4, c.p[1] + Math.sin(w) * c.r * 0.7], 0.6 + u * 0.4, 0.8 * (1 - u)); } gLight([c.p[0], tY(c.p[0], c.p[1]) + 1.2, c.p[1]], wK.a, 1.1, 8); } disc(c, wK ? wK.a.map(v => v * 0.6) : [0.20, 0.42, 0.34], 0.02, 0.02, 0.15); if (gq && stInView(c.p[0], c.p[1], 2, 5)) { const wy = tY(c.p[0], c.p[1]); gNow('rune', [c.p[0], wy + 0.09, c.p[1]], c.r * 1.05, [0.45, 1, 0.75], 0.8, null, 0.3, simTime * 0.9); for (let q = 0; q < 4; q++) { const w = simTime * (1.6 + q * 0.2) + q * 1.7, u = (simTime * 0.55 + q * 0.25) % 1; gNow('streak', [c.p[0] + Math.cos(w) * c.r * 0.7, wy + 0.2 + u * 3.2, c.p[1] + Math.sin(w) * c.r * 0.7], 0.05, [0.6, 1, 0.85], 0.8 * (1 - u), [-Math.sin(w) * 0.5, 1.1, Math.cos(w) * 0.5]); } } break; } disc(c, [0.6, 1, 0.75], 0.03, 0.03, 0.6); if (Math.random() < 0.6) spawnParticle([c.p[0] + (Math.random() - 0.5) * 3, 0.2 + tY(c.p[0], c.p[1]), c.p[1] + (Math.random() - 0.5) * 3], [0, 6, 0], 0.6, 0.15, [0.7, 1, 0.8]); break;
       case 'perch': {
-        const col = { zone_rock: [0.44, 0.40, 0.37], zone_earth: [0.30, 0.42, 0.24], zone_power_plant: [0.40, 0.44, 0.50], zone_magma: [0.16, 0.13, 0.15], zone_water: [0.36, 0.46, 0.52], zone_nature: [0.30, 0.38, 0.20] }[c.deck.zone];
+        const col = { zone_rock: [0.44, 0.40, 0.37], zone_earth: [0.30, 0.42, 0.24], zone_power_plant: [0.40, 0.44, 0.50], zone_magma: [0.16, 0.13, 0.15], zone_water: [0.36, 0.46, 0.52], zone_nature: [0.30, 0.38, 0.20], zone_gale: [0.60, 0.64, 0.66] }[c.deck.zone];
         if (S === 'intact') boxd(c.deck.perch, c.hp < c.maxHp * 0.5 ? col.map(v => v * 0.75) : col, c.deck.zone === 'zone_power_plant' ? 0.08 : 0, { zone_power_plant: 16, zone_nature: 11, zone_earth: 12, zone_water: 14 }[c.deck.zone] || 13);
         else if (S === 'perch_rumble') { boxd(c.deck.perch, blink(0.8) > 0.5 ? [0.9, 0.6, 0.3] : col); if (Math.random() < 0.6) spawnParticle([c.p[0] + (Math.random() - 0.5) * 6, c.top - 0.2, c.p[1] + (Math.random() - 0.5) * 6], [0, -4, 0], 0.6, 0.2, [0.7, 0.62, 0.5]); }
         else if (S === 'perch_broken') { const b = c.deck.perch; boxd({ min: [b.min[0] + 1.5, V2.on ? 3 : 0, b.min[2] + 1.5], max: [b.max[0] - 1.5, V2.on ? 3.7 : 0.8, b.max[2] - 1.5] }, col.map(v => v * 0.6)); }
@@ -5798,9 +5836,9 @@ const V2 = { on: true, r2: 34, r3: 44, pools: [], gms: [], meshes: null, meshes1
     { id: 'zone_nature', name: 'NATURE ZONE', c: 30, col: [0.25, 0.33, 0.15], cliff: [0.33, 0.31, 0.22], mat: 11 },
     { id: 'zone_power_plant', name: 'ELECTRIC POWER PLANT', c: 90, col: [0.30, 0.33, 0.39], cliff: [0.27, 0.30, 0.36], mat: 16 },
     { id: 'zone_magma', name: 'MAGMA ZONE', c: 150, col: [0.17, 0.125, 0.12], cliff: [0.20, 0.145, 0.14], mat: 15 },
-    { id: 'zone_rock', name: 'ROCK ZONE', c: 210, col: [0.40, 0.36, 0.33], cliff: [0.44, 0.39, 0.35], mat: 13 },
+    { id: 'zone_rock', name: 'EARTH & ROCK ZONE', c: 210, col: [0.40, 0.31, 0.22], cliff: [0.45, 0.38, 0.32], mat: 12 },
     { id: 'zone_water', name: 'WATER ZONE', c: 270, col: [0.31, 0.38, 0.42], cliff: [0.34, 0.41, 0.45], mat: 14 },
-    { id: 'zone_earth', name: 'EARTH ZONE', c: 330, col: [0.40, 0.29, 0.17], cliff: [0.42, 0.30, 0.19], mat: 12 }],
+    { id: 'zone_gale', name: 'GALE ZONE', c: 330, col: [0.42, 0.48, 0.50], cliff: [0.56, 0.58, 0.60], mat: 13 }],
   EDGE: 4.6, WALL: 0.9, WALLH: 1.3, gate: [21.5, 26] };
 const v2n = (x, z) => Math.sin(x * 0.71 + z * 0.33) * 0.5 + Math.sin(z * 0.93 - x * 0.41 + 1.7) * 0.3 + Math.sin((x + z) * 1.9 + 0.6) * 0.2;   // smooth −1…1 wobble
 const V2_BUMP = [0.24, 0, 0.12, 0.2, 0.05, 0.22];
@@ -5895,16 +5933,20 @@ function v2Build() {
   // ROCK: a pillar, the destructible perch and an overhang at the three markers; two more pillars; the five blockout boulders shared out
   [[8, 17], [-12, 21.5], [13.5, 24.8]].forEach(([f, r], k) => { const q = Q(R, f, r); stAddCell({ id: 'fx_v2_rock_pillar_' + (k + 1), kind: 'pillar', mat: 'rock_solid', state: 'intact', p: q, r: 0.9, hp: 60, maxHp: 60, reset: 14, box: bx(q, 1.6, 4, 1.6) }); });
   { const q = Q(R, 7, 47.8), c = stAddCell({ id: 'fx_v2_rock_overhang', kind: 'overhang', mat: 'rock_solid', state: 'intact', p: q, r: 2.2, hp: 80, reset: 16, crushR: 4.0 }); c.box = bx(q, 4.4, 0.6, 4.4, 3.6); c.posts = [stBox(q[0] - 1.8, q[1] - 1.8, 0.6, 3.6, 0.6, 6), stBox(q[0] + 1.8, q[1] + 1.8, 0.6, 3.6, 0.6, 6)]; }
-  const bould = (i, L) => L.forEach(([f, r, s, h], k) => { const q = Q(i, f, r); stAddCell({ id: 'fx_v2_' + (i === R ? 'rock' : 'earth') + '_boulder_' + (k + 1), kind: 'boulder', mat: 'rock_solid', state: 'intact', p: q, r: s * 0.55, box: bx(q, s, h, s, -0.1) }); });
-  bould(R, [[-14, 25.8, 2.4, 2.2], [-4.5, 16, 2.0, 1.5], [6, 25.2, 2.0, 1.4], [-9, 37.2, 2.4, 1.8], [-14, 47.5, 2.6, 2.4]]); bould(E, [[-11, 20.5, 2.2, 2.0], [-8, 26.6, 2.4, 1.6], [13.5, 25.4, 2.6, 2.4], [2, 16, 1.9, 1.3], [-14, 47.6, 2.4, 2.0]]);
+  const bould = (i, L) => L.forEach(([f, r, s, h, soil], k) => { const q = Q(i, f, r); stAddCell({ id: 'fx_v2_rock_boulder_' + (k + 1), kind: 'boulder', mat: 'rock_solid', state: 'intact', soil, p: q, r: s * 0.55, box: bx(q, s, h, s, -0.1) }); });
+  bould(R, [[-14, 25.8, 2.4, 2.2], [-4.5, 15.6, 2.0, 1.5, 1], [6.5, 26.0, 2.0, 1.4], [6.5, 36.8, 2.0, 1.5, 1], [-14, 47.5, 2.6, 2.4]]);
+  [[5.5, 21.2, 2.0], [-9.5, 37.4, 2.4], [-7, 48, 2.2]].forEach(([f, r, rr], k) => stAddCell({ id: 'fx_v2_earth_mud_' + (k + 1), kind: 'mud', mat: 'soil_organic', state: 'dry_soil', p: Q(R, f, r), r: rr, reset: 10 })); roots('fx_v2_earth_roots_1', R, -6.5, 26.4, 1.9);
   // WATER: five linked basins, a deep pool on the middle terrace, a summit spring, falls down the terrace front
   const wt = (id, kind, f, r, rr, d) => v2Pool({ id, kind, mat: 'water_surface', state: kind === 'deep' ? 'deep' : 'calm', p: Q(W, f, r), reset: 8 }, rr, d);
   const wb = [[-10, 20.5], [-13.5, 25.6], [0, 16.2], [13.5, 25.6], [10, 20.5]].map(([f, r], k) => wt('fx_v2_water_basin_' + (k + 1), 'shallow', f, r, 1.9, 0.35)); wb[0].links = [wb[1], wb[2]]; wb[1].links = [wb[0]]; wb[2].links = [wb[0], wb[4]]; wb[4].links = [wb[2], wb[3]]; wb[3].links = [wb[4]];
   const dp = wt('fx_v2_water_deep_pool', 'deep', -9.5, 37.4, 2.2, 1.3), sp = wt('fx_v2_water_spring', 'shallow', 7.5, 48, 2.0, 0.35); dp.links = [wb[1]]; sp.links = [dp]; { const q = Q(W, -13.4, 33.4); stAddCell({ id: 'fx_v2_water_fall', zone: 'zone_water', kind: 'fall', mat: 'water_surface', state: 'fall', p: q, r: 1.6, reset: 6, links: [wb[1]] }); }
-  // EARTH: mud at the three markers, a dry root patch
-  [[8, 17.5, 2.6], [-9.5, 37.4, 2.4], [7, 48, 2.4], [-13, 15.8, 2.0]].forEach(([f, r, rr], k) => stAddCell({ id: 'fx_v2_earth_mud_' + (k + 1), kind: 'mud', mat: 'soil_organic', state: 'dry_soil', p: Q(E, f, r), r: rr, reset: 10 })); roots('fx_v2_earth_roots_1', E, 9.5, 22.2, 2.4);
+  // GALE (Founder, 23 Dec): three winds on each of the three levels. Up: columns that launch you. Back: gust lanes that shove you toward the hub.
+  // Spin: whirlwinds that whirl you round and throw you. No damage; the wind units themselves are not moved.
+  [[10.5, 19.5, 1.5], [-12, 39.4, 1.3], [12.5, 47.8, 1.2]].forEach(([f, r, rr], k) => stAddCell({ id: 'fx_v2_gale_updraft_' + (k + 1), kind: 'updraft', state: 'updraft', p: Q(E, f, r), r: rr, well: true }));
+  [[0, 21.5, 5.0, 2.4, 0], [0, 40.2, 3.4, 2.4, 1.7], [6.2, 47.8, 3.2, 1.7, 3.4]].forEach(([f, r, L, W2, off], k) => { const d = stP(330 + f, 1); stAddCell({ id: 'fx_v2_gale_gust_' + (k + 1), kind: 'gust', state: 'gust', p: Q(E, f, r), r: 2.2, L, W2, dir: [-d[0], -d[1]], off }); });
+  [[-10, 21.5, 1.5, 1.8], [7, 36.7, 1.3, 0.5], [-8, 48, 1.4, 0.9]].forEach(([f, r, rr, orb], k) => { const q = Q(E, f, r); stAddCell({ id: 'fx_v2_gale_whirl_' + (k + 1), kind: 'whirl', state: 'whirl', p: q.slice(), c0: q, r: rr, orb, off: k * 2.1 }); });
   // destructible caster perches: a 5 m outcrop from the middle terrace, level with the summit
-  [[N, 'fx_l2_v2_canopy_perch', 75, ['fire', 'firestorm', 'magma'], null], [P, 'fx_l2_v2_gantry', 110, ['earth', 'thunder', 'magma'], 'gantry'], [G, 'fx_l2_v2_obsidian_perch', 95, ['water', 'ice', 'steam'], null], [R, 'fx_l2_v2_stone_perch', 90, ['earth', 'magma', 'thunder'], null], [W, 'fx_l2_v2_aqueduct_perch', 85, ['earth', 'thunder'], 'aqueduct'], [E, 'fx_l2_v2_terrace_perch', 90, ['wind', 'sandstorm', 'thunder'], null]].forEach(([i, id, hp, breakers, special]) => {
+  [[N, 'fx_l2_v2_canopy_perch', 75, ['fire', 'firestorm', 'magma'], null], [P, 'fx_l2_v2_gantry', 110, ['earth', 'thunder', 'magma'], 'gantry'], [G, 'fx_l2_v2_obsidian_perch', 95, ['water', 'ice', 'steam'], null], [R, 'fx_l2_v2_stone_perch', 90, ['earth', 'magma', 'thunder'], null], [W, 'fx_l2_v2_aqueduct_perch', 85, ['earth', 'thunder'], 'aqueduct'], [E, 'fx_l2_v2_gale_perch', 85, ['earth', 'sandstorm', 'thunder'], null]].forEach(([i, id, hp, breakers, special]) => {
     const q = Q(i, 11, 41.6), perch = stBox(q[0], q[1], 5, 3.02, 5, 3), D = { zone: ST.zones[i].id, p: q, top: 6.02, boxes: [], perch, id, stairBase: Q(i, 11, 46.5), stairDir: stZP(i, 11, 1) };
     D.cell = stAddCell({ id, kind: 'perch', mat: 'perch', state: 'intact', p: q.slice(), r: 2.7, hp, maxHp: hp, deck: D, info: { breakers, special }, top: 6.02 }); ST_DECKS.push(D); });
   // the Sky Ring: six bridges join the summits over the partitions
@@ -5913,18 +5955,20 @@ function v2Build() {
   for (let i = 0; i < 6; i++) stAddCell({ id: 'fx_v2_wind_well_' + (i + 1), kind: 'updraft', state: 'updraft', p: Q(i, -9, 31.6), r: 1.2, well: true });
   ST.built = true;
 }
-function v2Dummies() { const f = i => stZP(i, 3.5, 20); return { fire: f(2), earth: f(3), poison: f(0), water: stZP(4, 4, 21), wind: [0, 5], electricity: f(1) }; }
+function v2Dummies() { const f = i => stZP(i, 3.5, 20); return { fire: f(2), earth: f(3), poison: f(0), water: stZP(4, 4, 21), wind: stZP(5, 13, 16.5), electricity: f(1) }; }
 function v2Set(on) {               // swap the map; the other one is left exactly as it was
   if (!V2.zones1) V2.zones1 = ST.zones; const was = V2.on && V2.applied; if (was) V2.meshes = ST.meshes; else V2.meshes1 = ST.meshes;
   V2.on = on; V2.applied = on; ST.zones = on ? V2.zones : V2.zones1; ST.R = on ? 51.9 : 44; ST.CAT = on ? 99 : 38.5; ST.meshes = (on ? V2.meshes : V2.meshes1) || {}; ST.zoneNow = null; EV.act = null; EV.shrine = null;
-  for (const id of ARCH_IDS) { const A = ARCH[id]; if (A.zone1 === undefined) A.zone1 = A.zone; A.zone = on && A.zone1 === 'zone_earth' && A.aff === 'poison' ? 'zone_nature' : A.zone1; }   // the poison units' home is the Nature sector in V2
+  for (const id of ARCH_IDS) { const A = ARCH[id]; if (A.zone1 === undefined) A.zone1 = A.zone; A.zone = on ? (A.aff === 'wind' ? 'zone_gale' : A.zone1 === 'zone_earth' ? (A.aff === 'poison' ? 'zone_nature' : 'zone_rock') : A.zone1) : A.zone1; }   // V2 homes: poison → Nature, earth → Earth & Rock, wind → Gale
 }
-const v2Zone = z => v2On() && z === 'zone_earth' ? z : z;
+const v2Zone = (z, id) => !v2On() || !z || z === 'central_hub' ? z : ARCH[id].aff === 'wind' ? 'zone_gale' : z !== 'zone_earth' ? z : ARCH[id].aff === 'poison' ? 'zone_nature' : 'zone_rock';   // a wave's V1 sector → its V2 sector
 
 // ── arena events (survival, V2 only): built from existing fusion terrain, telegraphs and wave upgrades ──
 const EV = { opt: true, act: null, t: 0, next: 14, shrine: null, boon: 0, n: 0, claims: 0 };
-const EV_FORM = { zone_magma: 'magma', zone_power_plant: 'thunder', zone_water: 'ice', zone_rock: 'sandstorm', zone_earth: 'mud', zone_nature: 'miasma' };
-const EV_NAME = { zone_magma: 'ERUPTION', zone_power_plant: 'POWER SURGE', zone_water: 'FLASH FREEZE', zone_rock: 'ROCKSTORM', zone_earth: 'QUAKE', zone_nature: 'SPORE BLOOM' };
+const EV_FORM = { zone_magma: 'magma', zone_power_plant: 'thunder', zone_water: 'ice', zone_rock: 'mud', zone_gale: 'sandstorm', zone_nature: 'miasma' };
+const EV_NAME = { zone_magma: 'ERUPTION', zone_power_plant: 'POWER SURGE', zone_water: 'FLASH FREEZE', zone_rock: 'LANDSLIDE', zone_gale: 'WINDSTORM', zone_nature: 'SPORE BLOOM' };
+const EV_SHRINE_S = 60;
+function v2RuneY(p) { let y = p[1]; if (v2On()) for (const [a, b] of V2_RING) { const g = v2H(p[0] + a * 0.8, p[2] + b * 0.8); if (g > y && g < p[1] + 0.6) y = g; } return y; }
 const evBoon = () => EV.boon > simTime && upgOn();
 function evReset() { EV.act = null; EV.t = 0; EV.next = 14; EV.shrine = null; EV.boon = 0; EV.shrineT = 7; }
 function evStep(dt) {
@@ -5943,17 +5987,18 @@ function evStep(dt) {
     if (!CM.reduced) fx.shake = Math.max(fx.shake, 0.8); EV.act = null; EV.t = 0; EV.next = Math.max(13, 24 - SURV.wave * 1.5) + Math.random() * 4;
   }
   // ascension shrine: a beacon on one summit. Hold it 1.5 s: +20 HP and 14 s of ×1.25 magic with 40 % shorter cooldowns, for both heroes
-  if (!EV.shrine) { EV.shrineT -= dt; if (EV.shrineT <= 0) { let i = Math.floor(Math.random() * 6); if (i === EV.lastS) i = (i + 1) % 6; EV.lastS = i; const q = stZP(i, 0, 48.6); EV.shrine = { i, p: q, y: v2H(q[0], q[1]), hold: 0, t0: simTime }; cmHint(`Shrine lit on the ${ST.zones[i].name.toLowerCase()} summit — hold it for a boon`); } }
+  if (!EV.shrine) { EV.shrineT -= dt; if (EV.shrineT <= 0) { const near = ST.zones.findIndex(z => z.id === stZoneAt(player.pos[0], player.pos[2])); let i = near < 0 ? Math.floor(Math.random() * 6) : (near + Math.floor(Math.random() * 3) + 5) % 6; if (i === EV.lastS) i = (i + 1) % 6; EV.lastS = i; /* Maxel's own sector or a neighbour */ const q = stZP(i, 0, 48.6); EV.shrine = { i, p: q, y: v2H(q[0], q[1]), hold: 0, t0: simTime }; cmHint(`Shrine lit on the ${ST.zones[i].name.toLowerCase()} summit — hold it for a boon`); } }
   else { const S = EV.shrine, on = b => Math.hypot(b.pos[0] - S.p[0], b.pos[2] - S.p[1]) < 2.0 && Math.abs(b.pos[1] - S.y) < 1.2, foe = ENEMIES.some(e => e.alive && e.ar && on(e));
-    if (!foe && !player.dead && on(player)) S.hold += dt; else S.hold = Math.max(0, S.hold - dt * 0.7);
+    S.foe = foe; if (!foe && !player.dead && on(player)) S.hold += dt; else S.hold = Math.max(0, S.hold - dt * 0.7);
     if (S.hold >= 1.5) { EV.boon = simTime + 14; EV.claims++; player.hp = Math.min(CFG.playerHp, player.hp + 20); if (allyStanding()) ally.hp = Math.min(ally.maxHp, ally.hp + 20); addPop('ASCENDED', 'pop melee big', [player.pos[0], player.pos[1] + 2.4, player.pos[2]]); burst([S.p[0], S.y + 1, S.p[1]], 40, 8, [1, 0.85, 0.4]); EV.shrine = null; EV.shrineT = 32; cmHint('ASCENDED: stronger, faster magic for 14 s'); }
-    else if (simTime - S.t0 > 45) { EV.shrine = null; EV.shrineT = 6; } }
+    else if (simTime - S.t0 > EV_SHRINE_S) { EV.shrine = null; EV.shrineT = 6; } }
 }
 function evDraw() {               // telegraphs in the game's own hatched language; beacon and wells as soft light (graphics layer)
   if (!v2On()) return;
   if (EV.act) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const R = (FUSE_FX[EV.act.form] || {}).r || 3; for (const p of EV.act.marks) hatchMark(p[0], tY(p[0], p[1]) + 0.06, p[1], R, markCol(EV.act.form), 0.34, Math.min(1, (simTime - EV.act.t0) / 3)); gl.depthMask(true); gl.disable(gl.BLEND); }
+  if (EV.shrine) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); hatchMark(EV.shrine.p[0], EV.shrine.y + 0.06, EV.shrine.p[1], 2, [1, 0.8, 0.36], 0.4, EV.shrine.hold / 1.5); gl.depthMask(true); gl.disable(gl.BLEND); }   // the pad shows in BASIC graphics too
   if (!(GFX.max > 0)) return;
-  if (EV.shrine) { const S = EV.shrine, k = S.hold / 1.5, c = [1, 0.80, 0.36]; for (let q = 0; q < 3; q++) gNow('streak', [S.p[0], S.y + 9, S.p[1]], 0.35 + q * 0.5, c, 0.5 - q * 0.13, [0, 17, 0]); gNow('rune', [S.p[0], S.y + 0.12, S.p[1]], 2.0, c, 0.9, null, 0.5, simTime * 0.4); gNow('ring', [S.p[0], S.y + 0.14, S.p[1]], 2.0 * k + 0.05, [1, 1, 0.9], k, null, 0.5, 0); gLight([S.p[0], S.y + 1.5, S.p[1]], c, 1.4 + k, 10); }
+  if (EV.shrine) { const S = EV.shrine, k = S.hold / 1.5, c = [1, 0.80, 0.36]; for (let q = 0; q < 3; q++) gNow('streak', [S.p[0], S.y + 15, S.p[1]], 0.7 + q * 0.9, c, 0.75 - q * 0.18, [0, 30, 0]); gNow('rune', [S.p[0], S.y + 0.12, S.p[1]], 2.0, c, 0.9, null, 0.5, simTime * 0.4); gNow('ring', [S.p[0], S.y + 0.14, S.p[1]], 2.0 * k + 0.05, [1, 1, 0.9], k, null, 0.5, 0); gLight([S.p[0], S.y + 1.5, S.p[1]], c, 1.4 + k, 10); }
   if (evBoon()) { gNow('rune', [player.pos[0], player.pos[1] + 0.08, player.pos[2]], 0.95, [1, 0.82, 0.4], 0.55, null, 0.2, simTime); gLight([player.pos[0], player.pos[1] + 1, player.pos[2]], [1, 0.8, 0.4], 0.7, 5); }
 }
 
@@ -5999,7 +6044,7 @@ function v2Meshes() {
   const rock = (o, x, y, z, sx, sy, sz, sd) => { const P = (i, j) => { const th = Math.PI * i / 6, a = j / 8 * 6.2832, k = 0.80 + 0.34 * hs(sd + i * 5.1 + (j % 8) * 2.3); return [x + Math.sin(th) * Math.cos(a) * sx * k, y + (0.5 + 0.5 * Math.cos(th)) * sy * (i ? 1 : 0.98), z + Math.sin(th) * Math.sin(a) * sz * k]; }; for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) { const a = P(i, j), b = P(i, j + 1), d = P(i + 1, j), e = P(i + 1, j + 1), m = [(a[0] + e[0]) / 2 - x, (a[1] + e[1]) / 2 - y - sy * 0.45, (a[2] + e[2]) / 2 - z]; quad(o, a, b, e, d, m); } };
   const cone = (o, x, y, z, r0, r1, h, n = 7, tx = 0, tz = 0) => { for (let j = 0; j < n; j++) { const a = j / n * 6.2832, b = (j + 1) / n * 6.2832, A = [x + Math.cos(a) * r0, y, z + Math.sin(a) * r0], B2 = [x + Math.cos(b) * r0, y, z + Math.sin(b) * r0], C2 = [x + tx + Math.cos(b) * r1, y + h, z + tz + Math.sin(b) * r1], E2 = [x + tx + Math.cos(a) * r1, y + h, z + tz + Math.sin(a) * r1], m = (a + b) / 2; quad(o, A, B2, C2, E2, [Math.cos(m), 0.2, Math.sin(m)]); if (r1 > 0.02) tri(o, [x + tx, y + h, z + tz], C2, E2, UP); } };
   const stone = [], earthR = [], wood = [], leaf = [], shroom = [], glow = [], metal = [], pipe = [], hot = [], fallW = [], fallM = [], aq = [];
-  for (const q of ST.cells) { if (q.kind === 'boulder') rock(q.zone === 'zone_earth' ? earthR : stone, q.p[0], q.box.min[1] - 0.15, q.p[1], (q.box.max[0] - q.box.min[0]) * 0.60, q.box.max[1] - q.box.min[1] + 0.15, (q.box.max[2] - q.box.min[2]) * 0.60, q.p[0]); if (q.kind === 'overhang') for (const b of q.posts) stSlabY(stone, b.min[0], (b.min[2] + b.max[2]) / 2, b.max[0], (b.min[2] + b.max[2]) / 2, 0.6, b.min[1], b.max[1]); }
+  for (const q of ST.cells) { if (q.kind === 'boulder') rock(q.soil ? earthR : stone, q.p[0], q.box.min[1] - 0.15, q.p[1], (q.box.max[0] - q.box.min[0]) * 0.60, q.box.max[1] - q.box.min[1] + 0.15, (q.box.max[2] - q.box.min[2]) * 0.60, q.p[0]); if (q.kind === 'overhang') for (const b of q.posts) stSlabY(stone, b.min[0], (b.min[2] + b.max[2]) / 2, b.max[0], (b.min[2] + b.max[2]) / 2, 0.6, b.min[1], b.max[1]); }
   const mush = (x, y, z, h, R) => { cone(wood, x, y - 0.3, z, 0.55 + R * 0.09, 0.34 + R * 0.04, h + 0.3, 8, 0.2, 0.1); for (const [a, b, k] of [[R, R * 0.93, 0.18], [R * 0.93, R * 0.62, 0.55], [R * 0.62, 0.05, 0.42]]) { const yy = y + h + (a === R ? 0 : a === R * 0.93 ? 0.18 : 0.73) * (R / 3); cone(shroom, x + 0.2, yy, z + 0.1, a, b, k * (R / 3), 12); } cone(glow, x + 0.2, y + h - 0.04, z + 0.1, R * 0.90, R * 0.96, 0.05, 12); };
   for (const q of ST.cells) if (q.tree) mush(q.p[0], tY(q.p[0], q.p[1]), q.p[1], q.tree, 2.6 + q.tree * 0.12);
   for (let k = 0; k < 9; k++) { const q = stP(4 + k * 6.6, 52.0 + hs(k) * 0.6), y = v2H(q[0], q[1]); mush(q[0], y, q[1], 5 + 4 * hs(k * 3), 2.2 + 1.6 * hs(k * 5)); }                               // Nature: a mushroom forest along the rim
@@ -6012,8 +6057,12 @@ function v2Meshes() {
   for (const [f, R0, y0, y1] of [[-16, 33.7, 0, 3], [-3.9 - 1, 43.7, 3, 6], [16.2, 33.7, 0, 3], [15.4, 43.7, 3, 6]]) for (let k = 0; k < 5; k++) { const p = stP(270 + f + k * 0.6, R0), q = stP(270 + f + (k + 1) * 0.6, R0), n = stP(270 + f, 1); quad(fallW, [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0] + n[0] * 0.15, y1 + 0.04, q[1] + n[1] * 0.15], [p[0] + n[0] * 0.15, y1 + 0.04, p[1] + n[1] * 0.15], [-n[0], 0, -n[1]]); }
   for (let k = 0; k <= 8; k++) { const q = stP(270 - 26 + k * 6.5, 52.1), y = v2H(q[0], q[1]); cone(aq, q[0], y, q[1], 0.6, 0.5, 12 - y, 4); if (k < 8) { const e = stP(270 - 26 + (k + 1) * 6.5, 52.1); stSlabY(aq, q[0], q[1], e[0], e[1], 1.5, 11.6, 12.6); for (let j = 0; j < 5; j++) { const u = (j + 0.5) / 5, x = q[0] + (e[0] - q[0]) * u, z = q[1] + (e[1] - q[1]) * u, d = 1.5 * Math.abs(u - 0.5) * 2; stSlabY(aq, x - (e[0] - q[0]) * 0.1, z - (e[1] - q[1]) * 0.1, x + (e[0] - q[0]) * 0.1, z + (e[1] - q[1]) * 0.1, 0.9, 11.6 - d * d * 0.8 - 0.1, 11.65); } } }   // Water: the aqueduct along the rim
   for (let k = 0; k < 9; k++) { const q = stP(182 + k * 6.6, 52.4 + hs(k * 3) * 0.8), y = v2H(q[0], q[1]); rock(stone, q[0], y - 0.4, q[1], 1.0 + hs(k), 5 + 5 * hs(k * 4), 1.0 + hs(k * 2), k * 9); }                                    // Rock: spires
-  for (let k = 0; k < 12; k++) { const q = stP(303 + hs(k * 1.9) * 54, 15 + hs(k * 3.3) * 35), y = v2H(q[0], q[1]); if (y === 1.3) continue; for (let j = 0; j < 3; j++) cone(wood, q[0] + j * 0.12, y - 0.1, q[1], 0.09, 0.02, 0.9 + 0.5 * hs(k + j), 5, hs(k * 7 + j) - 0.5, hs(k * 5 + j) - 0.5); }   // Earth: dead brush
-  for (const [n, o] of Object.entries({ stone, earthR, wood, leaf, shroom, glow, metal, pipe, hot, fallW, fallM, aq })) M[n] = makeMesh(o); M.glow.flat = M.fallW.flat = M.fallM.flat = M.ring.flat = M.hub.flat = true;
+  for (let k = 0; k < 12; k++) { const q = stP(183 + hs(k * 1.9) * 54, 15 + hs(k * 3.3) * 35), y = v2H(q[0], q[1]); if (y === 1.3) continue; for (let j = 0; j < 3; j++) cone(wood, q[0] + j * 0.12, y - 0.1, q[1], 0.09, 0.02, 0.9 + 0.5 * hs(k + j), 5, hs(k * 7 + j) - 0.5, hs(k * 5 + j) - 0.5); }   // Earth: dead brush
+  const gale = [], sail = [];   // Gale: windmill towers along the rim, stone arches, floating rocks out of reach, wind-bent grass
+  V2.mills = [[-20, 51.6, 9], [0, 52.6, 11], [20, 51.6, 9]].map(([f, r, h]) => { const q = stP(330 + f, r), n = stP(330 + f, 1), y = v2H(q[0], q[1]); cone(gale, q[0], y - 0.2, q[1], 1.15, 0.65, h, 9); cone(sail, q[0], y + h - 0.2, q[1], 0.95, 0.05, 1.3, 9); return { p: [q[0] - n[0] * 1.15, y + h - 0.6, q[1] - n[1] * 1.15], a: Math.atan2(n[0], n[1]), h }; });
+  for (let k = 0; k < 10; k++) { const q = stP(306 + k * 5.2, 47 + 5 * hs(k * 3)); rock(gale, q[0], 14 + 5 * hs(k * 5), q[1], 0.8 + 1.3 * hs(k), 1.0 + 1.6 * hs(k * 7), 0.8 + 1.2 * hs(k * 2), k * 11); }
+  for (let k = 0; k < 46; k++) { const q = stP(303 + hs(k * 1.9) * 54, 14 + hs(k * 3.3) * 36), y = v2H(q[0], q[1]); if (y === 1.3 || Math.abs(y % 3) > 0.4 && Math.abs(y % 3) < 2.7) continue; const n = stP(330, 1); for (let j = 0; j < 4; j++) cone(leaf, q[0] + j * 0.13, y - 0.05, q[1] + hs(k + j) * 0.3, 0.05, 0.01, 0.45 + 0.35 * hs(k + j), 4, -n[0] * 0.35, -n[1] * 0.35); }
+  for (const [n, o] of Object.entries({ gale, sail, stone, earthR, wood, leaf, shroom, glow, metal, pipe, hot, fallW, fallM, aq })) M[n] = makeMesh(o); M.glow.flat = M.fallW.flat = M.fallM.flat = M.ring.flat = M.hub.flat = true;
   const th = []; for (let k = 0; k < 34; k++) { const a = hs(k * 1.3) * 6.283, q = Math.sqrt(hs(k * 2.7)) * 0.95; cone(th, Math.cos(a) * q, 0, Math.sin(a) * q, 0.015, 0.11, 0.5 + 0.7 * hs(k * 3.9), 4, (hs(k * 5) - 0.5) * 0.25, (hs(k * 6) - 0.5) * 0.25); } M.thicket = makeMesh(th);
   M.v2 = true; ST.meshes = M;
 }
@@ -6025,6 +6074,8 @@ function v2DrawLand() {
   draw(I, [0.40, 0.37, 0.36], m(17), M.part); draw(I, [0.52, 0.48, 0.45], m(13), M.cap); draw(I, [0.42, 0.33, 0.25], m(13), M.bridge);
   draw(I, [0.42, 0.38, 0.35], m(17), M.stone); draw(I, [0.45, 0.33, 0.22], m(17), M.earthR); draw(I, [0.38, 0.29, 0.21], m(17), M.wood); draw(I, [0.22, 0.38, 0.14], m(11), M.leaf); draw(I, [0.52, 0.20, 0.34], m(11), M.shroom); draw(I, [0.45, 0.95, 0.75], 0, M.glow, 0.75);
   draw(I, [0.42, 0.46, 0.53], m(16), M.metal); draw(I, [0.55, 0.36, 0.22], m(16), M.pipe); draw(I, [0.13, 0.10, 0.12], m(17), M.hot); draw(I, [0.50, 0.54, 0.55], m(13), M.aq);
+  draw(I, [0.62, 0.64, 0.64], m(17), M.gale); draw(I, [0.62, 0.30, 0.22], 0, M.sail);
+  for (const w of V2.mills || []) if (stInView(w.p[0], w.p[2], 5, 14)) for (let k = 0; k < 4; k++) { const an = simTime * (CM.reduced ? 0.4 : 1.7) + k * Math.PI / 2, B0 = mul(mul(mT(w.p[0], w.p[1], w.p[2]), mRY(w.a)), mRZ(an)); draw(mul(mul(B0, mT(0, 1.9, 0)), mS(0.12, 3.6, 0.1)), [0.36, 0.28, 0.22], 0); draw(mul(mul(B0, mT(0.42, 2.3, 0)), mS(0.75, 2.6, 0.05)), [0.88, 0.86, 0.78], 0); }
   draw(I, [0.35, 0.62, 0.85], m(18), M.fallW, q ? 0 : 0.4); draw(I, [1, 0.4, 0.08], m(19), M.fallM, q ? 0 : 0.8);
 }
 // discs that follow the land (residues, bogs, roots …): one small mesh per cell, rebuilt when it moves, recycled when it is gone
@@ -6346,7 +6397,7 @@ function mirrorInit(e) {
   e.facing = Math.atan2(player.pos[0] - e.pos[0], player.pos[2] - e.pos[2]);
 }
 function mirrorSeen() {                     // what Maxel is doing now — stored, and only read back 0.30 s later
-  if (CM.seenT === simTime) return; CM.seenT = simTime;
+  if (CM.seenT === simTime) return; if (CM.seen && simTime - CM.seenT > 0.1) CM.seen.length = 0; CM.seenT = simTime;   // nobody was watching for a while: do not act on that old picture of Maxel
   const B = CM.seen || (CM.seen = []), atk = !!melee.active, cast = anim.castT > 0;
   B.push({ t: simTime, pos: player.pos.slice(), vel: player.vel.slice(), atk, atkStart: atk && !CM.seenAtk, cast, castStart: cast && !CM.seenCast, dodge: player.dodgeT >= 0 && player.dodgeT < CFG.dodgeTime, hp: player.hp, comboTarget: melee.active && melee.target ? melee.target.id : null, comboN: melee.combo || 0 });
   CM.seenAtk = atk; CM.seenCast = cast;
@@ -6401,7 +6452,7 @@ function mirrorCast(e, S, why) {
   }
   if (!form) return false;
   const last = e.castTimes[form]; e.minGap = Math.min(e.minGap || 99, last !== undefined ? simTime - last - CM_FORMS[form].cooldown_s : 99);
-  e.castTimes[form] = simTime; e.castN++; e.mCd[form] = CM_FORMS[form].cooldown_s; e.castLock = 0.6; e.formsCast[form] = (e.formsCast[form] || 0) + 1;
+  e.castTimes[form] = simTime; e.castN++; e.mCd[form] = CM_FORMS[form].cooldown_s; e.castLock = e.castMax = Math.max(MAGIC_CD.base, CM_FORMS[form].cooldown_s * 1.5); e.formsCast[form] = (e.formsCast[form] || 0) + 1;
   if (kind === 'lob') e.chemCasts++; if (why === 'punish') e.punishes++;
   const dmg = +(CM_FORMS[form].damage_profile.direct_dmg / 10 * MIRROR.k).toFixed(1);
   const atk = kind === 'bolt' ? { k: 'bolt', el: form, dmg, speed: 26, windup: why === 'punish' ? 0.2 : 0.32, cd: 0 }
@@ -6442,7 +6493,7 @@ function mirrorStep(e, dt, speed) {
   if (e.mode === 'press') {
     if (d < 1.8 && e.comboCd <= 0) { mirrorComboStart(e); return; }
     if (d > 1.9 && d < 3.4 && (e.mCd.feint || 0) <= 0) { e.mCd.feint = 2.4; if (e.forceFeint || (!e.forceReact && Math.random() < 0.4)) { e.state = 'feint'; e.t = 0; e.feints++; return; } }
-    if (d > 7 && e.castLock <= 0 && mirrorCast(e, S, 'range')) return;
+    if (d > 7 && e.castLock <= 0 && !(e.punishUntil > simTime) && mirrorCast(e, S, 'range')) return;   // one shared cooldown now: after a feint he saves the spell for the dodge
     want = [dx / d, dz / d];
   } else {
     if (e.castLock <= 0 && mirrorCast(e, S, 'space')) return;
@@ -6578,6 +6629,7 @@ function allyCombo(dt, T) {
     else { ally.combo = null; ally.state = 'follow'; ally.t = 0; ally.comboCd = C.step >= 6 ? 1.4 : 0.6; }
   }
 }
+const MAGIC_CD = { base: 3.0, min: 1.8 };   // Founder (23 Dec): the AI ally and Mirror Maxel wait 3 s after ANY spell (longer forms 1.5× their own cooldown). Faster Magic shortens the ally's, never under 1.8 s
 function allyCast(id, to, lockId, why) {
   const F = CM_FORMS[id]; if (!F || !CM.ready || (ally.mCd[id] || 0) > 0 || ally.castLock > 0) return false;
   const from = [ally.pos[0], ally.pos[1], ally.pos[2]];
@@ -6588,7 +6640,7 @@ function allyCast(id, to, lockId, why) {
   const impactAt = (ph.charge.duration + ph.cast_travel.duration) / rmScale, lingerEnd = (ph.charge.duration + ph.cast_travel.duration + ph.impact.duration + ph.linger.duration) / rmScale;
   const P = cmPlayVFX(id, from, t, rmScale);
   CM.casts.push({ id, from, to: t, t: 0, impactAt, lingerEnd, hit: false, lockId: lockId || null, P, travelAt: ph.charge.duration / rmScale, rootY: P ? P.en.root.position.y : from[1], by: 'ally' });
-  ally.mCd[id] = F.cooldown_s * upgCd(); ally.castLock = Math.max(1.2, F.cooldown_s) * upgCd();   // Founder (22 Dec): one shared magic cooldown, so he can't chain different spells back to back
+  ally.mCd[id] = F.cooldown_s * upgCd(); ally.castLock = ally.castMax = Math.max(MAGIC_CD.min, Math.max(MAGIC_CD.base, F.cooldown_s * 1.5) * upgCd());
   ally.facing = Math.atan2(t[0] - from[0], t[2] - from[2]); ally.castAnim = 0.25;
   ally.st.casts++; ally.st.formsCast[id] = (ally.st.formsCast[id] || 0) + 1; if (why === 'detonate') ally.st.detonations++;
   mpEvent('cast_event', { actor_id: 'ally', form_id: id, to: t.map(v => +v.toFixed(2)), why: why || 'attack' });
@@ -6660,7 +6712,7 @@ function allyOrbGoal() {                                     // hurt and nothing
   return best;
 }
 function allyStep(dt) {
-  if (!allyActive()) return;
+  if (!allyActive() || ally.whirl) return;
   mirrorSeen(); allySeenRecord();
   const A = ally; A.t += dt; A.flash = Math.max(0, A.flash - dt * 4); A.castAnim = Math.max(0, (A.castAnim || 0) - dt);
   for (const k in A.mCd) A.mCd[k] -= dt;
@@ -6798,6 +6850,7 @@ function archStep(e, dt) {
   if (A.healInWater && ST.cells.some(c => (c.kind === 'shallow') && c.state === 'calm' && Math.hypot(e.pos[0] - c.p[0], e.pos[2] - c.p[1]) < c.r) && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + A.healInWater * dt); e.healing = 0.3; }
   if (A.cloak && !(e.cloakAt > simTime) && e.state !== 'dead' && e.hp < e.maxHp * 0.75) { e.cloakAt = simTime + A.cloak; stCloud('toxic_miasma', [e.pos[0], e.pos[2]], 3.2, 4); }
   if (A.trail && e.grounded && (e.trailT -= dt) <= 0 && e.state === 'chase') { e.trailT = 1.6; stResidue(A.trail, [e.pos[0], e.pos[2]], 1.6); }
+  if (e.whirl) return;   // carried by a Gale whirlwind (galeStep moves it)
   if (e.spin) { archSpinStep(e, dt); return; }
   if (e.reelT > 0) { archReelStep(e, dt); return; }
   if (e.knockT > 0) {                                      // yanked / knocked / pushed / launched: ballistic, no steering
@@ -7088,15 +7141,15 @@ function survStep(dt) {
   if (SURV.state === 'breather' && !SURV.pick && SURV.t >= (SURV.wave === 0 ? 2 : 4)) {
     stResetAll();                                                 // terrain cleanup between waves
     const W = waveDef(SURV.wave);
-    for (const [id, n, zone, deck] of W.spawn) for (let i = 0; i < n; i++) {
-      let at = null;
+    for (const [id, n, zone0, deck] of W.spawn) for (let i = 0; i < n; i++) {
+      let at = null; const zone = v2Zone(zone0, id);
       if (zone === 'central_hub') { const a = Math.atan2(player.pos[0], player.pos[2]) + Math.PI + i * 0.8; at = [Math.sin(a) * 7, Math.cos(a) * 7]; }   // the rival appears across the hub from Maxel
       else if (zone) { const zi = ST.zones.findIndex(z => z.id === zone); at = stZP(zi, (i * 11) - 5, 24); }
       archSpawn(id, at, true, deck || null);
     }
     if (MP.coop && ally) {                                         // VIOLET §2: +1 spawn per 4 solo spawns (a copy of the wave's most numerous regular unit)
       const solo = W.spawn.reduce((a, q) => a + q[1], 0), extra = Math.floor(solo / 4), reg = W.spawn.filter(q => !ARCH[q[0]].miniBoss).sort((a, b) => b[1] - a[1])[0];
-      for (let i = 0; i < extra && reg; i++) { const zi = reg[2] && reg[2] !== 'central_hub' ? ST.zones.findIndex(z => z.id === reg[2]) : -1; archSpawn(reg[0], zi >= 0 ? stZP(zi, 12 + i * 6, 26) : null, true, reg[3] || null); }
+      for (let i = 0; i < extra && reg; i++) { const zi = reg[2] && reg[2] !== 'central_hub' ? ST.zones.findIndex(z => z.id === v2Zone(reg[2], reg[0])) : -1; archSpawn(reg[0], zi >= 0 ? stZP(zi, 12 + i * 6, 26) : null, true, reg[3] || null); }
       mpEvent('wave_sync', { wave: SURV.wave + 1, solo, extra });
     }
     SURV.state = 'fight'; SURV.t = 0; cmHint(SURV.wave < WAVES.length ? `Wave ${SURV.wave + 1}: ${W.label}` : `Round ${SURV.wave + 1} · ${W.label} · HP ×${roundHpMult(SURV.wave + 1).toFixed(2)}`); cmHud();
@@ -7197,7 +7250,7 @@ function stFloorOf(c) {
   if (c.kind === 'res') return 'floor_' + c.el;
   if (c.kind === 'fuse') return FUSE_FLOOR[c.fuse] || 'floor_' + CM_FORMS[c.fuse].elements[0];
   if (c.kind === 'cover') return 'surf_rock';
-  if (c.kind === 'updraft') return 'floor_wind';
+  if (c.kind === 'updraft' || c.kind === 'gust' || c.kind === 'whirl') return 'floor_wind';
   const S = c.state;
   switch (c.kind) {
     case 'shallow': case 'deep': case 'fall': return S === 'ice_sheet' || S === 'ice_wall' ? 'surf_ice' : S === 'electrified_water' || S === 'ripple' ? 'floor_electricity' : S === 'toxic_water' ? 'floor_poison' : S === 'basalt_step' ? 'surf_rock' : 'floor_water';
@@ -7219,7 +7272,7 @@ function stFloorAt(at, R) {
   if (cells.length) return { floor: stFloorOf(cells[0]), cell: cells[0], cloud: cl || null };
   if (cl) return { floor: 'surf_gas_cloud', cell: cl, cloud: cl };
   // Founder playtest: the bare zone floor counts too — the Earth zone is living soil, the Rock zone is stone
-  const zf = { zone_earth: 'floor_earth', zone_nature: 'floor_earth', zone_rock: 'surf_rock' }[stZoneAt(at[0], at[2])];
+  const zf = { zone_earth: 'floor_earth', zone_nature: 'floor_earth', zone_rock: 'surf_rock', zone_gale: 'floor_wind' }[stZoneAt(at[0], at[2])];
   if (zf && at[1] - tY(at[0], at[2]) < 1.6) return { floor: zf, cell: { p: [at[0], at[2]], y: tY(at[0], at[2]) }, cloud: null, bare: true };
   return null;
 }
@@ -7246,11 +7299,69 @@ function stV2(formId, at, R, dir, handled, F0) {
   else { const el = CM_FORMS[formId].elements[0]; if (RES_DUR[el]) stResidue(el, p, 2.4); }
   return ST.v2Last;
 }
+// ── Gale sector winds. One clock per lane: calm 2.4 s → warning 0.8 s → blow 2.0 s ──
+const GUST = { calm: 2.4, warn: 0.8, blow: 2.0, push: 9.5 }, WHIRL = { hold: 1.25, turns: 1.5 };
+// Founder (23 Dec): any spell that lands in a wind zone changes the wind. A base element fuses with it (canon wind pairs); a fusion is carried as it is; Wind clears it.
+const WIND_MIX = { fire: 'firestorm', earth: 'sandstorm', poison: 'miasma', water: 'ice', electricity: 'thunder' }, INFUSE_S = 10;
+const WIND_KIND = { gust: 'GALE', whirl: 'TORNADO', updraft: 'UPDRAFT' };
+const windCell = c => c.kind === 'gust' || c.kind === 'whirl' || c.kind === 'updraft' && c.well;
+function infused(c) { return c.inf && c.infT > simTime ? c.inf : null; }
+function windInfuse(c, f, by) {
+  if (!windCell(c) || c.infIcd > simTime) return false; c.infIcd = simTime + 0.4;
+  const F = WIND_MIX[f] || (f === 'wind' ? null : f); by = by || CM.actorNow || 'p1';
+  c.inf = F; c.infBy = by; c.infT = F ? simTime + INFUSE_S : 0; c.infTick = 0; ST.infusions = (ST.infusions || 0) + (F ? 1 : 0); stLog(c, 'infuse');
+  if (heroFriendly(player, by)) for (const b of stBodies()) if (b.whirl && b.whirl.c === c && (b === player || b === ally)) whirlEnd(b, false);
+  addPop(F ? CM_FORMS[F].name.toUpperCase() + ' ' + WIND_KIND[c.kind] : 'WIND CLEARED', 'pop melee', [c.p[0], v2H(c.p[0], c.p[1]) + 4.4, c.p[1]]);
+  if (F) burst([c.p[0], v2H(c.p[0], c.p[1]) + 1, c.p[1]], CM.reduced ? 12 : 30, 7, hex3(CM_COL(F))); return true;
+}
+function inLane(c, x, z, pad = 0) { const u = x - c.p[0], v = z - c.p[1]; return Math.abs(u * c.dir[0] + v * c.dir[1]) <= c.L + pad && Math.abs(u * c.dir[1] - v * c.dir[0]) <= c.W2 + pad; }
+function inWind(c, x, z, y) { if (Math.abs(y - v2H(c.p[0], c.p[1])) > 3.4) return false; return c.kind === 'gust' ? inLane(c, x, z) : Math.hypot(x - c.p[0], z - c.p[1]) < (c.kind === 'whirl' ? c.r * 1.6 : c.r * 1.3) + 0.3; }
+function windBurn(c, dt) {            // what an infused wind does to whoever is in it, from the fusion's own elements
+  const F = infused(c); if (!F) return; c.infTick -= dt; if (c.infTick > 0) return; c.infTick = 0.5;
+  const E = CM_FORMS[F].elements.filter(e => e !== 'wind'), has = e => E.includes(e), was = CM.actorNow; CM.actorNow = c.infBy;
+  const o = { els: E, dot: has('fire') ? 'fire' : has('poison') ? 'poison' : null }, dmg = F === 'ice' ? 8 : has('fire') ? 14 : has('electricity') ? 12 : 10;
+  for (const b of stBodies()) { if (b.ar && b.T.static || !inWind(c, b.pos[0], b.pos[2], b.pos[1])) continue; const p = Object.assign({}, o); c.zap = c.zap || new Map(); const k = b === player ? 'p1' : b === ally ? 'ally' : b.id;
+    if (!(c.zap.get(k) > simTime)) { if (F === 'ice') { p.freeze = 0.9; c.zap.set(k, simTime + 3); } else if (has('electricity')) { p.stun = 0.5; c.zap.set(k, simTime + 2); } }
+    stHurtBody(b, dmg, p); ST.windHits = (ST.windHits || 0) + 1; if (b.ar && b.cm && b.alive && (F === 'sandstorm' || F === 'mud')) stTick(b, { slow: 0.6 }, 0); }
+  CM.actorNow = was;
+}
+function gustPhase(c) { if (infused(c)) return [2, 0.5]; const T = GUST.calm + GUST.warn + GUST.blow, t = (simTime + c.off) % T; return t < GUST.calm ? [0, t / GUST.calm] : t < GUST.calm + GUST.warn ? [1, (t - GUST.calm) / GUST.warn] : [2, (t - GUST.calm - GUST.warn) / GUST.blow]; }
+function galeMoves(b) { return b === player ? !player.dead && !player.hang : b === ally ? true : !!b.ar && !b.T.static && !b.spin && !(b.ar.aff === 'wind') && !bodyImmune(b, ['wind']); }
+function galeShift(b, dx, dz) {               // moved by wind: still stopped by cliffs, partitions and stone
+  const ox = b.pos[0], oz = b.pos[2], R = b === player ? CFG.radius : b.r || 0.42; b.pos[0] += dx; b.pos[2] += dz; v2Slide(b.pos, ox, oz, R, 0.45); pushOutBoxes(b.pos, R);
+}
+function whirlEnd(b, fling) {
+  const w = b.whirl; if (!w) return; b.whirl = null; b.whirlAt = simTime + 2.5; if (!fling) return;
+  const tx = -Math.sin(w.a), tz = Math.cos(w.a);
+  if (b === player) { player.vel = [tx * 9, 7.5, tz * 9]; player.grounded = false; } else { b.vel = [tx * 9, tz * 9]; b.vy = 7; b.grounded = false; b.knockT = Math.max(b.knockT || 0, 0.5); b.softLand = true; }
+}
+function galeStep(dt) {
+  if (!v2On()) return;
+  for (const k of CM.casts) if (!k.hit && k.t >= k.travelAt) { const u = Math.min(1, (k.t - k.travelAt) / Math.max(0.05, k.impactAt - k.travelAt)), x = k.from[0] + (k.to[0] - k.from[0]) * u, z = k.from[2] + (k.to[2] - k.from[2]) * u, y = k.from[1] + 1.1 + (k.to[1] - k.from[1] - 1.1) * u;   // a spell flying through a whirlwind is caught by it
+    for (const c of ST.cells) if (c.kind === 'whirl' && k.windC !== c && inWind(c, x, z, y)) { k.windC = c; windInfuse(c, k.id, k.by || 'p1'); } }
+  for (const c of ST.cells) if (windCell(c)) windBurn(c, dt);
+  for (const c of ST.cells) {
+    if (c.kind === 'whirl') { const t = simTime * 0.55 + c.off, hot = infused(c) && (c.infBy === 'p1' || c.infBy === 'ally'); let g = [c.c0[0] + Math.cos(t) * c.orb, c.c0[1] + Math.sin(t) * c.orb], v = 2.6;
+      if (hot) { let bd = 11; for (const e of ENEMIES) if (e.alive && e.ar && !e.T.static) { const d = Math.hypot(e.pos[0] - c.c0[0], e.pos[2] - c.c0[1]); if (d < bd && Math.abs(v2H(e.pos[0], e.pos[2]) - v2H(c.c0[0], c.c0[1])) < 0.7) { bd = d; g = [e.pos[0], e.pos[2]]; v = 3.4; } } }   // a storm Maxel made hunts the nearest enemy on its own level
+      { const dx = g[0] - c.p[0], dz = g[1] - c.p[1], l = Math.hypot(dx, dz), m = Math.min(l, v * dt); if (l > 1e-6) { const nx = c.p[0] + dx / l * m, nz = c.p[1] + dz / l * m; if (Math.abs(v2H(nx, nz) - v2H(c.c0[0], c.c0[1])) < 0.7) { c.p[0] = nx; c.p[1] = nz; } } }
+      for (const b of stBodies()) if (!b.whirl && galeMoves(b) && !(infused(c) && heroFriendly(b, c.infBy)) && !(b.whirlAt > simTime) && Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) < c.r && Math.abs(b.pos[1] - v2H(c.p[0], c.p[1])) < 1.6 && !(b === player && (player.dodgeT >= 0 || melee.active))) { b.whirl = { c, t: 0, a: Math.atan2(b.pos[2] - c.p[1], b.pos[0] - c.p[0]) }; ST.whirls = (ST.whirls || 0) + 1; if (b === player) cmHint('Whirlwind! DODGE to break free'); } }
+    if (c.kind === 'gust') { const [ph, u] = gustPhase(c); if (ph !== 2) continue; const k = Math.min(1, u * 6, (1 - u) * 6);
+      for (const b of stBodies()) { if (b.whirl || !galeMoves(b) || infused(c) && heroFriendly(b, c.infBy)) continue; const x = b.pos[0] - c.p[0], z = b.pos[2] - c.p[1], along = x * c.dir[0] + z * c.dir[1], side = Math.abs(x * c.dir[1] - z * c.dir[0]);
+        if (Math.abs(along) > c.L || side > c.W2 || b.pos[1] - v2H(b.pos[0], b.pos[2]) > 3) continue;
+        const f = GUST.push * k * dt * (b.mArmor > 0 && !(b.shatterT > 0) ? 0.35 : 1); galeShift(b, c.dir[0] * f, c.dir[1] * f); if (b === player) { ST.gusts = (ST.gusts || 0) + 1; ST.gustT = simTime; } } }
+  }
+  for (const b of stBodies()) if (b.whirl) { const w = b.whirl; w.t += dt; w.a += WHIRL.turns * 6.283 * dt;
+    if (Math.hypot(b.pos[0] - w.c.p[0], b.pos[2] - w.c.p[1]) > 4 || b === ally && ally.downed || b === player && (player.dodgeT >= 0 || player.dead || player.hang)) { whirlEnd(b, false); continue; }
+    const rad = 0.9, y = v2H(w.c.p[0], w.c.p[1]) + Math.min(1.1, w.t * 2.2), tx = w.c.p[0] + Math.cos(w.a) * rad, tz = w.c.p[1] + Math.sin(w.a) * rad, k = Math.min(1, 14 * dt);
+    galeShift(b, (tx - b.pos[0]) * k, (tz - b.pos[2]) * k); b.pos[1] = Math.max(v2H(b.pos[0], b.pos[2]), b.pos[1] + (y - b.pos[1]) * k); b.facing = wrapAngle((b.facing || 0) + WHIRL.turns * 6.283 * dt);
+    if (b === player) { player.vel = [0, 0, 0]; player.grounded = false; } else { b.vel = [0, 0]; b.vy = 0; b.grounded = false; }
+    if (w.t >= WHIRL.hold) whirlEnd(b, true); }
+}
 function stUpdraftStep(dt) {                                  // Vertical Updraft: launches whoever steps in (Maxel can vault to a perch)
   for (const c of ST.cells) if (c.kind === 'updraft') for (const b of stBodies()) {
     if (Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) > c.r || (b.upT || 0) > simTime) continue;
     if (c.well && (Math.abs(b.pos[1] - v2H(c.p[0], c.p[1])) > 1 || b !== player && b !== ally && !b.ar)) continue;   // V2 wind well
-    b.upT = simTime + 1.2;
+    if (c.well && b.ar && b.ar.aff === 'wind') continue; b.upT = simTime + 1.2;
     if (b === player) { player.vel[1] = Math.max(player.vel[1], 13.5); player.grounded = false; ST.updrafts = (ST.updrafts || 0) + 1; }
     else if (b.ar && !b.T.static && !bodyImmune(b, ['wind']) && !(b.mArmor > 0 && !(b.shatterT > 0))) { b.vy = 9; b.grounded = false; b.knockT = Math.max(b.knockT || 0, 0.6); b.vel = [0, 0]; b.softLand = true; }
   }
@@ -7340,13 +7451,17 @@ void main(){ float r = length(v), m = 0.0, body = 0.0; vec3 q = c.rgb;
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) GFX.noSh = true;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null);
     GFX.ok = true;
-    let saved = null; try { saved = localStorage.getItem('mycelium_gfx'); } catch (_) {} if (saved === '0') GFX.level = GFX.max = 0;
+    let saved = null; try { saved = localStorage.getItem('mycelium_gfx2'); } catch (_) {} if (saved === '0') GFX.level = GFX.max = 0;
   } catch (e) { console.error('graphics pass off: ' + e.message); GFX.ok = false; GFX.level = GFX.max = 0; gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   gfxLabel(); cmRestoreGL();
 }
 function v2Label() { const m = document.getElementById('mMap'), v = document.getElementById('mEv'); if (m) m.textContent = 'Arena map: ' + (V2.on ? 'V2' : 'V1'); if (v) v.textContent = 'Arena events: ' + (EV.opt ? 'ON' : 'OFF'); }
-function gfxLabel() { const el = document.getElementById('mGfx'); if (el) el.textContent = 'Graphics: ' + (GFX.max ? 'HIGH' : 'BASIC'); }
-function gfxToggle() { if (!GFX.ok) return; GFX.max = GFX.max ? 0 : 2; GFX.level = GFX.max; GFX.P.length = 0; try { localStorage.setItem('mycelium_gfx', GFX.max ? '2' : '0'); } catch (_) {} gfxLabel(); }
+function gfxLabel() {
+  const el = document.getElementById('mGfx'), t = !GFX.ok ? 'BASIC (this device)' : !GFX.max ? 'BASIC' : GFX.level < GFX.max ? 'HIGH (lighter: running slow)' : 'HIGH'; if (el) el.textContent = 'Graphics: ' + t;
+  const b = document.getElementById('buildTag'); if (b) { b.dataset.t = b.dataset.t || b.textContent; b.textContent = b.dataset.t + ' · ' + t; }
+}
+window.addEventListener('load', () => gfxLabel());
+function gfxToggle() { if (!GFX.ok) return; GFX.max = GFX.max ? 0 : 2; GFX.level = GFX.max; GFX.P.length = 0; perfCap.slow = perfCap.good = perfCap.back = 0; try { localStorage.setItem('mycelium_gfx2', GFX.max ? '2' : '0'); } catch (_) {} gfxLabel(); }
 
 // ── soft particles ──
 function gP(kind, p, v, life, size, col, o) {
@@ -7425,7 +7540,7 @@ function gfxStep() {
     const F = CM_FORMS[c.id], C = gPal(c.id); let m = GFX.seen.get(c); if (!m) GFX.seen.set(c, m = { ch: 0, hit: 0 });
     const L = Math.hypot(c.to[0] - c.from[0], c.to[2] - c.from[2]) || 1, d = [(c.to[0] - c.from[0]) / L, 0, (c.to[2] - c.from[2]) / L], hand = [c.from[0] + d[0] * 0.5, c.from[1] + 1.15, c.from[2] + d[2] * 0.5];
     if (m.gy === undefined) m.gy = cmGroundAt(c.to[0], c.to[2], c.to[1] + 0.2);
-    if (!m.ch) { m.ch = 1; gP('rune', [c.from[0], c.from[1] + 0.07, c.from[2]], [0, 0, 0], Math.max(0.45, c.impactAt), 1.15, C.a, { g: 0.5, a: 0.9 }); if (F.delivery !== 'projectile' && F.delivery !== 'beam_arc') gP('rune', [c.to[0], m.gy + 0.1, c.to[2]], [0, 0, 0], Math.max(0.4, c.impactAt), F.aoe_radius_m, C.a, { a: 0.85, in: 0.2 }); }
+    if (!m.ch) { m.ch = 1; gP('rune', [c.from[0], v2RuneY(c.from) + 0.07, c.from[2]], [0, 0, 0], Math.max(0.45, c.impactAt), 1.15, C.a, { g: 0.5, a: 0.9 }); if (F.delivery !== 'projectile' && F.delivery !== 'beam_arc') gP('rune', [c.to[0], m.gy + 0.1, c.to[2]], [0, 0, 0], Math.max(0.4, c.impactAt), F.aoe_radius_m, C.a, { a: 0.85, in: 0.2 }); }
     if (!c.hit) {
       if (c.t < c.travelAt) { const w = c.t / Math.max(0.01, c.travelAt); gNow('glow', hand, 0.3 + 0.6 * w, C.a, 0.8); gNow('glow', hand, 0.1 + 0.2 * w, C.c, 1); gLight(hand, C.a, 1.3 * w, 5);
         if (gR() < dt * 60) { const v = [gS(), gS(), gS()]; gP('streak', [hand[0] + v[0] * 0.9, hand[1] + v[1] * 0.9, hand[2] + v[2] * 0.9], v.map(q => -q * 4), 0.2, 0.03, C.b, { st: 0.08, dr: 0 }); } }
@@ -8855,7 +8970,7 @@ requestAnimationFrame(frame);
 
 // ───────────────────────── test hooks (read-only state + deterministic clock) ─────────────────────────
 window.__mycelium = {
-  v2: { h: (x, z) => v2H(x, z), on: () => V2.on, set: on => { v2Set(on); setScene('arena'); }, ev: () => ({ act: EV.act && { z: EV.act.z, form: EV.act.form, marks: EV.act.marks.map(m => m.slice()), t: +(simTime - EV.act.t0).toFixed(2) }, n: EV.n, shrine: EV.shrine && { p: EV.shrine.p, y: EV.shrine.y, hold: EV.shrine.hold }, claims: EV.claims, boon: evBoon(), mag: upgMag(), cd: upgCd() }), evSet: o => Object.assign(EV, o), pools: () => V2.pools.map(p => ({ ...p })), free: (x, z, r = 0.42) => v2Free(x, z, r, v2H(x, z) + 0.45), ground: (x, z, y) => v2Ground(x, z, y), look: (y, p) => { cam.yaw = y; cam.pitch = p; } },
+  v2: { h: (x, z) => v2H(x, z), on: () => V2.on, set: on => { v2Set(on); setScene('arena'); }, ev: () => ({ act: EV.act && { z: EV.act.z, form: EV.act.form, marks: EV.act.marks.map(m => m.slice()), t: +(simTime - EV.act.t0).toFixed(2) }, n: EV.n, shrine: EV.shrine && { p: EV.shrine.p, y: EV.shrine.y, hold: EV.shrine.hold }, claims: EV.claims, boon: evBoon(), mag: upgMag(), cd: upgCd() }), evSet: o => Object.assign(EV, o), gale: () => ({ cells: ST.cells.filter(c => ['gust', 'whirl'].includes(c.kind) || c.kind === 'updraft' && c.id.includes('gale')).map(c => ({ id: c.id, kind: c.kind, p: c.p.slice(), r: c.r, dir: c.dir, L: c.L, phase: c.kind === 'gust' ? gustPhase(c) : null, inf: infused(c), by: c.infBy || null })), gusts: ST.gusts || 0, whirls: ST.whirls || 0, infusions: ST.infusions || 0, hits: ST.windHits || 0, inWhirl: !!player.whirl }), pools: () => V2.pools.map(p => ({ ...p })), free: (x, z, r = 0.42) => v2Free(x, z, r, v2H(x, z) + 0.45), ground: (x, z, y) => v2Ground(x, z, y), look: (y, p) => { cam.yaw = y; cam.pitch = p; } },
   mirrorCam: d => { MXL.mcam = d; },
   maxel: o => { if (o) Object.assign(MXL.dbg, o); return { ok: MXL.ok, tris: MXL.n / 3, buildMs: MXL.ms, drop: MXL.drop, lo: MXL.lo, pose: MXL.cur }; },
   gfx: () => ({ ok: GFX.ok, level: GFX.level, max: GFX.max, particles: GFX.n, lights: GFX.lights.length, shadowDraws: GFX.shadowDraws, draws: perf.draws, noSh: !!GFX.noSh }),
@@ -8963,7 +9078,7 @@ window.__mycelium = {
     coverBoxes: () => ST.cells.filter(c => c.kind === 'cover').map(c => ({ p: c.p.map(v => +v.toFixed(2)), top: c.box.max[1], inWorld: WORLD.includes(c.box) })),
     v2Stats: () => ({ seen: ST.v2Seen ? ST.v2Seen.size : 0, count: ST.v2Count || 0, updrafts: ST.updrafts || 0, cap: ST.caps.active, active: stActive() }),
     waves: () => WAVES.map(w => ({ label: w.label, units: w.spawn.flatMap(([id, n]) => Array(n).fill(id)).map(id => ({ id, role: ARCH[id].role })) })),
-    upgrade: k => upgPick(k), upg: () => ({ stacks: { ...SURV.upg }, pick: SURV.pick, shown: document.getElementById('cmUpg').classList.contains('on'), mult: { atk: upgAtk(), def: upgDef(), cd: upgCd(), mag: upgMag() } }),
+    survRaw: () => SURV, upgrade: k => upgPick(k), upg: () => ({ stacks: { ...SURV.upg }, pick: SURV.pick, shown: document.getElementById('cmUpg').classList.contains('on'), mult: { atk: upgAtk(), def: upgDef(), cd: upgCd(), mag: upgMag() } }),
     surv: () => ({ on: SURV.on, wave: SURV.wave, state: SURV.state, pick: SURV.pick, result: SURV.result, best: SURV.bestWave, cleared: !!SURV.cleared, round: cmRound(), label: waveDef(SURV.wave).label }), survStart: w => survStart(w || 0), survStop: () => survStop(),
     shots: () => eShots.map(s => ({ el: s.el || null, lob: !!s.lob, p: s.p.map(v => +v.toFixed(2)) })),
     castAt: (id, x, y, z) => { CM.sel = id; CM.cd = {}; CM.gcd = 0; CM.forceAim = [x, y, z]; return cmCastSelected(); },
@@ -9029,6 +9144,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2 · b0105dd</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2.1 · 201a5ba</div>
 </body>
 </html>
