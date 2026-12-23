@@ -5071,7 +5071,7 @@ function hudMarks() {
   const S = scene === 'arena' && SURV.on && lastVP && EV.shrine, el = document.getElementById('evMark'), W = innerWidth, H = innerHeight;
   el.style.display = S ? 'block' : 'none';
   if (S) {
-    let [x, y, front] = project([S.p[0], S.y + 2.6, S.p[1]]); const cx = W / 2, cy = H / 2, x0 = 92, x1 = W - 92, y0 = 146, y1 = Math.max(150, H * 0.48);
+    let [x, y, front] = project([S.p[0], S.y + 2.6, S.p[1]]); const cx = W / 2, cy = H / 2, x0 = 92, x1 = W * 0.62, y0 = 146, y1 = Math.max(150, H * 0.48);
     if (!front) { x = W - x; y = y1; if (x > x0 && x < x1) x = x < cx ? x0 : x1; }
     const off = !front || x < x0 || x > x1; x = Math.min(x1, Math.max(x0, x)); y = Math.min(y1, Math.max(y0, y));
     const d = Math.hypot(S.p[0] - player.pos[0], S.p[1] - player.pos[2]), left = Math.max(0, Math.ceil(EV_SHRINE_S - (simTime - S.t0)));
@@ -5397,6 +5397,8 @@ function stReact(f, c, depth, dir, at) {
   if (c.kind === 'res') return stChem(f, c, depth);
   return stReact0(f, c, depth, dir, at) || stChem(f, c, depth);
 }
+const MUDDY_S = 10;
+const muddyK = c => c.mudT > simTime ? Math.min(1, (simTime - c.mudT0) / 0.6, (c.mudT - simTime) / 1.5) : 0;   // 0 clear … 1 brown
 function stReact0(f, c, depth, dir, at) {
   if (windCell(c)) return windInfuse(c, f);
   if (c.icd > simTime || c.state === 'gone') return false;
@@ -5413,7 +5415,9 @@ function stReact0(f, c, depth, dir, at) {
         }
         return false;
       }
-      if (f === 'ice') { stFreezeBodies(c); return did('ice_sheet', 7.5, base === 'deep' ? 'deep' : 'calm', { crackAt: simTime + 6 }); }
+      if (V2.on && (f === 'earth' || f === 'mud')) { if (!(c.mudT > simTime)) c.mudT0 = simTime; c.mudT = simTime + MUDDY_S; c.mudBy = CM.actorNow || 'p1'; c.icd = simTime + ST.caps.icd; stLog(c, 'muddy'); burst([c.p[0], tY(c.p[0], c.p[1]) + 0.5, c.p[1]], CM.reduced ? 8 : 20, 5, [0.42, 0.28, 0.14]); return true; }
+      if (V2.on && f === 'water' && c.mudT > simTime) { c.mudT = Math.min(c.mudT, simTime + 0.8); c.icd = simTime + ST.caps.icd; stLog(c, 'clear'); return true; }
+      if (f === 'ice') { c.mudT = 0; stFreezeBodies(c); return did('ice_sheet', 7.5, base === 'deep' ? 'deep' : 'calm', { crackAt: simTime + 6 }); }
       if (f === 'magma') { stCloud('steam_veil', c.p, 4, 4); return did('basalt_step', 7, S); }
       if (f === 'fire') { stCloud('steam_veil', c.p, 2.5, 3); stLog(c, 'steam'); c.icd = simTime + ST.caps.icd; return true; }
       if (f === 'firestorm') { stCloud('steam_veil', c.p, 4, 4); c.icd = simTime + ST.caps.icd; return true; }
@@ -5521,7 +5525,7 @@ function stReact0(f, c, depth, dir, at) {
   return false;
 }
 function stConduct(c, dur, hop, seen) {                  // electrified water spreads across connected cells (≤ 3 hops)
-  if (seen.has(c) || hop > ST.caps.hops) return false;
+  if (seen.has(c) || hop > ST.caps.hops || seen.size >= ST.caps.perZone) return false;   // stop at the zone cap: a longer chain would switch off the pool that was hit
   seen.add(c);
   if (c.state === 'ice_sheet' || c.state === 'basalt_step') return false;
   stMakeRoom(c.zone);
@@ -5656,6 +5660,7 @@ function stStep(dt) {
       if (c.kind === 'magma' && ST.cells.some(o => o.kind === 'bridge' && o.over === c && o.state === 'basalt_crust' && Math.hypot(b.pos[0] - o.p[0], b.pos[2] - o.p[1]) < o.r)) continue;
       if (!grounded) continue;
       if (c.kind === 'deep' && c.state === 'deep') { if (!bodyImmune(b, ['water'])) stPushOut(b, c); continue; }
+      if (c.mudT > simTime && (c.state === 'calm' || c.state === 'deep') && !heroFriendly(b, c.mudBy) && !bodyImmune(b, ['earth'])) slow = Math.min(slow, ST_FX.mud_bog.slow);   // muddy water drags like the bog
       const key = c.kind === 'grid' ? c.state : c.kind === 'spore' ? null : c.state === 'calm' && c.kind === 'deep' ? null : c.state;
       const fxd = ST_FX[key]; if (!fxd) continue;
       if (heroFriendly(b, c.owner)) continue;   // a floor a hero changed: no slow, ice or root for the heroes
@@ -5705,7 +5710,7 @@ function stPlaceCrate(c) { c.box.min[0] = c.p[0] - 0.8; c.box.max[0] = c.p[0] + 
 const cmPS = () => scene === 'arena' && player.cmS ? (player.cmS.rootUntil > simTime ? 0 : player.cmS.slow === undefined ? 1 : player.cmS.slow) : 1;
 const cmPIce = () => scene === 'arena' && player.cmS && player.cmS.ice;
 function stResetAll() {
-  for (const c of ST.cells) c.inf = null; for (const b of stBodies()) b.whirl = null;
+  for (const c of ST.cells) { c.inf = null; c.mudT = 0; } for (const b of stBodies()) b.whirl = null;
   for (const c of ST.cells.slice()) { if (c.dyn) { if (c.kind === 'cover' && c.box) { const bi = WORLD.indexOf(c.box); if (bi >= 0) WORLD.splice(bi, 1); } ST.cells.splice(ST.cells.indexOf(c), 1); continue; } stRevert(c); c.icd = 0; c.hp = c.maxHp || c.hp; c.cracked = 0; c.nerveUntil = 0; c.boostUntil = 0; c.damped = 0; }
   ST.clouds.length = 0;
   if (player.cmS) { player.cmS.dots = {}; player.cmS.soaked = 0; }
@@ -5736,7 +5741,7 @@ function stDraw() {
   const blink = k => 0.5 + 0.5 * Math.sin(simTime * (CM.reduced ? 6 : 18) * k);
   const MATS = { molten_active: 2, splash_telegraph: 2, calm: 3, deep: 3, ripple: 3, toxic_water: 3, electrified_water: 3, ice_sheet: 4 };
   const disc = (c, col, y = 0.03, h = 0.02, emit = 0, alpha = 1, r = c.r) => {
-    if (V2.on) { if (!stInView(c.p[0], c.p[1], r, 7)) return; const mt = gq && (MATS[c.state] || (emit < 0.05 ? { mud: 12, roots: 11, bridge: 15 }[c.kind] : 0)) || 0, em = mt === 3 ? emit * 0.5 : emit; if (c.wy !== undefined) draw([r + 0.2, 0, 0, 0, 0, 0.02, 0, 0, 0, 0, r + 0.2, 0, c.p[0], c.wy + (y - 0.03), c.p[1], 1], col, mt, M.cyl, em, alpha); else if (c.kind === 'roots' && h > 0.2) { const gy = tY(c.p[0], c.p[1]); draw(v2Lift(0.05), col.map(v => v * 0.8), mt, v2Conform(c, r), em, alpha); draw([r, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, r, 0, c.p[0], gy, c.p[1], 1], col.map(v => v * 1.25), mt, M.thicket, em, alpha); } else if (h > 0.2) draw([r, 0, 0, 0, 0, h, 0, 0, 0, 0, r, 0, c.p[0], tY(c.p[0], c.p[1]) + y, c.p[1], 1], col, mt, M.cyl, em, alpha); else draw(v2Lift(y + h), col, mt, v2Conform(c, r), em, alpha); return; }
+    if (V2.on) { if (!stInView(c.p[0], c.p[1], r, 7)) return; const mt = gq && (MATS[c.state] || (emit < 0.05 ? { mud: 12, roots: 11, bridge: 15 }[c.kind] : 0)) || 0, em = mt === 3 ? emit * 0.5 : emit; if (c.wy !== undefined) draw([r + 0.2, 0, 0, 0, 0, 0.02, 0, 0, 0, 0, r + 0.2, 0, c.p[0], c.wy + (y - 0.03), c.p[1], 1], col, mt === 0 && MATS[c.state] === 3 && gq ? 3 : mt, c.sd && M['wp' + c.id] || M.cyl, em, alpha); else if (c.kind === 'roots' && h > 0.2) { const gy = tY(c.p[0], c.p[1]); draw(v2Lift(0.05), col.map(v => v * 0.8), mt, v2Conform(c, r), em, alpha); draw([r, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, r, 0, c.p[0], gy, c.p[1], 1], col.map(v => v * 1.25), mt, M.thicket, em, alpha); } else if (h > 0.2) draw([r, 0, 0, 0, 0, h, 0, 0, 0, 0, r, 0, c.p[0], tY(c.p[0], c.p[1]) + y, c.p[1], 1], col, mt, M.cyl, em, alpha); else draw(v2Lift(y + h), col, mt, v2Conform(c, r), em, alpha); return; }
     if (!stInView(c.p[0], c.p[1], r, 1)) return; draw([r, 0, 0, 0, 0, h, 0, 0, 0, 0, r, 0, c.p[0], y, c.p[1], 1], col, gq && MATS[c.state] || 0, M.cyl, gq && MATS[c.state] === 3 ? emit * 0.5 : emit, alpha); };
   const boxd = (b, col, emit = 0, mt = 0) => { if (!b || !boxInView(b.min, b.max, lastVP)) return; const s = [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]]; draw(model([(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2], 0, [0, 0, 0], s), col, V2.on && gq ? mt : 0, CUBE, emit); };
   const glow = [];
@@ -5744,8 +5749,9 @@ function stDraw() {
     const S = c.state;
     switch (c.kind) {
       case 'shallow': case 'deep': {
-        const col = S === 'ripple' ? (blink(1) > 0.5 ? ST_COL.electrified_water : ST_COL.calm) : ST_COL[S === 'deep' ? 'deep' : S === 'ice_cracking' ? (blink(0.5) > 0.5 ? 'ice_sheet' : 'calm') : S] || ST_COL.calm;
-        disc(c, col, 0.03, 0.02, S === 'electrified_water' ? 0.6 + 0.3 * blink(1.3) : S === 'calm' || S === 'deep' ? 0.15 : 0.1);
+        const mk = S === 'calm' || S === 'deep' ? muddyK(c) : 0, col0 = S === 'ripple' ? (blink(1) > 0.5 ? ST_COL.electrified_water : ST_COL.calm) : ST_COL[S === 'deep' ? 'deep' : S === 'ice_cracking' ? (blink(0.5) > 0.5 ? 'ice_sheet' : 'calm') : S] || ST_COL.calm;
+        const col = mk > 0 ? col0.map((v, q) => v + ([0.19, 0.135, 0.075][q] - v) * mk) : col0;
+        disc(c, col, 0.03, 0.02, mk > 0.3 ? 0.02 : S === 'electrified_water' ? 0.6 + 0.3 * blink(1.3) : S === 'calm' || S === 'deep' ? 0.15 : 0.1);
         if (c.nerveUntil > simTime) glow.push([c, [0.9, 0.5, 1], 0.25]);
         break; }
       case 'fall': {
@@ -5843,6 +5849,7 @@ const V2 = { on: true, r2: 34, r3: 44, pools: [], gms: [], meshes: null, meshes1
 const v2n = (x, z) => Math.sin(x * 0.71 + z * 0.33) * 0.5 + Math.sin(z * 0.93 - x * 0.41 + 1.7) * 0.3 + Math.sin((x + z) * 1.9 + 0.6) * 0.2;   // smooth −1…1 wobble
 const V2_BUMP = [0.24, 0, 0.12, 0.2, 0.05, 0.22];
 // the land. Tiers are natural terraces with wobbly edges; the ring of flat ground beside every partition (≥ 3.5 m clear each side) stays at 0
+const v2Wob = (sd, a) => 1 + 0.075 * Math.sin(2 * a + sd) + 0.04 * Math.sin(3 * a + sd * 2.3) + 0.015 * Math.sin(5 * a + sd * 4.1);   // water shoreline, max +13 %
 function v2H(x, z) {
   const r = Math.hypot(x, z); if (r < 12) return 0;
   let a = Math.atan2(-z, x) * 180 / Math.PI; if (a < 0) a += 360;
@@ -5861,7 +5868,7 @@ function v2H(x, z) {
   }
   const f = Math.min(1, (r - 12) / 3) * Math.min(1, Math.max(0, bd - 0.9) / 2);
   if (h === 0 || h === 3 && !(Math.abs(lat) < 3.2)) h += V2_BUMP[i] * (0.5 + 0.5 * v2n(x * 0.8 + 9, z * 0.8)) * f * (h === 0 && !(Math.abs(lat) < 3.2 && r > 25) ? 1 : 0.0);
-  for (const p of V2.pools) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r) h = Math.min(h, p.y - p.d * Math.min(1, (p.r - d) / 0.9)); }   // real volumes with sloped banks
+  for (const p of V2.pools) { const d = Math.hypot(x - p.x, z - p.z); if (d > p.r * 1.14) continue; const pr = p.sd ? p.r * v2Wob(p.sd, Math.atan2(z - p.z, x - p.x)) : p.r; if (d < pr) h = Math.min(h, p.y - p.d * Math.min(1, (pr - d) / 0.9)); }   // real volumes with sloped banks
   return h;
 }
 const tY = (x, z) => V2.on && scene === 'arena' ? v2H(x, z) : 0;
@@ -5883,6 +5890,96 @@ function v2Slide(p, px, pz, r, step) {      // returns the wall normal when it b
   for (const [cx, cz] of [[px + mx - vn * nx, pz + mz - vn * nz], [px + mx, pz], [px, pz + mz], [px, pz]]) if (v2Free(cx, cz, q, y)) { p[0] = cx; p[2] = cz; return [nx, nz]; }
   for (let k = 1; k <= 14; k++) { const cx = p[0] + nx * 0.06 * k, cz = p[2] + nz * 0.06 * k; if (v2Free(cx, cz, q, y)) { p[0] = cx; p[2] = cz; return [nx, nz]; } }   // already inside (land rose, or squeezed): walk out
   p[0] = px; p[2] = pz; return [nx, nz];
+}
+// ── Enemy route-finding (Founder, 23 Dec). A grid of every place a body can stand (land, partitions, perches, bridges), linked by walking, a leap,
+//    a jump-grab-climb (rise ≤ 3.4 m) and dropping down. One shared flow field per goal gives every chaser its quickest way there.
+const NAV = { S: 1.25, N: 84, O: -52.5, UP: 3.4, DROP: 6.6, LEAP: 1.9, every: 0.3, fields: new Map(), built: null, builds: 0, solves: 0, ms: 0 };
+function navBoxes(x, z) { return NAV.hash[Math.floor((x - NAV.O) / NAV.S) + Math.floor((z - NAV.O) / NAV.S) * NAV.N] || []; }
+function navGround(x, z, yMax) { const t = v2H(x, z); let g = t <= yMax ? t : -99; for (const b of navBoxes(x, z)) if (x >= b.min[0] && x <= b.max[0] && z >= b.min[2] && z <= b.max[2] && b.max[1] <= yMax && b.max[1] > g) g = b.max[1]; return g; }
+function navShut(x, z, lo, hi, m, top) { for (const b of navBoxes(x, z)) if (x > b.min[0] - m && x < b.max[0] + m && z > b.min[2] - m && z < b.max[2] + m && b.min[1] < hi && b.max[1] > lo && !(top !== undefined && Math.abs(b.max[1] - top) < 0.12)) return true; return false; }
+function navWalk(ax, az, ay, bx, bz, by, m = 0.3) {      // can a body simply walk this line?
+  const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / 0.25)); let y = ay;
+  for (let i = 1; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, g = navGround(x, z, y + 0.45); if (g < y - 0.6) return false; y = g; if (navShut(x, z, y + 0.45, y + 1.7, m)) return false; }
+  return Math.abs(y - by) < 0.6;
+}
+function navSig() { let k = ST.boxes.length + ':' + V2.pools.length; for (const b of ST.boxes) if (WORLD.includes(b)) k += '|' + b.min[0].toFixed(1) + ',' + b.min[2].toFixed(1); return k; }
+function navBuild() {
+  const t0 = performance.now(), { S, N, O } = NAV, id = (x, z) => Math.floor((x - O) / S) + Math.floor((z - O) / S) * N; NAV.hash = []; NAV.fields.clear(); NAV.builds++;
+  for (const b of ST.boxes) if (WORLD.includes(b)) for (let i = Math.max(0, Math.floor((b.min[0] - 0.5 - O) / S)); i <= Math.min(N - 1, Math.floor((b.max[0] + 0.5 - O) / S)); i++) for (let j = Math.max(0, Math.floor((b.min[2] - 0.5 - O) / S)); j <= Math.min(N - 1, Math.floor((b.max[2] + 0.5 - O) / S)); j++) (NAV.hash[i + j * N] = NAV.hash[i + j * N] || []).push(b);
+  const X = [], Z = [], Y = [], C = [], at = []; const put = (c, x, z, y, cost) => { (at[c] = at[c] || []).push(X.length); X.push(x); Z.push(z); Y.push(y); C.push(cost); };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = O + (i + 0.5) * S, z = O + (j + 0.5) * S; if (Math.hypot(x, z) > 51) continue; const c = i + j * N, g = navGround(x, z, v2H(x, z) + 0.45);
+    let cost = 0, no = false; for (const q of ST.cells) if ((q.kind === 'deep' || q.kind === 'magma') && Math.hypot(q.p[0] - x, q.p[1] - z) < q.r + 0.4) { if (q.kind === 'deep') no = true; else cost = 40; }
+    if (!no && !navShut(x, z, g + 0.45, g + 1.8, 0.35)) put(c, x, z, g, cost);
+    for (const b of NAV.hash[c] || []) if (x > b.min[0] + 0.2 && x < b.max[0] - 0.2 && z > b.min[2] + 0.2 && z < b.max[2] - 0.2 && b.max[1] > g + 0.45 && b.max[1] < 9 && !(at[c] || []).some(k => Math.abs(Y[k] - b.max[1]) < 0.3) && !navShut(x, z, b.max[1] + 0.3, b.max[1] + 1.8, 0.1)) put(c, x, z, b.max[1], 0); }
+  // edges stored by destination, so a field solved backwards from the goal hands each node its next step. kind: 0 walk, 1 leap, 2 grab and climb, 3 drop
+  const n = X.length, inE = Array.from({ length: n }, () => []); let links = 0;
+  const add = (a, b, w, k) => { inE[b].push(a, Math.round(w) + C[b], k); links++; };
+  for (let c = 0; c < N * N; c++) for (const a of at[c] || []) for (const dc of [1, N, N + 1, N - 1]) for (const b of at[c + dc] || []) {
+    const L = Math.hypot(X[a] - X[b], Z[a] - Z[b]); if (L > 2) continue;
+    if (navWalk(X[a], Z[a], Y[a], X[b], Z[b], Y[b])) { add(a, b, L * 10, 0); add(b, a, L * 10, 0); continue; }
+    const [lo, hi] = Y[a] < Y[b] ? [a, b] : [b, a], dh = Y[hi] - Y[lo]; if (dh < 0.3 || dh > NAV.DROP) continue;
+    if (navShut(X[lo], Z[lo], Y[lo] + 0.5, Y[hi] + 1.7, 0.1, Y[hi]) || navShut(X[hi], Z[hi], Y[hi] + 0.3, Y[hi] + 1.7, 0.1)) continue;
+    let ok = true; for (let q = 1; q < 6 && ok; q++) if (v2H(X[lo] + (X[hi] - X[lo]) * q / 6, Z[lo] + (Z[hi] - Z[lo]) * q / 6) > Y[hi] + 0.3) ok = false; if (!ok) continue;
+    add(hi, lo, L * 10 + 6 + dh * 2, 3); if (dh <= NAV.UP) add(lo, hi, L * 10 + (dh <= NAV.LEAP ? 12 : 34), dh <= NAV.LEAP ? 1 : 2); }
+  NAV.X = X; NAV.Z = Z; NAV.Y = Y; NAV.at = at; NAV.inE = inE.map(e => Int32Array.from(e)); NAV.links = links; NAV.built = ST.boxes; NAV.sig = navSig(); NAV.ms = +(performance.now() - t0).toFixed(1);
+}
+function navReady() { if (NAV.built !== ST.boxes || !(NAV.chk > simTime) || NAV.chk > simTime + 1) { NAV.chk = simTime + 0.5; if (NAV.built !== ST.boxes || NAV.sig !== navSig()) navBuild(); } }   // a perch fell or a crate moved: redraw the map
+function navNode(x, z, y) {               // the standing place nearest to a body
+  const i0 = Math.floor((x - NAV.O) / NAV.S), j0 = Math.floor((z - NAV.O) / NAV.S); let best = -1, bd = 1e9;
+  for (let R = 0; R <= 2 && best < 0; R++) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) for (const k of NAV.at[i0 + i + (j0 + j) * NAV.N] || []) { const dy = Math.abs(NAV.Y[k] - y); if (dy > 0.9 && R < 2) continue; const d = Math.hypot(NAV.X[k] - x, NAV.Z[k] - z) + dy * 3; if (d < bd) { bd = d; best = k; } }
+  return best;
+}
+function navField(goal) {
+  let F = NAV.fields.get(goal); if (F) { F.used = simTime; return F; } NAV.solves++;
+  if (NAV.fields.size > 11) { let o = null; for (const [k, f] of NAV.fields) if (!o || f.used < o[1].used) o = [k, f]; NAV.fields.delete(o[0]); F = o[1]; }
+  const n = NAV.X.length; if (!F || F.dist.length !== n) F = { dist: new Int32Array(n), next: new Int32Array(n), kind: new Uint8Array(n) };
+  F.dist.fill(1e9); F.next.fill(-1); F.used = simTime; const D = F.dist, Q = []; D[goal] = 0; (Q[0] = []).push(goal);
+  for (let c = 0; c < Q.length; c++) { const B = Q[c]; if (!B) continue; for (let i = 0; i < B.length; i++) { const v = B[i]; if (D[v] !== c) continue; const E = NAV.inE[v]; for (let q = 0; q < E.length; q += 3) { const u = E[q], w = c + E[q + 1]; if (w < D[u]) { D[u] = w; F.next[u] = v; F.kind[u] = E[q + 2]; (Q[w] = Q[w] || []).push(u); } } } }
+  NAV.fields.set(goal, F); return F;
+}
+// where should this body step next to reach (gx, gz) at height gy? → { x, z } to walk to, plus `up` when the next move is a leap or climb
+function navSteer(e, gx, gz, gy) {
+  navReady(); const V = e.nav || (e.nav = { t: -9 });
+  if (simTime - V.t < 0.12 && Math.hypot(V.gx - gx, V.gz - gz) < 2.5) return V.out; V.t = simTime; V.gx = gx; V.gz = gz;
+  const y = e.pos[1], l = Math.hypot(gx - e.pos[0], gz - e.pos[2]);
+  if (Math.abs(gy - y) < 1.6 && l < 16 && navWalk(e.pos[0], e.pos[2], y, gx, gz, gy, Math.min(0.5, e.r * 0.8))) { V.why = 'direct'; return V.out = { x: gx, z: gz }; }
+  let G = navNode(gx, gz, gy); if (V.G >= 0 && V.G !== G && simTime - V.Gt < NAV.every && V.b === NAV.builds) G = V.G; else { V.G = G; V.Gt = simTime; V.b = NAV.builds; }
+  let a = navNode(e.pos[0], e.pos[2], y); if (a < 0 || G < 0) { V.why = 'lost'; return V.out = null; }
+  const F = navField(G); V.left = F.dist[a]; if (F.dist[a] >= 1e9) { V.why = 'no way'; return V.out = null; }
+  if (a === G) { V.why = 'there'; return V.out = { x: gx, z: gz }; }
+  if (F.kind[a] === 1 || F.kind[a] === 2) { const b = F.next[a]; V.why = 'climb'; return V.out = { x: NAV.X[a], z: NAV.Z[a], up: b }; }
+  let q = F.next[a], best = q; V.why = F.kind[a] === 3 ? 'drop' : 'path';
+  if (F.kind[a] !== 3) for (let k = 0; k < 7 && F.kind[q] === 0 && F.next[q] >= 0; k++) { q = F.next[q]; if (navWalk(e.pos[0], e.pos[2], y, NAV.X[q], NAV.Z[q], NAV.Y[q], Math.min(0.5, e.r * 0.8))) best = q; else break; }
+  return V.out = { x: NAV.X[best], z: NAV.Z[best] };
+}
+// turn a goal into a walking direction, or start a climb. Returns the new `want`, or null when a climb just began
+function navWant(e, goal, gy, want) {
+  const gl = Math.hypot(goal[0] - e.pos[0], goal[1] - e.pos[2]); if (gl < 0.6 && Math.abs(gy - e.pos[1]) < 1 || !e.grounded || e.detour > 0) return want;
+  const N = navSteer(e, goal[0], goal[1], gy); if (!N) return Math.abs(gy - e.pos[1]) < 1 ? want : [0, 0];
+  const dx = N.x - e.pos[0], dz = N.z - e.pos[2], l = Math.hypot(dx, dz);
+  if (N.up !== undefined && (l < 0.75 || e.blockedT > 0.15 && l < 1.6)) { if (climbStart(e, N.up)) return null; }
+  return l > 0.05 ? [dx / l, dz / l] : want;
+}
+function climbStart(e, b) {
+  const y0 = e.pos[1], bx = NAV.X[b], bz = NAV.Z[b], by = NAV.Y[b], L = Math.hypot(bx - e.pos[0], bz - e.pos[2]); if (L < 0.05 || by - y0 < 0.3 || by - y0 > NAV.UP + 0.3) return false;
+  const ux = (bx - e.pos[0]) / L, uz = (bz - e.pos[2]) / L; let k = 0; while (k < L && navGround(e.pos[0] + ux * k, e.pos[2] + uz * k, by + 0.3) < y0 + 0.5) k += 0.08;   // the lip
+  const ex = e.pos[0] + ux * k, ez = e.pos[2] + uz * k, R = e.r || 0.42; let land = null;
+  for (let f = R + 0.15; f < R + 1.7 && !land; f += 0.15) { const x = ex + ux * f, z = ez + uz * f, g = navGround(x, z, by + 0.35); if (g > y0 + 0.4 && v2Free(x, z, R * 0.85, g + 0.44) && !navShut(x, z, g + 0.45, g + 1.6, 0.2)) land = [x, g, z]; }
+  if (!land) land = [bx, by, bz];
+  const rise = land[1] - y0, big = Math.max(1, e.T && e.T.scale || 1), hang = rise > NAV.LEAP;
+  e.climb = { t: 0, from: e.pos.slice(), hold: [ex - ux * (R * 0.8 + 0.08), land[1] - 1.45 * Math.min(1.35, big), ez - uz * (R * 0.8 + 0.08)], land, hang, T1: hang ? 0.40 : 0.48, T2: hang ? 0.14 + 0.16 * big : 0, T3: hang ? 0.34 + 0.08 * big : 0, dir: Math.atan2(ux, uz) };
+  e.vel = [0, 0]; e.vy = 0; e.grounded = false; e.blockedT = 0; e.stuckT = 0; e.jumps = (e.jumps || 0) + 1; e.nav.t = -9; return true;
+}
+function climbStop(e) { if (e.climb) { e.climb = null; e.grounded = false; e.vy = 0; e.peakY = undefined; } }      // stunned, thrown or struck: lets go and falls
+function climbStep(e, dt) {
+  const c = e.climb, H = c.hold, A = c.from, B = c.land; c.t += dt; e.facing = turnToward(e.facing, c.dir, 12 * dt); e.vel = [0, 0]; e.vy = 0;
+  const mix = (P, Q, u) => { e.pos[0] = P[0] + (Q[0] - P[0]) * u; e.pos[2] = P[2] + (Q[2] - P[2]) * u; };
+  if (!c.hang) { const u = Math.min(1, c.t / c.T1); mix(A, B, u); e.pos[1] = A[1] + (B[1] - A[1]) * u + 2.6 * u * (1 - u); }
+  else if (c.t < c.T1) { const u = c.t / c.T1; mix(A, H, Math.min(1, u * 1.3)); e.pos[1] = Math.max(A[1], A[1] + (H[1] + 0.12 - A[1]) * Math.sin(u * 1.5708)); }
+  else if (c.t < c.T1 + c.T2) { if (!c.got) { c.got = true; e.grabs = (e.grabs || 0) + 1; CM.enemyGrabs = (CM.enemyGrabs || 0) + 1; } mix(H, H, 1); e.pos[1] = Math.max(A[1], H[1]); }
+  else { const u = Math.min(1, (c.t - c.T1 - c.T2) / c.T3), v = Math.min(1, u * 1.55); e.pos[1] = H[1] + (B[1] - H[1]) * v; mix(H, B, Math.max(0, (u - 0.5) * 2)); }
+  e.center = [e.pos[0], e.pos[1] + 1.1 * (e.T && e.T.scale || 1), e.pos[2]];
+  if (c.t >= c.T1 + c.T2 + c.T3) { e.pos = B.slice(); e.climb = null; e.grounded = true; e.peakY = undefined; e.climbs = (e.climbs || 0) + 1; e.navHop = simTime + 0.25; }
 }
 function v2PlayerMove(px, pz) {
   if (!v2On()) return; const n = v2Slide(player.pos, px, pz, CFG.radius, player.grounded || simTime - player.lastGrounded < 0.12 ? CFG.stepHeight : 0.32); if (!n) return;
@@ -5910,7 +6007,7 @@ function v2Ray(o, d, t0, t1) {   // first point of o + d·t under the land (0.4 
 }
 
 // ── fixtures: every marker in the hand-off (18 fixture + 10 hazard) bound to an existing fixture kind; see README for the table ──
-function v2Pool(o, r, d) { const y = o.y0 !== undefined ? o.y0 : v2H(o.p[0], o.p[1]); V2.pools.push({ x: o.p[0], z: o.p[1], r: r + 0.35, y, d }); o.wy = y - 0.09; return stAddCell(Object.assign(o, { r })); }
+function v2Pool(o, r, d) { const y = o.y0 !== undefined ? o.y0 : v2H(o.p[0], o.p[1]); V2.pools.push({ x: o.p[0], z: o.p[1], r: r + 0.35, y, d, sd: o.sd || 0 }); o.wy = y - 0.09; return stAddCell(Object.assign(o, { r })); }
 function v2Build() {
   ST.cells.length = 0; ST.clouds.length = 0; ST.boxes.length = 0; V2.pools.length = 0; ST_DECKS.length = 0;
   stColRing(ST.R + 0.6, 0, 360, 16, 200, 1.6);
@@ -5937,8 +6034,10 @@ function v2Build() {
   bould(R, [[-14, 25.8, 2.4, 2.2], [-4.5, 15.6, 2.0, 1.5, 1], [6.5, 26.0, 2.0, 1.4], [6.5, 36.8, 2.0, 1.5, 1], [-14, 47.5, 2.6, 2.4]]);
   [[5.5, 21.2, 2.0], [-9.5, 37.4, 2.4], [-7, 48, 2.2]].forEach(([f, r, rr], k) => stAddCell({ id: 'fx_v2_earth_mud_' + (k + 1), kind: 'mud', mat: 'soil_organic', state: 'dry_soil', p: Q(R, f, r), r: rr, reset: 10 })); roots('fx_v2_earth_roots_1', R, -6.5, 26.4, 1.9);
   // WATER: five linked basins, a deep pool on the middle terrace, a summit spring, falls down the terrace front
-  const wt = (id, kind, f, r, rr, d) => v2Pool({ id, kind, mat: 'water_surface', state: kind === 'deep' ? 'deep' : 'calm', p: Q(W, f, r), reset: 8 }, rr, d);
-  const wb = [[-10, 20.5], [-13.5, 25.6], [0, 16.2], [13.5, 25.6], [10, 20.5]].map(([f, r], k) => wt('fx_v2_water_basin_' + (k + 1), 'shallow', f, r, 1.9, 0.35)); wb[0].links = [wb[1], wb[2]]; wb[1].links = [wb[0]]; wb[2].links = [wb[0], wb[4]]; wb[4].links = [wb[2], wb[3]]; wb[3].links = [wb[4]];
+  const wt = (id, kind, f, r, rr, d) => v2Pool({ id, kind, mat: 'water_surface', state: kind === 'deep' ? 'deep' : 'calm', p: Q(W, f, r), reset: 8, sd: 1 + (f * 3.7 + r * 1.9 + 200) % 6 }, rr, d);
+  // Founder (23 Dec): seven scattered pools of different sizes, nothing like the Magma arrow; each is linked to its neighbours, so a shock can still travel
+  const wb = [[8.1, 21.8, 1.9], [-11.5, 24.9, 1.6], [-2.5, 15.4, 1.3], [-16.4, 30.2, 1.1], [16.8, 27.2, 1.0], [-11.5, 19.5, 0.9], [8.6, 29.1, 0.9]].map(([f, r, rr], k) => wt('fx_v2_water_basin_' + (k + 1), 'shallow', f, r, rr, 0.35));
+  for (const a of wb) a.links = wb.filter(b => b !== a && Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) < 8).sort((b, c) => Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) - Math.hypot(a.p[0] - c.p[0], a.p[1] - c.p[1])).slice(0, 2);
   const dp = wt('fx_v2_water_deep_pool', 'deep', -9.5, 37.4, 2.2, 1.3), sp = wt('fx_v2_water_spring', 'shallow', 7.5, 48, 2.0, 0.35); dp.links = [wb[1]]; sp.links = [dp]; { const q = Q(W, -13.4, 33.4); stAddCell({ id: 'fx_v2_water_fall', zone: 'zone_water', kind: 'fall', mat: 'water_surface', state: 'fall', p: q, r: 1.6, reset: 6, links: [wb[1]] }); }
   // GALE (Founder, 23 Dec): three winds on each of the three levels. Up: columns that launch you. Back: gust lanes that shove you toward the hub.
   // Spin: whirlwinds that whirl you round and throw you. No damage; the wind units themselves are not moved.
@@ -5955,7 +6054,7 @@ function v2Build() {
   for (let i = 0; i < 6; i++) stAddCell({ id: 'fx_v2_wind_well_' + (i + 1), kind: 'updraft', state: 'updraft', p: Q(i, -9, 31.6), r: 1.2, well: true });
   ST.built = true;
 }
-function v2Dummies() { const f = i => stZP(i, 3.5, 20); return { fire: f(2), earth: f(3), poison: f(0), water: stZP(4, 4, 21), wind: stZP(5, 13, 16.5), electricity: f(1) }; }
+function v2Dummies() { const f = i => stZP(i, 3.5, 20); return { fire: f(2), earth: f(3), poison: f(0), water: stZP(4, 0, 20.6), wind: stZP(5, 13, 16.5), electricity: f(1) }; }
 function v2Set(on) {               // swap the map; the other one is left exactly as it was
   if (!V2.zones1) V2.zones1 = ST.zones; const was = V2.on && V2.applied; if (was) V2.meshes = ST.meshes; else V2.meshes1 = ST.meshes;
   V2.on = on; V2.applied = on; ST.zones = on ? V2.zones : V2.zones1; ST.R = on ? 51.9 : 44; ST.CAT = on ? 99 : 38.5; ST.meshes = (on ? V2.meshes : V2.meshes1) || {}; ST.zoneNow = null; EV.act = null; EV.shrine = null;
@@ -6009,7 +6108,8 @@ function v2Meshes() {
   const quad = (o, a, b, c, d, out) => { tri(o, a, b, c, out); tri(o, a, c, d, out); }, UP = [0, 1, 0];
   const P3 = (deg, r, y) => { const q = stP(deg, r); return [q[0], y, q[1]]; };
   // a rough face from bottom to top along a polyline; `inn(p)` pushes middle rows into the rock so the walkable line is never hidden
-  const cliff = (o, pts, y0, y1, depth, rows = 5) => { for (let i = 0; i + 1 < pts.length; i++) for (let j = 0; j < rows; j++) { const pt = (k, m) => { const [x, z, nx, nz, ya, yb] = pts[k], f = m / rows, lo = ya === undefined ? y0 : ya, hi = yb === undefined ? y1 : yb, e = m === rows ? 0.03 : m === 0 ? -0.05 : depth * (0.35 + 0.65 * hs(k * 7.3 + m * 3.1 + x)); return [x - nx * e, lo + (hi - lo) * f, z - nz * e]; }; quad(o, pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1), [pts[i][2], 0.2, pts[i][3]]); } };
+  const cliff = (o, pts, y0, y1, depth, rows = 5) => { for (let i = 0; i + 1 < pts.length; i++) for (let j = 0; j < rows; j++) { const pt = (k, m) => { const [x, z, nx, nz, ya, yb] = pts[k], f = m / rows, lo = ya === undefined ? y0 : ya, hi = yb === undefined ? y1 : yb, e = m === rows ? 0.03 : m === 0 ? -0.05 : depth * (0.35 + 0.65 * hs(k * 7.3 + m * 3.1 + x)); return [x - nx * e, lo + (hi - lo) * f, z - nz * e]; }; quad(o, pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1), [pts[i][2], 0.2, pts[i][3]]); }
+    if (depth > 0.05) for (let i = 0; i + 1 < pts.length; i++) { const B4 = (k, top) => { const [x, z, nx, nz, ya, yb] = pts[k], e = depth + 0.04, lo = ya === undefined ? y0 : ya, hi = yb === undefined ? y1 : yb; return [x - nx * e, top ? Math.max(lo, hi - 0.02) : lo, z - nz * e]; }; quad(o, B4(i, 0), B4(i + 1, 0), B4(i + 1, 1), B4(i, 1), [pts[i][2], 0, pts[i][3]]); } };   // solid rock behind the rough face: no see-through corners
   M.hub = makeMesh((o => { stSector(o, 0, 12.2, 0, 360, 0.005, 60); return o; })([])); const ring = []; stSector(ring, 7.6, 8.2, 0, 360, 0.02, 64); stSector(ring, 3.0, 3.3, 0, 360, 0.02, 40); for (let i = 0; i < 12; i++) { const a = i * 30, p0 = stP(a, 3.3), p1 = stP(a, 7.6); stSlab(ring, p0[0], p0[1], p1[0], p1[1], 0.2, 0.03); } stSector(ring, 11.7, 12.0, 0, 360, 0.02, 72); M.ring = makeMesh(ring); M.cyl = makeMesh(stCylData(20));
   const part = [], cap = [], bridge = [];
   V2.zones.forEach((Z, zi) => {
@@ -6028,7 +6128,7 @@ function v2Meshes() {
     const ax = stP(c, 1), px = [-ax[1], ax[0]];
     for (const [r0, base, rEnd] of [[27.75, 0, 34.4], [37.75, 3, 44.4]]) for (let k = 0; k < 12; k++) { const ra = r0 + k * 0.5, rb = k === 11 ? rEnd : ra + 0.5, y = base + (k + 1) * 0.25, V = (r, s, yy) => [ax[0] * r + px[0] * 2.5 * s, yy, ax[1] * r + px[1] * 2.5 * s]; quad(st, V(ra, -1, y), V(ra, 1, y), V(rb, 1, y), V(rb, -1, y), UP); quad(st, V(ra, -1, y - 0.25), V(ra, 1, y - 0.25), V(ra, 1, y), V(ra, -1, y), [-ax[0], 0, -ax[1]]); for (const s of [-1, 1]) quad(st, V(ra, s, base - 0.1), V(rb, s, base - 0.1), V(rb, s, y), V(ra, s, y), [px[0] * s, 0, px[1] * s]); }
     // natural ramps hugging the cliffs
-    for (const [s, r0, r1, base, l1] of [[1, 31, 34.6, 0, 11.9], [-1, 41, 44.6, 3, 12.4]]) { const n = 14, face = []; for (let k = 0; k < n; k++) { const L0 = 4 + (l1 - 4) * k / n, L1 = 4 + (l1 - 4) * (k + 1) / n, V = (L, r) => { const th = Math.asin(Math.min(0.99, s * L / r)) / D2, q = stP(c + th, r), k2 = Math.min(1, (L - 4) / (s > 0 ? 6.9 : 7.4)); return [q[0], base + 3 * k2 + 0.012, q[1]]; }; for (let j = 0; j < 3; j++) { const ra = r0 + (r1 - r0) * j / 3, rb = r0 + (r1 - r0) * (j + 1) / 3; quad(top, V(L0, ra), V(L1, ra), V(L1, rb), V(L0, rb), UP); } const a = V(L0, r0); face.push([a[0], a[2], -ax[0], -ax[1], base - 0.05, a[1]]); if (k === n - 1) { const e = V(l1, r0), f = V(l1, r1); face.push([e[0], e[2], -ax[0], -ax[1], base - 0.05, e[1]]); const ed = [[e[0], e[2], px[0] * s, px[1] * s, base - 0.05, e[1]], [f[0], f[2], px[0] * s, px[1] * s, base - 0.05, f[1]]]; cliff(cl, ed, 0, 0, 0.1); } } cliff(cl, face, 0, 0, depth * 0.5, 4); }
+    for (const [s, r0, r1, base, l1] of [[1, 31, 34.6, 0, 11.9], [-1, 41, 44.6, 3, 12.4]]) { const n = 14, face = []; for (let k = 0; k < n; k++) { const L0 = 4 + (l1 - 4) * k / n, L1 = 4 + (l1 - 4) * (k + 1) / n, V = (L, r) => { const th = Math.asin(Math.min(0.99, s * L / r)) / D2, q = stP(c + th, r), k2 = Math.min(1, (L - 4) / (s > 0 ? 6.9 : 7.4)); return [q[0], base + 3 * k2 + 0.012, q[1]]; }; for (let j = 0; j < 3; j++) { const ra = r0 + (r1 - r0) * j / 3, rb = r0 + (r1 - r0) * (j + 1) / 3; quad(top, V(L0, ra), V(L1, ra), V(L1, rb), V(L0, rb), UP); } const a = V(L0, r0); face.push([a[0], a[2], -ax[0], -ax[1], base - 0.05, a[1]]); if (k === n - 1) { const e = V(l1, r0), f = V(l1, r1); face.push([e[0], e[2], -ax[0], -ax[1], base - 0.05, e[1]]); const ed = []; for (let w = 0; w <= 5; w++) { const g = V(l1, r0 + (r1 + 0.5 - r0) * w / 5); ed.push([g[0], g[2], -px[0] * s, -px[1] * s, base - 0.05, e[1]]); } cliff(cl, ed, 0, 0, depth * 0.85, 5); } } cliff(cl, face, 0, 0, depth * 0.5, 4); }
     M['g' + zi] = makeMesh(gr); M['g' + zi].flat = true; M['t' + zi] = makeMesh(top); M['c' + zi] = makeMesh(cl); M['s' + zi] = makeMesh(st);
     // rim: a jagged ring of cliffs in the sector's own stone
     const rim = [], pk = []; for (let j = 0; j <= 30; j++) { const q = stP(c - 30 + j * 2, 52.05), n = stP(c - 30 + j * 2, 1), y = 8.5 + 4.5 * Math.abs(v2n(q[0] * 1.3, q[1] * 1.3)) + 2.5 * hs(j * 3.7 + zi) * nat; pk.push([q[0], q[1], -n[0], -n[1], 0, nat ? y : 10 + (j % 6 < 3 ? 1.5 : 0)]); } cliff(rim, pk, 0, 0, nat ? -0.0 + 1.1 : 0.2, 8);
@@ -6058,11 +6158,17 @@ function v2Meshes() {
   for (let k = 0; k <= 8; k++) { const q = stP(270 - 26 + k * 6.5, 52.1), y = v2H(q[0], q[1]); cone(aq, q[0], y, q[1], 0.6, 0.5, 12 - y, 4); if (k < 8) { const e = stP(270 - 26 + (k + 1) * 6.5, 52.1); stSlabY(aq, q[0], q[1], e[0], e[1], 1.5, 11.6, 12.6); for (let j = 0; j < 5; j++) { const u = (j + 0.5) / 5, x = q[0] + (e[0] - q[0]) * u, z = q[1] + (e[1] - q[1]) * u, d = 1.5 * Math.abs(u - 0.5) * 2; stSlabY(aq, x - (e[0] - q[0]) * 0.1, z - (e[1] - q[1]) * 0.1, x + (e[0] - q[0]) * 0.1, z + (e[1] - q[1]) * 0.1, 0.9, 11.6 - d * d * 0.8 - 0.1, 11.65); } } }   // Water: the aqueduct along the rim
   for (let k = 0; k < 9; k++) { const q = stP(182 + k * 6.6, 52.4 + hs(k * 3) * 0.8), y = v2H(q[0], q[1]); rock(stone, q[0], y - 0.4, q[1], 1.0 + hs(k), 5 + 5 * hs(k * 4), 1.0 + hs(k * 2), k * 9); }                                    // Rock: spires
   for (let k = 0; k < 12; k++) { const q = stP(183 + hs(k * 1.9) * 54, 15 + hs(k * 3.3) * 35), y = v2H(q[0], q[1]); if (y === 1.3) continue; for (let j = 0; j < 3; j++) cone(wood, q[0] + j * 0.12, y - 0.1, q[1], 0.09, 0.02, 0.9 + 0.5 * hs(k + j), 5, hs(k * 7 + j) - 0.5, hs(k * 5 + j) - 0.5); }   // Earth: dead brush
+  const pads = [], reed = [], shore = [];
+  for (const q of ST.cells) if (q.sd) { const R1 = q.r + 0.35, o = [], y = q.wy; for (let j = 0; j < 40; j++) { const a = j / 40 * 6.2832, b = (j + 1) / 40 * 6.2832, A = v2Wob(q.sd, a), B2 = v2Wob(q.sd, b); tri(o, [0, 1, 0], [Math.cos(a) * A, 1, Math.sin(a) * A], [Math.cos(b) * B2, 1, Math.sin(b) * B2], UP); } M['wp' + q.id] = makeMesh(o);
+    const at = (a, k) => [q.p[0] + Math.cos(a) * R1 * k * v2Wob(q.sd, a), q.p[1] + Math.sin(a) * R1 * k * v2Wob(q.sd, a)], n = Math.round(q.r * 7);
+    for (let j = 0; j < n; j++) { const a = j / n * 6.2832 + hs(j + q.sd * 9) * 0.5, w = at(a, 1.03 + 0.07 * hs(j * 3 + q.sd)), z = 0.13 + 0.17 * hs(j * 5 + q.sd * 3); if (hs(j * 11 + q.sd) > 0.25) rock(shore, w[0], v2H(w[0], w[1]) - 0.05, w[1], z, z * 0.9, z, j + q.sd * 7); }
+    const a0 = q.sd * 2.1; for (let j = 0; j < 9; j++) { const w = at(a0 + hs(j * 2 + q.sd) * 1.1, 0.90 + 0.14 * hs(j * 7 + q.sd)); cone(reed, w[0], v2H(w[0], w[1]) - 0.05, w[1], 0.045, 0.012, 0.8 + 0.7 * hs(j + q.sd), 4, 0.12 * hs(j) - 0.06, 0.12 * hs(j * 4) - 0.06); }
+    for (let j = 0; j < Math.round(q.r * 1.8); j++) { const w = at(a0 + 2 + j * 1.35 + hs(j + q.sd), 0.35 + 0.3 * hs(j * 9 + q.sd)), z = 0.2 + 0.14 * hs(j * 6 + q.sd); for (let k = 1; k < 10; k++) { const e = k / 10 * 6.2832 + j, f = (k + 1) / 10 * 6.2832 + j; tri(pads, [w[0], y + 0.055, w[1]], [w[0] + Math.cos(e) * z, y + 0.055, w[1] + Math.sin(e) * z], [w[0] + Math.cos(f) * z, y + 0.055, w[1] + Math.sin(f) * z], UP); } } }
   const gale = [], sail = [];   // Gale: windmill towers along the rim, stone arches, floating rocks out of reach, wind-bent grass
   V2.mills = [[-20, 51.6, 9], [0, 52.6, 11], [20, 51.6, 9]].map(([f, r, h]) => { const q = stP(330 + f, r), n = stP(330 + f, 1), y = v2H(q[0], q[1]); cone(gale, q[0], y - 0.2, q[1], 1.15, 0.65, h, 9); cone(sail, q[0], y + h - 0.2, q[1], 0.95, 0.05, 1.3, 9); return { p: [q[0] - n[0] * 1.15, y + h - 0.6, q[1] - n[1] * 1.15], a: Math.atan2(n[0], n[1]), h }; });
   for (let k = 0; k < 10; k++) { const q = stP(306 + k * 5.2, 47 + 5 * hs(k * 3)); rock(gale, q[0], 14 + 5 * hs(k * 5), q[1], 0.8 + 1.3 * hs(k), 1.0 + 1.6 * hs(k * 7), 0.8 + 1.2 * hs(k * 2), k * 11); }
   for (let k = 0; k < 46; k++) { const q = stP(303 + hs(k * 1.9) * 54, 14 + hs(k * 3.3) * 36), y = v2H(q[0], q[1]); if (y === 1.3 || Math.abs(y % 3) > 0.4 && Math.abs(y % 3) < 2.7) continue; const n = stP(330, 1); for (let j = 0; j < 4; j++) cone(leaf, q[0] + j * 0.13, y - 0.05, q[1] + hs(k + j) * 0.3, 0.05, 0.01, 0.45 + 0.35 * hs(k + j), 4, -n[0] * 0.35, -n[1] * 0.35); }
-  for (const [n, o] of Object.entries({ gale, sail, stone, earthR, wood, leaf, shroom, glow, metal, pipe, hot, fallW, fallM, aq })) M[n] = makeMesh(o); M.glow.flat = M.fallW.flat = M.fallM.flat = M.ring.flat = M.hub.flat = true;
+  for (const [n, o] of Object.entries({ pads, reed, shore, gale, sail, stone, earthR, wood, leaf, shroom, glow, metal, pipe, hot, fallW, fallM, aq })) M[n] = makeMesh(o); M.glow.flat = M.fallW.flat = M.fallM.flat = M.ring.flat = M.hub.flat = true;
   const th = []; for (let k = 0; k < 34; k++) { const a = hs(k * 1.3) * 6.283, q = Math.sqrt(hs(k * 2.7)) * 0.95; cone(th, Math.cos(a) * q, 0, Math.sin(a) * q, 0.015, 0.11, 0.5 + 0.7 * hs(k * 3.9), 4, (hs(k * 5) - 0.5) * 0.25, (hs(k * 6) - 0.5) * 0.25); } M.thicket = makeMesh(th);
   M.v2 = true; ST.meshes = M;
 }
@@ -6074,6 +6180,7 @@ function v2DrawLand() {
   draw(I, [0.40, 0.37, 0.36], m(17), M.part); draw(I, [0.52, 0.48, 0.45], m(13), M.cap); draw(I, [0.42, 0.33, 0.25], m(13), M.bridge);
   draw(I, [0.42, 0.38, 0.35], m(17), M.stone); draw(I, [0.45, 0.33, 0.22], m(17), M.earthR); draw(I, [0.38, 0.29, 0.21], m(17), M.wood); draw(I, [0.22, 0.38, 0.14], m(11), M.leaf); draw(I, [0.52, 0.20, 0.34], m(11), M.shroom); draw(I, [0.45, 0.95, 0.75], 0, M.glow, 0.75);
   draw(I, [0.42, 0.46, 0.53], m(16), M.metal); draw(I, [0.55, 0.36, 0.22], m(16), M.pipe); draw(I, [0.13, 0.10, 0.12], m(17), M.hot); draw(I, [0.50, 0.54, 0.55], m(13), M.aq);
+  draw(I, [0.20, 0.46, 0.22], 0, M.pads); draw(I, [0.34, 0.48, 0.20], 0, M.reed); draw(I, [0.52, 0.58, 0.60], m(17), M.shore);
   draw(I, [0.62, 0.64, 0.64], m(17), M.gale); draw(I, [0.62, 0.30, 0.22], 0, M.sail);
   for (const w of V2.mills || []) if (stInView(w.p[0], w.p[2], 5, 14)) for (let k = 0; k < 4; k++) { const an = simTime * (CM.reduced ? 0.4 : 1.7) + k * Math.PI / 2, B0 = mul(mul(mT(w.p[0], w.p[1], w.p[2]), mRY(w.a)), mRZ(an)); draw(mul(mul(B0, mT(0, 1.9, 0)), mS(0.12, 3.6, 0.1)), [0.36, 0.28, 0.22], 0); draw(mul(mul(B0, mT(0.42, 2.3, 0)), mS(0.75, 2.6, 0.05)), [0.88, 0.86, 0.78], 0); }
   draw(I, [0.35, 0.62, 0.85], m(18), M.fallW, q ? 0 : 0.4); draw(I, [1, 0.4, 0.08], m(19), M.fallM, q ? 0 : 0.8);
@@ -6501,7 +6608,8 @@ function mirrorStep(e, dt, speed) {
   }
   const PD = stPerchOf(S.pos[0], S.pos[2], S.pos[1]);    // follow Maxel up a perch by its ramp
   if (PD && e.pos[1] < PD.top - 1.0) { const g = stRouteUp(e, PD), gx = g[0] - e.pos[0], gz = g[1] - e.pos[2], gl = Math.hypot(gx, gz) || 1; want = [gx / gl, gz / gl]; }
-  const jump = e.grounded && ((S.pos[1] - e.pos[1] > 0.9 && S.pos[1] - e.pos[1] < 3.6 && d < 6) || e.blockedT > 0.4);
+  if (v2On() && (want[0] * dx + want[1] * dz) / d > 0.5) { const w = navWant(e, [S.pos[0], S.pos[2]], v2Ground(S.pos[0], S.pos[2], S.pos[1] + 0.3), want); if (!w) return; want = w; }
+  const jump = v2On() ? e.grounded && e.blockedT > 0.6 && !(e.hopT > simTime) : e.grounded && ((S.pos[1] - e.pos[1] > 0.9 && S.pos[1] - e.pos[1] < 3.6 && d < 6) || e.blockedT > 0.4); if (jump) e.hopT = simTime + 1.6;
   if (jump) e.jumpDir = want.slice();
   archPhys(e, want, speed, dt, jump);
 }
@@ -6728,6 +6836,8 @@ function allyStep(dt) {
   }
   // personal space bookkeeping (never within 1.2 m of Maxel for more than 0.4 s)
   if (hd < ALLY_CFG.personal) { A.closeT += dt; A.st.closeMax = Math.max(A.st.closeMax || 0, A.closeT); } else A.closeT = 0;
+  if (A.climb && (A.staggerT > 0 || A.knockT > 0 || A.whirl || A.state === 'mdodge' || !v2On())) climbStop(A);
+  if (A.climb) { climbStep(A, dt); return; }
   if (A.staggerT > 0) { A.staggerT -= dt; archPhys(A, [0, 0], 0, dt, false, false, true); return; }
   if (A.knockT > 0) { archPhys(A, [0, 0], 0, dt, false, false, true); return; }
   if (A.state === 'mdodge') { A.vel = [A.dodgeDir[0] * CFG.dodgeSpeed, A.dodgeDir[1] * CFG.dodgeSpeed]; archPhys(A, A.dodgeDir, CFG.dodgeSpeed, dt, false, false, true); if (A.t >= CFG.dodgeTime) { A.state = 'follow'; A.t = 0; } return; }
@@ -6801,7 +6911,10 @@ function allyStep(dt) {
   else if (T) A.facing = turnToward(A.facing, Math.atan2(T.pos[0] - A.pos[0], T.pos[2] - A.pos[2]), 9 * dt);
   const PD = stPerchOf(player.pos[0], player.pos[2], player.pos[1]);
   if (PD && A.pos[1] < PD.top - 1.0 && !engage) { const g = stRouteUp(A, PD), qx = g[0] - A.pos[0], qz = g[1] - A.pos[2], ql = Math.hypot(qx, qz) || 1; want = [qx / ql, qz / ql]; }
-  const jump = A.grounded && (A.blockedT > 0.4 || (player.pos[1] - A.pos[1] > 0.9 && player.pos[1] - A.pos[1] < 3.6 && hd < 5));
+  if (v2On() && gl > 0.5 && (want[0] * gx + want[1] * gz) / gl > 0.9 || v2On() && !engage && Math.abs(player.pos[1] - A.pos[1]) > 1.5) {
+    let g = goal, gy = engage && T ? T.pos[1] : v2Ground(player.pos[0], player.pos[2], player.pos[1] + 0.3); if (!engage && !orbG && Math.abs(v2H(g[0], g[1]) - gy) > 0.9) g = [player.pos[0], player.pos[2]]; if (orbG) gy = orbG.p[1];
+    if (Math.hypot(g[0] - A.pos[0], g[1] - A.pos[2]) > 2.5 || Math.abs(gy - A.pos[1]) > 0.9) { const w = navWant(A, g, gy, want); if (!w) return; want = w; } }
+  const jump = v2On() ? A.grounded && A.blockedT > 0.5 && !(A.hopT > simTime) : A.grounded && (A.blockedT > 0.4 || (player.pos[1] - A.pos[1] > 0.9 && player.pos[1] - A.pos[1] < 3.6 && hd < 5)); if (jump) A.hopT = simTime + 1.4;
   if (jump) A.jumpDir = want.slice();
   archPhys(A, want, speed, dt, jump);
   A.phase += Math.hypot(A.vel[0], A.vel[1]) * dt * 2.2;
@@ -6823,7 +6936,7 @@ function drawAlly() {
   const A = ally;
   let root = chain(mT(A.pos[0], A.pos[1], A.pos[2]), mRY(A.facing));
   if (A.downed) root = chain(root, mT(0, 0.22, 0), mRX(-1.45));
-  drawRig(root, A.downed ? { yaw: 0, lean: 0, twist: 0, armL: [0.3, 0.6], armR: [0.3, -0.6], legL: [0, 0.1], legR: [0, -0.1] } : allyPose(), ALLY_COL, A.flash * 0.6);
+  drawRig(root, A.downed ? { yaw: 0, lean: 0, twist: 0, armL: [0.3, 0.6], armR: [0.3, -0.6], legL: [0, 0.1], legR: [0, -0.1] } : climbPose(A, allyPose()), ALLY_COL, A.flash * 0.6);
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
   ball([A.pos[0], A.pos[1] + 1.0, A.pos[2]], 1.1, A.iframeT > 0 ? [1, 1, 1] : [1, 0.8, 0.3], 1, A.iframeT > 0 ? 0.3 : 0.12);   // ally rim-glow (gold; white in i-frames)
   ball([A.pos[0], A.pos[1] + 2.45, A.pos[2]], 0.16, [1, 0.85, 0.35], 1, 0.9);                                            // overhead ◆ marker
@@ -6847,9 +6960,11 @@ function archStep(e, dt) {
   const P = TG.pos, dx = P[0] - e.pos[0], dz = P[2] - e.pos[2], d = Math.hypot(dx, dz) || 1, dy = P[1] - e.pos[1];
   const zoneE = stZoneAt(e.pos[0], e.pos[2]), zoneP = stZoneAt(P[0], P[2]);
   // healing / regeneration hooks
-  if (A.healInWater && ST.cells.some(c => (c.kind === 'shallow') && c.state === 'calm' && Math.hypot(e.pos[0] - c.p[0], e.pos[2] - c.p[1]) < c.r) && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + A.healInWater * dt); e.healing = 0.3; }
+  if (A.healInWater && ST.cells.some(c => (c.kind === 'shallow') && c.state === 'calm' && !(c.mudT > simTime) && Math.hypot(e.pos[0] - c.p[0], e.pos[2] - c.p[1]) < c.r) && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + A.healInWater * dt); e.healing = 0.3; }
   if (A.cloak && !(e.cloakAt > simTime) && e.state !== 'dead' && e.hp < e.maxHp * 0.75) { e.cloakAt = simTime + A.cloak; stCloud('toxic_miasma', [e.pos[0], e.pos[2]], 3.2, 4); }
   if (A.trail && e.grounded && (e.trailT -= dt) <= 0 && e.state === 'chase') { e.trailT = 1.6; stResidue(A.trail, [e.pos[0], e.pos[2]], 1.6); }
+  if (e.climb && (held || e.spin || e.whirl || e.reelT > 0 || e.knockT > 0 || e.state !== 'chase' || !v2On())) climbStop(e);
+  if (e.climb) { climbStep(e, dt); return; }
   if (e.whirl) return;   // carried by a Gale whirlwind (galeStep moves it)
   if (e.spin) { archSpinStep(e, dt); return; }
   if (e.reelT > 0) { archReelStep(e, dt); return; }
@@ -6919,6 +7034,12 @@ function archStep(e, dt) {
   }
   let gx = goal[0] - e.pos[0], gz = goal[1] - e.pos[2], gl = Math.hypot(gx, gz);
   if (gl > 0.6) want = [gx / gl, gz / gl];
+  const nav = v2On();
+  if (nav && gl > 0.6 || nav && Math.abs(dy) > 1) {            // V2: take a real route (stairs, ramps, ledges, drops) instead of the straight line
+    const chase = goal[0] === P[0] && goal[1] === P[2], pd = engage && ST_DECKS.find(q => goal[0] === q.p[0] && goal[1] === q.p[1]);
+    const gy = chase ? v2Ground(P[0], P[2], P[1] + 0.3) : pd ? pd.top : goal[0] === e.home[0] && goal[1] === e.home[2] ? e.home[1] : v2Ground(goal[0], goal[1], Math.max(e.pos[1], v2H(goal[0], goal[1])) + 0.3);
+    if (chase || gl > 4.5 || Math.abs(gy - e.pos[1]) > 0.9) { const w = navWant(e, goal, gy, want); if (!w) return; want = w; }
+  }
   // Adaptive: sees hazards inside its 130° cone (or within 4 m), reacts after 0.45 s, routes around them
   if (A.ai === 'adaptive' && gl > 0.6) {
     const inside = archHazardAt(e.pos[0], e.pos[2]);
@@ -6941,8 +7062,8 @@ function archStep(e, dt) {
   if (e.detour > 0) { e.detour -= dt; want = [-want[1] * e.detourDir + want[0] * 0.3, want[0] * e.detourDir + want[1] * 0.3]; }
   // jump: Maxel above and close, or walking into something climbable
   const onRamp = !V2.on && ST_DECKS.some(Dk => stOnStairs(e.pos[0], e.pos[2], Dk));
-  const wantJump = e.grounded && !onRamp && ((dy > 0.9 && dy < 3.6 && d < 7.5 && engage) || (e.blockedT > 0.2 && (dy > 0.3 || e.blockedT > 0.5)));
-  if (wantJump) e.jumpDir = want.slice();
+  const wantJump = nav ? e.grounded && e.blockedT > 0.6 && !(e.hopT > simTime) : e.grounded && !onRamp && ((dy > 0.9 && dy < 3.6 && d < 7.5 && engage) || (e.blockedT > 0.2 && (dy > 0.3 || e.blockedT > 0.5)));
+  if (wantJump) { e.jumpDir = want.slice(); if (nav) e.hopT = simTime + 1.6; }   // V2: a plain hop only over something new in the way, never on the spot
   if (Math.hypot(...want) > 0.1 && !e.noTurn) e.facing = turnToward(e.facing, Math.atan2(want[0], want[1]), 8 * dt);
   // ── attacks ──
   const losOk = Math.abs(dy) < 2.6 || d > 4;
@@ -8071,6 +8192,12 @@ const CASTER_COL = { body: [0.62, 0.30, 0.12], legs: [0.40, 0.18, 0.08], skin: [
 const BRUTE_COL = { body: [0.33, 0.38, 0.30], legs: [0.22, 0.26, 0.20], skin: [0.50, 0.52, 0.46], visor: [1.0, 0.45, 0.1], cap: [0.18, 0.20, 0.16], visorEmit: 1 };
 const WRAITH_COL = { body: [0.62, 0.80, 0.92], legs: [0.45, 0.62, 0.78], skin: [0.85, 0.93, 1.0], visor: [0.3, 0.9, 1.0], cap: [0.35, 0.50, 0.70], visorEmit: 1 };
 const TYPE_COL = { brawler: FALLEN_COL, caster: CASTER_COL, brute: BRUTE_COL, wraith: WRAITH_COL };
+function climbPose(e, P) {      // reaching, hanging by both hands, pulling up
+  const c = e.climb; if (!c) return P; P.twist = 0; P.yaw = 0;
+  if (!c.hang) { P.legL = [-1.0, 0]; P.legR = [0.3, 0]; P.armL = [-1.7, 0.3]; P.armR = [-1.7, -0.3]; P.lean = 0.2; return P; }
+  if (c.t < c.T1 + c.T2) { const k = Math.min(1, c.t / c.T1); P.armL = [-2.95 * k, 0.22]; P.armR = [-2.95 * k, -0.22]; P.legL = [0.2 + 0.12 * Math.sin(c.t * 9), 0]; P.legR = [-0.15 - 0.12 * Math.sin(c.t * 9), 0]; P.lean = 0.08; return P; }
+  const k = Math.min(1, (c.t - c.T1 - c.T2) / c.T3); P.armL = [-2.95 + 2.4 * k, 0.32]; P.armR = [-2.95 + 2.4 * k, -0.32]; P.legL = [-1.5 * Math.sin(k * Math.PI), 0]; P.legR = [-0.5 * Math.sin(k * Math.PI), 0]; P.lean = 0.5 * Math.sin(k * Math.PI); return P;
+}
 function enemyPose(e) {
   const P = { yaw: 0, lean: 0, twist: 0, armL: [-0.2, 0.15], armR: [-0.2, -0.15], legL: [0, 0], legR: [0, 0] };
   const s = Math.sin(e.phase);
@@ -8085,7 +8212,7 @@ function enemyPose(e) {
 }
 function drawEnemy(e) {
   if (e.state === 'dead' && e.deadT > 1.0) return;
-  const P = e.ar && e.ar.mirror ? mirrorPose(e) : enemyPose(e), sc = e.T.scale, sink = e.state === 'dead' ? e.deadT * 1.1 : 0, shrink = e.state === 'dead' ? 1 - e.deadT * 0.5 : 1;
+  const P = climbPose(e, e.ar && e.ar.mirror ? mirrorPose(e) : enemyPose(e)), sc = e.T.scale, sink = e.state === 'dead' ? e.deadT * 1.1 : 0, shrink = e.state === 'dead' ? 1 - e.deadT * 0.5 : 1;
   const hover = e.type === 'wraith' && e.alive ? 0.25 + 0.08 * Math.sin(simTime * 3 + e.phase) : 0;
   let root = chain(mT(e.pos[0], e.pos[1] + hover - sink + cmLiftY(e), e.pos[2]), mRY(e.facing), mS(sc * shrink, sc * shrink, sc * shrink));
   const cyb = MXL.ok && e.ar && e.ar.mirror;
@@ -8970,7 +9097,7 @@ requestAnimationFrame(frame);
 
 // ───────────────────────── test hooks (read-only state + deterministic clock) ─────────────────────────
 window.__mycelium = {
-  v2: { h: (x, z) => v2H(x, z), on: () => V2.on, set: on => { v2Set(on); setScene('arena'); }, ev: () => ({ act: EV.act && { z: EV.act.z, form: EV.act.form, marks: EV.act.marks.map(m => m.slice()), t: +(simTime - EV.act.t0).toFixed(2) }, n: EV.n, shrine: EV.shrine && { p: EV.shrine.p, y: EV.shrine.y, hold: EV.shrine.hold }, claims: EV.claims, boon: evBoon(), mag: upgMag(), cd: upgCd() }), evSet: o => Object.assign(EV, o), gale: () => ({ cells: ST.cells.filter(c => ['gust', 'whirl'].includes(c.kind) || c.kind === 'updraft' && c.id.includes('gale')).map(c => ({ id: c.id, kind: c.kind, p: c.p.slice(), r: c.r, dir: c.dir, L: c.L, phase: c.kind === 'gust' ? gustPhase(c) : null, inf: infused(c), by: c.infBy || null })), gusts: ST.gusts || 0, whirls: ST.whirls || 0, infusions: ST.infusions || 0, hits: ST.windHits || 0, inWhirl: !!player.whirl }), pools: () => V2.pools.map(p => ({ ...p })), free: (x, z, r = 0.42) => v2Free(x, z, r, v2H(x, z) + 0.45), ground: (x, z, y) => v2Ground(x, z, y), look: (y, p) => { cam.yaw = y; cam.pitch = p; } },
+  v2: { h: (x, z) => v2H(x, z), on: () => V2.on, set: on => { v2Set(on); setScene('arena'); }, ev: () => ({ act: EV.act && { z: EV.act.z, form: EV.act.form, marks: EV.act.marks.map(m => m.slice()), t: +(simTime - EV.act.t0).toFixed(2) }, n: EV.n, shrine: EV.shrine && { p: EV.shrine.p, y: EV.shrine.y, hold: EV.shrine.hold }, claims: EV.claims, boon: evBoon(), mag: upgMag(), cd: upgCd() }), evSet: o => Object.assign(EV, o), water: () => ST.cells.filter(c => c.sd).map(c => ({ id: c.id, kind: c.kind, p: c.p.slice(), r: c.r, state: c.state, muddy: +muddyK(c).toFixed(2), links: c.links.map(n => n.id) })), nav: () => ({ nodes: NAV.X && NAV.X.length, links: NAV.links, ms: NAV.ms, builds: NAV.builds, solves: NAV.solves, grabs: CM.enemyGrabs || 0, e: ENEMIES.filter(e => e.alive && e.ar).map(e => ({ id: e.id, why: e.nav && e.nav.why, left: e.nav && e.nav.left, climb: !!e.climb, grabs: e.grabs || 0, climbs: e.climbs || 0, jumps: e.jumps })), solve: () => { const t = performance.now(); NAV.fields.clear(); for (let i = 0; i < 10; i++) { NAV.fields.clear(); navField(i * 97); } return +((performance.now() - t) / 10).toFixed(2); } }), gale: () => ({ cells: ST.cells.filter(c => ['gust', 'whirl'].includes(c.kind) || c.kind === 'updraft' && c.id.includes('gale')).map(c => ({ id: c.id, kind: c.kind, p: c.p.slice(), r: c.r, dir: c.dir, L: c.L, phase: c.kind === 'gust' ? gustPhase(c) : null, inf: infused(c), by: c.infBy || null })), gusts: ST.gusts || 0, whirls: ST.whirls || 0, infusions: ST.infusions || 0, hits: ST.windHits || 0, inWhirl: !!player.whirl }), pools: () => V2.pools.map(p => ({ ...p })), free: (x, z, r = 0.42) => v2Free(x, z, r, v2H(x, z) + 0.45), ground: (x, z, y) => v2Ground(x, z, y), look: (y, p) => { cam.yaw = y; cam.pitch = p; } },
   mirrorCam: d => { MXL.mcam = d; },
   maxel: o => { if (o) Object.assign(MXL.dbg, o); return { ok: MXL.ok, tris: MXL.n / 3, buildMs: MXL.ms, drop: MXL.drop, lo: MXL.lo, pose: MXL.cur }; },
   gfx: () => ({ ok: GFX.ok, level: GFX.level, max: GFX.max, particles: GFX.n, lights: GFX.lights.length, shadowDraws: GFX.shadowDraws, draws: perf.draws, noSh: !!GFX.noSh }),
@@ -9144,6 +9271,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2.1 · 201a5ba</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2.2 · 14de2ef</div>
 </body>
 </html>
