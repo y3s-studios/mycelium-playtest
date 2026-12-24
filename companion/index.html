@@ -4957,7 +4957,7 @@ function cmHoldEnemy(e, dt) {
 // element-infused melee: on any blow while INFUSE is on (plain melee is untouched when it is off)
 function cmInfuse(e, n, how) {
   if (scene !== 'arena' || !CM.infuse || !CM.sel || !e.alive) return n;
-  const el = CM_FORMS[CM.sel].elements[0], mult = cmMult(el, e.aff);
+  const el = CM_FORMS[CM.sel].elements[0], mult = e.ar && e.ar.weakTo ? e.ar.weakTo.includes(el) ? BASE_WEAK_MULT : 1 : cmMult(el, e.aff);
   const col = hex3(CM_COL(el)), p = [e.pos[0], e.pos[1] + 1.1, e.pos[2]];
   burst(p, 10, 4, col);
   if (how === 'sweep') stResidue(el, [e.pos[0], e.pos[2]], 1.8);   // hit 6 leaves an infused ground arc that joins the floor chemistry
@@ -6341,8 +6341,8 @@ Object.assign(ARCH, {
   beast('arch_blight_jackal', 'Blight Jackal', 'dog', 'hunter', 'zone_earth', 'poison', ['fire', 'combustion', 'firestorm'], 10, 1.38, [0.24, 0.30, 0.16], [0.66, 0.95, 0.25]);
   beast('arch_gale_cheetah', 'Gale Cheetah', 'cat', 'hunter', null, 'wind', ['poison', 'miasma', 'thunder'], 9, 1.55, [0.70, 0.78, 0.74], [0.55, 1.0, 0.80], { floaty: true }); }
 // The Dark-Magic Jinn: Maxel's speed, a higher jump, and only the dark side of magic: Fire, Earth, Water, Poison and what they make together.
-// He is attuned to one element at a time (his orb, his weakness) and his blows, charged with it, land for double.
-ARCH.arch_jinn_dark_sorcerer = { role: 'ranged', name: 'Dark-Magic Jinn', ai: 'adaptive', cls: 'jinn', jinn: true, zone: null, aff: 'fire', resist: ['fire'], weak: [], hp: 24, speed: 6.0, scale: 1.10, damage: 8, reach: 1.9, windup: 0.42, col: [0.27, 0.20, 0.42], keepAway: [6, 11], jumpV: Math.sqrt(1.35) * CFG.jumpVel, infuse: 2,
+// He is attuned to one element at a time (his orb) and his blows, charged with it, land for double.
+ARCH.arch_jinn_dark_sorcerer = { role: 'ranged', name: 'Dark-Magic Jinn', ai: 'adaptive', cls: 'jinn', jinn: true, zone: null, aff: 'fire', resist: ['fire'], weak: ['thunder'], weakTo: ['wind', 'electricity'], hp: 24, speed: 6.0, scale: 1.10, damage: 8, reach: 1.9, windup: 0.42, col: [0.27, 0.20, 0.42], keepAway: [6, 11], jumpV: Math.sqrt(1.35) * CFG.jumpVel, infuse: 2,
   attacks: [{ k: 'melee', r: [0, 2.0], cd: 1.25 }] };
 const JEL = ['fire', 'earth', 'water', 'poison'], JFUSE = ['magma', 'combustion', 'steam', 'corrosion', 'mud', 'acid'], JATK = {
   fire: [{ k: 'bolt', el: 'fire', r: [4, 13], cd: 0, dmg: 8, speed: 21, windup: 0.55, volley: 2 }],                                                                   // Crimson Lash
@@ -6373,7 +6373,7 @@ function jinnLeap(e, P, d, dy) {   // over Maxel's head, to land behind him: 1.3
 // ───────────────────────── flight (Founder, 23 Dec 19:47 / 19:52): the 4-Winged Angel and the Gust Warden ─────────────────────────
 // Jump, jump again, and float where the second jump ends. From the sky they throw magic; the angel ends with a drop kick, the Warden glides home.
 // Any direct hit of Maxel's or the ally's magic in the air slams them to the floor: damage, then a stun.
-ARCH.arch_angel_4wing_commander = { role: 'ranged', name: '4-Winged Angel', ai: 'adaptive', cls: 'angel', angel: true, zone: null, aff: 'light', resist: [], weak: [], hp: 30, speed: 6.0 * 0.95, scale: 1.25, damage: 9, reach: 2.2, windup: 0.45, col: [0.80, 0.75, 0.66], keepAway: [4, 11],
+ARCH.arch_angel_4wing_commander = { role: 'ranged', name: '4-Winged Angel', ai: 'adaptive', cls: 'angel', angel: true, zone: null, aff: 'light', resist: [], weak: ['corrosion'], weakTo: ['poison', 'earth'], hp: 30, speed: 6.0 * 0.95, scale: 1.25, damage: 9, reach: 2.2, windup: 0.45, col: [0.80, 0.75, 0.66], keepAway: [4, 11],
   flyer: { h: 3.1, jumps: 2, wings: true, kick: true, cd: 5.5, spells: 2, near: 5.5, far: 10 },
   attacks: [{ k: 'melee', r: [0, 2.2], cd: 1.4 }, { k: 'bolt', el: 'light', r: [4, 18], cd: 4.5, dmg: 8, speed: 20, windup: 0.7 }] };
 const ANG = { lances: { k: 'bolt', el: 'light', dmg: 7, speed: 21, windup: 0.75, volley: 3 }, rain: { k: 'erupt', el: 'light', dmg: 14, R: 1.9, n: 3, windup: 1.05 }, kick: { k: 'dropkick', el: 'light', dmg: 16, R: 1.5, windup: 0.6 } }, FLY_SLAM = 50;      // 50 = 5 of its 30 health
@@ -6601,7 +6601,7 @@ function archMult(e, formId) {
   if (!A || !F) return null;
   if (F.category !== 'fusion') {
     const el = F.elements[0];
-    if (A.aff && BASE_WEAK[A.aff] === el) return BASE_WEAK_MULT;
+    if (A.weakTo ? A.weakTo.includes(el) : A.aff && BASE_WEAK[A.aff] === el) return BASE_WEAK_MULT;      // the angel and the Jinn have their own two weaknesses
     if (A.aff && el === A.aff && A.resist.includes(el)) return 0.75;
     return 1;
   }
@@ -10279,6 +10279,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2.6 · 3fe8fbc</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2.7 · b133db5</div>
 </body>
 </html>
