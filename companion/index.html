@@ -2662,7 +2662,7 @@ function onUp(e) {
   if (p.role === 'jump' || p.role === 'cast' || p.role === 'strike' || p.role === 'dodge' || p.role === 'parry') recomputeJump();
 }
 
-// Founder (20 Dec): double-tap the left side → the camera snaps round behind Maxel, looking where he faces (quick turn-around)
+// Founder (20 Dec, 23 Dec): double-tap the left side → Maxel and the camera turn right round together, ready to run the other way
 let lastStickTap = null;
 const tapClock = () => manualClock ? simTime * 1000 : performance.now();   // real time on device; game time under the test harness's manual clock
 function stickTapCheck(p, e) {
@@ -2672,7 +2672,7 @@ function stickTapCheck(p, e) {
   if (lastStickTap && now - lastStickTap.t < 380 && Math.hypot(e.clientX - lastStickTap.x, e.clientY - lastStickTap.y) < 110) { lastStickTap = null; camSnapBehind(); }
   else lastStickTap = { t: now, x: e.clientX, y: e.clientY };
 }
-function camSnapBehind() { cam.snapYaw = player.facing; cam.snapT = 0.35; stats.camSnaps = (stats.camSnaps || 0) + 1; }
+function camSnapBehind() { cam.snapYaw = wrapAngle(cam.yaw + Math.PI); cam.snapT = 0.35; stats.camSnaps = (stats.camSnaps || 0) + 1; }
 ui.addEventListener('pointerdown', onDown);
 ui.addEventListener('pointermove', onMove);
 ui.addEventListener('pointerup', onUp);
@@ -2852,7 +2852,7 @@ function stepSim(dt) {
     } else if (mag > 0.05) {
       const target = Math.atan2(mx, mz);
       player.facing = wrapAngle(player.facing + wrapAngle(target - player.facing) * (1 - Math.exp(-CFG.turnRate * dt)));
-    }
+    } else if (cam.snapT > 0) player.facing = wrapAngle(player.facing + wrapAngle(cam.snapYaw - player.facing) * (1 - Math.exp(-28 * dt)));
 
     // jump with coyote time and input buffer
     if (player.grounded) { player.lastGrounded = simTime; player.airJumpsUsed = 0; }
@@ -8964,7 +8964,7 @@ function bxBuild(aff) {
 // Living animals plated in dark iron, brass and stone around glowing cores. Eight four-legged animals and the gorilla share the beast skeleton with
 // their own proportions, the two birds use it with wings for forelegs, and the scorpion and spider have their own.
 const BXM = { arch_fire_hound: 'fire', arch_tide_panther: 'water', arch_rock_mastiff: 'earth', arch_volt_lynx: 'electricity', arch_blight_jackal: 'poison', arch_gale_cheetah: 'wind',
-  arch_tide_rusher: 'otter', arch_quake_rusher: 'boar', arch_venom_rusher: 'scorpion', arch_gust_rusher: 'runner', arch_obsidian_colossus: 'gorilla', arch_aegis_juggernaut: 'bear', arch_tidewall_tank: 'hippo', arch_dynamo_tank: 'bison', arch_blight_bulwark: 'tortoise', arch_storm_bulwark: 'rhino', arch_cliff_caster_geo: 'ibex', arch_canopy_caster_blight: 'spider', arch_gust_caster_aero: 'owl', arch_stone_golem: 'bear', arch_crag_warden: 'bear', arch_obsidian_vanguard: 'gorilla' }, BXZ = { arch_stone_golem: 0.84, arch_crag_warden: 0.78, arch_obsidian_vanguard: 0.84 };
+  arch_tide_rusher: 'otter', arch_quake_rusher: 'boar', arch_venom_rusher: 'scorpion', arch_gust_rusher: 'runner', arch_obsidian_colossus: 'gorilla', arch_aegis_juggernaut: 'bear', arch_tidewall_tank: 'hippo', arch_dynamo_tank: 'bison', arch_blight_bulwark: 'tortoise', arch_storm_bulwark: 'rhino', arch_cliff_caster_geo: 'ibex', arch_canopy_caster_blight: 'spider', arch_gust_caster_aero: 'owl' };
 { const iron = [0.125, 0.125, 0.150], brass = [0.50, 0.36, 0.17], F = { g: [1.0, 0.16, 0.03], h: [1.0, 0.66, 0.20], eye: [1.0, 0.30, 0.05] }, W = { g: [0.06, 0.52, 1.0], h: [0.62, 0.95, 1.0], eye: [0.35, 0.85, 1.0] }, E = { g: [1.0, 0.40, 0.04], h: [1.0, 0.78, 0.30], eye: [1.0, 0.62, 0.10] }, L = { g: [1.0, 0.78, 0.08], h: [1.0, 0.98, 0.65], eye: [1.0, 0.90, 0.25] }, P = { g: [0.55, 0.16, 1.0], h: [0.90, 0.66, 1.0], eye: [0.80, 0.38, 1.0] }, G = { g: [0.05, 0.80, 0.34], h: [0.66, 1.0, 0.76], eye: [0.25, 1.0, 0.50] };
   // joints: shoulder [x, y, z], elbow, wrist, hip, knee, hock, paw, then neck, head, jaw and four tail points
   const J = o => { const m = p => [-p[0], p[1], p[2]], [sh, el, wr] = o.f, [hp, kn, hk, pw] = o.h, t = o.t; return [[-1, 0, hp[1] + 0.05, hp[2] + 0.06], [0, 0, sh[1] + 0.06, sh[2] - 0.28], [1, ...o.nk], [2, ...o.hd], [3, ...o.jw], [1, ...sh], [5, ...el], [6, ...wr], [1, ...m(sh)], [8, ...m(el)], [9, ...m(wr)], [0, ...hp], [11, ...kn], [12, ...hk], [13, ...pw], [0, ...m(hp)], [15, ...m(kn)], [16, ...m(hk)], [17, ...m(pw)], [0, ...t[0]], [19, ...t[1]], [20, ...t[2]], [21, ...t[3]]]; };
@@ -9242,7 +9242,7 @@ function bxBug(e, X, K, C, lk, G) {
 }
 function bxDraw(e, root) {      // false: the caller falls back to the block beast
   const A = e.ar, kd = BXM[e.arId], K = BXK[kd]; if (!BXL.ok || !K) return false; const L = bxKind(kd); if (!L) return false;
-  const X = bxPose(e), bz = K.big * (BXZ[e.arId] || 1), M = chain(root, mS(bz, bz, bz)), u = BXL.pr.u, lit = GFX.max > 0 && scene === 'arena'; if (Math.hypot(e.pos[0] - cam.pos[0], e.pos[2] - cam.pos[2]) < 26) BXL.seen.push([X.mats, M, L, K.n, X.hot]); gl.useProgram(BXL.pr.p); gl.bindVertexArray(L.va);
+  const X = bxPose(e), M = chain(root, mS(K.big, K.big, K.big)), u = BXL.pr.u, lit = GFX.max > 0 && scene === 'arena'; if (Math.hypot(e.pos[0] - cam.pos[0], e.pos[2] - cam.pos[2]) < 26) BXL.seen.push([X.mats, M, L, K.n, X.hot]); gl.useProgram(BXL.pr.p); gl.bindVertexArray(L.va);
   gl.uniformMatrix4fv(u.uB, false, X.mats); gl.uniformMatrix4fv(u.uM, false, M); gl.uniformMatrix4fv(u.uVP, false, lastVP); gl.uniformMatrix4fv(u.uSVP, false, gfxSVP); gl.uniform3fv(u.uCam, MXL.eye || cam.pos); gl.uniform3fv(u.uSky, lit ? GFX_FOG : SKY);
   gl.uniform4fv(u.uShadow, [0, -999, 0, 1]); gl.uniform1f(u.uFloor, 0); gl.uniform1f(u.uEmit, 0); gl.uniform1f(u.uAlpha, drawAlpha); gl.uniform1f(u.uLit, lit ? 1 : 0); gl.uniform1f(u.uTime, simTime % 1000); gl.uniform1f(u.uShOn, MXL.shOn ? 1 : 0); gl.uniform1f(u.uFlash, Math.min(0.45, e.flash * 0.6)); gl.uniform1f(u.uKind, K.n); gl.uniform1f(u.uHot, X.hot);
   gl.uniform3fv(u.kA, K.a); gl.uniform3fv(u.kB, K.b); gl.uniform3fv(u.kL, K.l); gl.uniform3fv(u.kG, K.g); gl.uniform3fv(u.kH, K.h); if (lit) { gl.uniform4fv(u.uPL, gfxPL); gl.uniform3fv(u.uPC, gfxPC); } else gl.uniform3fv(u.uPC, new Float32Array(18));
@@ -10390,6 +10390,7 @@ requestAnimationFrame(frame);
 window.__mycelium = {
   v2: { h: (x, z) => v2H(x, z), on: () => V2.on, set: on => { v2Set(on); setScene('arena'); }, ev: () => ({ act: EV.act && { z: EV.act.z, form: EV.act.form, marks: EV.act.marks.map(m => m.slice()), t: +(simTime - EV.act.t0).toFixed(2) }, n: EV.n, shrine: EV.shrine && { p: EV.shrine.p, y: EV.shrine.y, hold: EV.shrine.hold }, claims: EV.claims, boon: evBoon(), mag: upgMag(), cd: upgCd() }), evSet: o => Object.assign(EV, o), water: () => ST.cells.filter(c => c.sd).map(c => ({ id: c.id, kind: c.kind, p: c.p.slice(), r: c.r, state: c.state, muddy: +muddyK(c).toFixed(2), links: c.links.map(n => n.id) })), nav: () => ({ nodes: NAV.X && NAV.X.length, links: NAV.links, ms: NAV.ms, builds: NAV.builds, solves: NAV.solves, grabs: CM.enemyGrabs || 0, e: ENEMIES.filter(e => e.alive && e.ar).map(e => ({ id: e.id, why: e.nav && e.nav.why, left: e.nav && e.nav.left, climb: !!e.climb, grabs: e.grabs || 0, climbs: e.climbs || 0, jumps: e.jumps })), solve: () => { const t = performance.now(); NAV.fields.clear(); for (let i = 0; i < 10; i++) { NAV.fields.clear(); navField(i * 97); } return +((performance.now() - t) / 10).toFixed(2); } }), gale: () => ({ cells: ST.cells.filter(c => ['gust', 'whirl'].includes(c.kind) || c.kind === 'updraft' && c.id.includes('gale')).map(c => ({ id: c.id, kind: c.kind, p: c.p.slice(), r: c.r, dir: c.dir, L: c.L, phase: c.kind === 'gust' ? gustPhase(c) : null, inf: infused(c), by: c.infBy || null })), gusts: ST.gusts || 0, whirls: ST.whirls || 0, infusions: ST.infusions || 0, hits: ST.windHits || 0, inWhirl: !!player.whirl }), pools: () => V2.pools.map(p => ({ ...p })), free: (x, z, r = 0.42) => v2Free(x, z, r, v2H(x, z) + 0.45), ground: (x, z, y) => v2Ground(x, z, y), look: (y, p) => { cam.yaw = y; cam.pitch = p; } },
   beasts: o => { if (o) Object.assign(BXL.dbg, o); return { ok: BXL.ok, ms: { ...BXL.ms }, tris: Object.fromEntries(Object.entries(BXL.kinds).map(([k, v]) => [k, v.n / 3])) }; },
+  turn: () => ({ cam: +cam.yaw.toFixed(3), face: +player.facing.toFixed(3) }),
   net: () => ({ role: NET.role, st: NET.st, code: NET.code, msg: NET.msg, ping: NET.ping, stats: { ...NET.stats }, buf: NET.buf.length, ev: NET.ev.length, down: { ...NET.down }, bled: NET.bled, paused: NET.paused, lag: NET.off === null ? null : +(NET.D).toFixed(2), human: !!(ally && ally.human) }), netDo: { hud: () => netHudTick(), host: netHostRoom, join: netJoin, long: netLong, longCode: () => NET.long, leave: netLeave, cfg: NCFG, drop: () => { netClosePeer(); netLost(); }, mute: on => { NET.r.onmessage = on ? null : netIn('r'); NET.u.onmessage = on ? null : netIn('u'); }, sim: q => { NET.sim = q; } },
   mirrorCam: d => { MXL.mcam = d; },
   maxel: o => { if (o) Object.assign(MXL.dbg, o); return { ok: MXL.ok, tris: MXL.n / 3, jinn: MXL.jn && MXL.jn.n / 3, angel: MXL.an && MXL.an.n / 3, wings: ANW.tris, buildMs: MXL.ms, drop: MXL.drop, lo: MXL.lo, pose: MXL.cur }; },
@@ -10569,6 +10570,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V3.1 · 8d55bf6</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V3.2 · 86afe96</div>
 </body>
 </html>
