@@ -209,12 +209,12 @@
   #netPanel { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(4,8,10,.72); font: 14px -apple-system, system-ui, sans-serif; color: #eaf6f4; touch-action: auto; }
   #netPanel.on { display: flex; } #netBox { width: min(560px, 92vw); max-height: 94vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: rgba(12,20,22,.97); border: 1px solid rgba(120,230,215,.45); border-radius: 16px; padding: 14px 18px; box-sizing: border-box; }
   #netBox h2 { margin: 0 0 6px; font-size: 18px; } #netMsg { min-height: 18px; color: #9fe9dc; margin: 6px 0; line-height: 1.35; } #netCode { font: 700 40px ui-monospace, Menlo, monospace; letter-spacing: .18em; text-align: center; color: #fff; } #netCode:empty { display: none; }
-  .netRow { display: flex; gap: 8px; margin: 8px 0; align-items: stretch; } #netPanel button, #netGo { font: 700 14px -apple-system, system-ui, sans-serif; color: #06201d; background: #63dccb; border: 0; border-radius: 10px; padding: 11px 16px; min-height: 44px; } #netPanel button.alt { background: rgba(255,255,255,.14); color: #eaf6f4; }
+  .netRow { display: flex; gap: 8px; margin: 8px 0; align-items: stretch; } #netPanel button, #netGo, #netGoK { font: 700 14px -apple-system, system-ui, sans-serif; color: #06201d; background: #63dccb; border: 0; border-radius: 10px; padding: 11px 16px; min-height: 44px; } #netPanel button.alt { background: rgba(255,255,255,.14); color: #eaf6f4; }
   #netPanel input, #netPanel textarea { font: 600 17px ui-monospace, Menlo, monospace; color: #fff; background: #0a1112; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; padding: 9px 11px; box-sizing: border-box; min-width: 0; -webkit-user-select: text; user-select: text; touch-action: auto; } #netIn { flex: 1; text-transform: uppercase; letter-spacing: .12em; } #netPanel textarea { width: 100%; height: 46px; font-size: 16px; }
   #netPanel summary { padding: 10px 0; color: #b9cfcb; } #netPanel[data-s="live"] .idle, #netPanel[data-s="wait"] .idle, #netPanel[data-s="idle"] .busy, #netPanel[data-s="live"] .wait { display: none; } #netShare { display: none; } #netCode:not(:empty) + #netShare { display: inline-block; width: 100%; }
   #netHud { position: fixed; display: none; z-index: 3; top: calc(64px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); font: 700 11px -apple-system, system-ui, sans-serif; color: #a8f3e6; text-align: center; pointer-events: none; text-shadow: 0 1px 2px #000; } #netHud i { display: block; width: 150px; height: 5px; margin: 3px auto 0; background: rgba(0,0,0,.55); border-radius: 3px; overflow: hidden; } #netHud u { display: block; height: 100%; width: 100%; background: #45cdb9; }
   #netBan { position: fixed; display: none; z-index: 5; left: 50%; top: 27%; transform: translateX(-50%); max-width: 70vw; padding: 9px 16px; border-radius: 12px; background: rgba(6,16,18,.82); color: #fff; font: 700 15px -apple-system, system-ui, sans-serif; text-align: center; pointer-events: none; }
-  #netGo { position: fixed; display: none; z-index: 7; left: 50%; top: 40%; transform: translate(-50%,-50%); font-size: 17px; padding: 14px 24px; } #netGo.on { display: block; }
+  #netGo, #netGoK { position: fixed; display: none; z-index: 7; left: 50%; top: 40%; transform: translate(-50%,-50%); font-size: 17px; padding: 14px 24px; } #netGo.on, #netGoK.on { display: block; } #netGoK { top: calc(40% + 62px); }
   @media (max-height: 400px) { #menu.on { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; } #menu.on div + div { margin-top: 0; } }
   @media (max-height: 400px) { #menu { padding: 5px; } #menu div { padding: 6px 12px; } #menu div + div { margin-top: 3px; } }
 </style>
@@ -252,7 +252,7 @@
 </div>
 <div id="blissTint"></div><div class="bar" id="barTop"></div><div class="bar" id="barBot"></div><div id="hurt"></div>
 <div id="result"><h1 id="resultText">VICTORY</h1><div id="again">Fight again</div></div>
-<div id="netHud"><span></span><i><u></u></i></div><div id="netBan"></div><button id="netGo">START SURVIVAL</button>
+<div id="netHud"><span></span><i><u></u></i></div><div id="netBan"></div><button id="netGo">START SURVIVAL</button><button id="netGoK">KING OF THE HILL</button>
 <div id="netPanel" data-s="idle"><div id="netBox"><h2>Play with a friend</h2><div id="netMsg"></div><div id="netCode"></div><button id="netShare">SEND THE LINK</button>
 <div class="netRow idle"><button id="netHost">HOST A GAME</button></div><div class="netRow idle"><input id="netIn" maxlength="5" placeholder="ROOM CODE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Room code"><button id="netJoin">JOIN</button></div>
 <details class="wait"><summary>Room code not working? Use long codes</summary><div class="netRow idle"><button class="alt" id="netLongMake">MAKE A LONG CODE</button></div><textarea id="netLongIn" placeholder="Paste your friend's long code here" aria-label="Friend's long code"></textarea><div class="netRow"><button class="alt" id="netLongUse">USE</button></div></details>
@@ -6823,7 +6823,7 @@ function netRow(e) {
 }
 function netSend() {
   const o = { t: r3(NET.now), h: netHero() };
-  if (NET.role === 'host') { o.s = [SURV.on ? 1 : 0, SURV.wave, SURV.state, r2(SURV.t), SURV.pick ? 1 : 0, SURV.upg ? [SURV.upg.atk, SURV.upg.def, SURV.upg.cd, SURV.upg.mag] : 0, SURV.cleared ? 1 : 0, r2(simTime), NET.paused ? 1 : 0, SURV.mix ? SURV.mix.label : 0]; o.e = ENEMIES.filter(e => e.ar && !(e.state === 'dead' && e.deadT > 1.2)).map(netRow);
+  if (NET.role === 'host') { o.s = [SURV.on ? 1 : 0, SURV.wave, SURV.state, r2(SURV.t), SURV.pick ? 1 : 0, SURV.upg ? [SURV.upg.atk, SURV.upg.def, SURV.upg.cd, SURV.upg.mag] : 0, SURV.cleared ? 1 : 0, r2(simTime), NET.paused ? 1 : 0, SURV.mix ? SURV.mix.label : 0, KH.on ? [KH.phase, r2(KH.t), r2(KH.match), r2(KH.score), HILLS.indexOf(KH.hill), HILLS.indexOf(KH.next), KH.state, r2(KH.earned), KH.cards, KH.msg || 0] : 0]; o.e = ENEMIES.filter(e => e.ar && !(e.state === 'dead' && e.deadT > 1.2)).map(netRow);
     o.x = eShots.filter(s => !(s.delay > 0)).map(s => [s.nid || (s.nid = ++NET.seq), r2(s.p[0]), r2(s.p[1]), r2(s.p[2]), r2(s.v[0]), r2(s.v[1]), r2(s.v[2]), s.el || 0, s.r || 0.32, s.g || 0, s.lob && s.mark ? [r2(s.mark.p[0]), r2(s.mark.p[1]), r2(s.mark.y || 0), s.aoe] : 0, s.reflected ? 1 : 0]); o.o = ORBS.map(q => [q.id, r2(q.p[0]), r2(q.p[1]), r2(q.p[2])]); }
   netU(o);
 }
@@ -6843,7 +6843,7 @@ function netTick(dt) {
   while (NET.ev.length && NET.ev[0].t <= netPlayT() + 1e-6) netDo(NET.ev.shift());
   const quiet = NET.now - NET.lastRx; if (NET.st === 'play' && quiet > NCFG.quiet) netLost(); else if (NET.st === 'lost' && quiet < 0.5 && NET.r && NET.r.readyState === 'open') { NET.st = 'play'; NET.paused = false; netMsg(''); }
   if (NET.st === 'lost' && NET.now - NET.lostT > NCFG.wait) { netPartnerLeft(false); return; }
-  netDowned(dt);
+  netDowned(dt); if (NET.role === 'guest' && KH.on && SURV.pick) { const B = NET.buf, pt = netPlayT(); while (B.length > 2 && B[1].t <= pt) B.shift(); netSurv(); }      // the match waits for a choice, the news still comes in
 }
 // what the partner is doing now, a tenth of a second behind so it moves smoothly between updates
 function netPartner(dt) {
@@ -6855,7 +6855,7 @@ function netPartner(dt) {
 }
 // ── down and up again: 15 s, a friend within 2 m for 3 s brings you back at 35 % (VIOLET §3)
 function netDowned(dt) {
-  const D = NET.down; if (!player.dead || !SURV.on || SURV.state === 'lost') { D.t = D.rev = 0; if (!player.dead) NET.bled = false; return; } D.t += NET.paused ? 0 : dt; const A = ally, near = A && !A.downed && Math.hypot(A.pos[0] - player.pos[0], A.pos[2] - player.pos[2]) < NCFG.revR && Math.abs(A.pos[1] - player.pos[1]) < 2 && !(A.hitAt > simTime - 0.4);
+  const D = NET.down; if (!player.dead || !SURV.on || SURV.state === 'lost' || SURV.state === 'won') { D.t = D.rev = 0; if (!player.dead) NET.bled = false; return; } D.t += NET.paused ? 0 : dt; const A = ally, near = A && !A.downed && Math.hypot(A.pos[0] - player.pos[0], A.pos[2] - player.pos[2]) < NCFG.revR && Math.abs(A.pos[1] - player.pos[1]) < 2 && !(A.hitAt > simTime - 0.4);
   D.rev = near ? D.rev + dt : 0; if (D.rev >= NCFG.rev) { netRevive(NCFG.revHp); netEv('up', 0); } else if (D.t >= NCFG.down) NET.bled = true;
 }
 function netRevive(k) { player.dead = false; player.hp = Math.max(player.hp, CFG.playerHp * k); player.staggerT = 0; player.hurtT = 0; fight.over = null; NET.inv = simTime + NCFG.inv; NET.bled = false; NET.down.t = NET.down.rev = 0; addPop('BACK UP', 'pop cmweak', [player.pos[0], player.pos[1] + 2.2, player.pos[2]]); }
@@ -6883,8 +6883,12 @@ function netWorld(dt) {
   ORBS.length = 0; for (const q of a.o) ORBS.push({ id: q[0], p: [q[1], q[2], q[3]], t0: simTime - 1 }); const want = a.s[7] + since, er = want - simTime; if (Math.abs(er) > 1) simTime = want; else simTime += Math.max(-0.0015, Math.min(0.0015, er));      // one clock, so gusts and whirlwinds agree on both phones
 }
 function netSurv() {                       // the guest shows the host's waves
-  const S = NET.buf.length && NET.buf[0].s; if (!S) return; const w = SURV.wave, st = SURV.state; SURV.wave = S[1]; SURV.state = S[2]; SURV.t = S[3]; SURV.cleared = !!S[6]; NET.hostPaused = !!S[8]; if (S[9]) SURV.mix = { w: S[1], label: S[9], phys: 0, mage: 0, spawn: [] }; if (S[5]) [SURV.upg.atk, SURV.upg.def, SURV.upg.cd, SURV.upg.mag] = S[5];
-  if (!!S[4] !== SURV.pick && !(S[4] && NET.pickAt > NET.now - 1.5)) { SURV.pick = !!S[4]; upgShow(SURV.pick); } if (S[2] === 'fight' && (st !== 'fight' || w !== S[1])) { const W = waveDef(S[1]); cmHint(S[1] < WAVES.length ? `Wave ${S[1] + 1}: ${W.label}` : `Round ${S[1] + 1} · ${W.label}`); cmHud(); } if (S[2] === 'lost' && st !== 'lost') survEnd(`Fallen on wave ${S[1] + 1}`);
+  const S = NET.buf.length && NET.buf[0].s; if (!S) return; const w = SURV.wave, st = SURV.state; SURV.wave = S[1]; SURV.state = S[2]; SURV.t = S[3]; SURV.cleared = !!S[6]; NET.hostPaused = !!S[8]; if (KH.on && S[10]) netHill(S[10], w); if (S[9]) SURV.mix = { w: S[1], label: S[9], phys: 0, mage: 0, spawn: [] }; if (S[5]) [SURV.upg.atk, SURV.upg.def, SURV.upg.cd, SURV.upg.mag] = S[5];
+  if (!!S[4] !== SURV.pick && !(S[4] && NET.pickAt > NET.now - 1.5)) { SURV.pick = !!S[4]; upgShow(SURV.pick); } if (!KH.on && S[2] === 'fight' && (st !== 'fight' || w !== S[1])) { const W = waveDef(S[1]); cmHint(S[1] < WAVES.length ? `Wave ${S[1] + 1}: ${W.label}` : `Round ${S[1] + 1} · ${W.label}`); cmHud(); } if (!KH.on && S[2] === 'lost' && st !== 'lost') survEnd(`Fallen on wave ${S[1] + 1}`);
+}
+function netHill(k, tier) {                 // King of the Hill as the host keeps it: the hill, the score, the clock
+  const [ph, t, match, score, h, nx, st, earned, cards, msg] = k, was = KH.phase, H = HILLS[h] || null, N = HILLS[nx] || null; if (H && H !== KH.hill) { cmHint(`${H.name} is open${KH.hill ? '' : ' — take it!'}`); } else if (N && N !== KH.next && KH.hill) cmHint(`Next hill: ${N.name}`); else if (SURV.wave !== tier && SURV.wave > tier) cmHint(`${KHC.tiers[SURV.wave][1]} — the hill fights back harder`);
+  Object.assign(KH, { phase: ph, t, match, score, hill: H, next: N, state: st, earned, cards }); if ((ph === 'won' || ph === 'lost') && was !== ph) { SURV.result = ph; document.getElementById('cmRestart').style.display = 'none'; document.getElementById('cmRetry').textContent = 'PLAY AGAIN'; survEnd(msg || ''); cmHud(); }
 }
 // ── things that happened
 function netHostHit(n, src, how) {         // an enemy's blow reached player two: their own phone decides whether it was dodged or parried
@@ -6908,13 +6912,14 @@ function netDo(m) {
     case 'par': { const e = ENEMIES.find(q => q.id === d[0]); if (!e || !e.alive || !ally) break; if (d[1]) { const p = [ally.pos[0], ally.pos[1] + 1.2, ally.pos[2]]; eShots.push({ p, v: scale(norm(sub(e.center, p)), CFG.eFireSpeed * 1.4), owner: e, reflected: true, judged: true, life: 3, el: d[1], col: hex3(CM_COL(d[1])), r: 0.3 }); } else if (e.fly) flySlam(e); else staggerFromParry(e); break; }
     case 'hit': { if (player.dead || simTime < NET.inv) break; const [n, src, how, id, el, v] = d, e = ENEMIES.find(q => q.id === id) || { pos: src, center: src, T: {} }, at = [(src[0] + player.pos[0]) / 2, player.pos[1] + 1.2, (src[2] + player.pos[2]) / 2], can = how === 'melee' || how === 'launch' || how === 'charge' || how === 'shot' || how === 'slam', r = defend(e, at, can);
       if (r === 'perfect-parry' || r === 'parry') { netEv('par', [id, how === 'shot' ? el || 'fire' : 0]); break; } if (r === 'dodge-iframes') { if (player.dodgeT <= CFG.perfectDodge) triggerBliss('dodge', at); break; } damagePlayer(n, src); if (how === 'launch') { const l = Math.hypot(player.pos[0] - src[0], player.pos[2] - src[2]) || 1; player.vel[0] = (player.pos[0] - src[0]) / l * 13; player.vel[2] = (player.pos[2] - src[2]) / l * 13; player.staggerT = 0.6; } if (how === 'shot' && el) cmShotHitPlayer({ el, v }); break; }
-    case 'heal': { const b = player.hp; player.hp = Math.min(CFG.playerHp, player.hp + d); if (player.hp > b) addPop('+' + Math.round(player.hp - b), 'pop cmweak', [player.pos[0], player.pos[1] + 2.1, player.pos[2]]); break; }
+    case 'heal': { if (player.dead) break; const b = player.hp; player.hp = Math.min(CFG.playerHp, player.hp + d); if (player.hp > b) addPop('+' + Math.round(player.hp - b), 'pop cmweak', [player.pos[0], player.pos[1] + 2.1, player.pos[2]]); break; }
     case 'fl': { const a = CM.actorNow; NET.apply = true; CM.actorNow = d[2] || null; try { ({ I: stImpact, U: stFuse, R: stResidue, C: stCloud, Z: stResetAll })[d[0]](...d[1]); } finally { NET.apply = false; CM.actorNow = a; } break; }
     case 'go': { NET.apply = true; try { survStart(d); } finally { NET.apply = false; } player.pos = [2.5, 0, -6.5]; cam.target = [2.5, CFG.camHeight, -6.5]; NET.buf = NET.buf.filter(q => q.t >= m.t); netUi(); break; }
+    case 'kgo': { NET.apply = true; try { kothStart(d); } finally { NET.apply = false; } player.pos = [2.5, 0, -6.5]; cam.target = [2.5, CFG.camHeight, -6.5]; NET.buf = NET.buf.filter(q => q.t >= m.t); netUi(); break; }
     case 'stop': { NET.apply = true; try { survStop(); } finally { NET.apply = false; } ENEMIES.length = 0; netUi(); break; }
     case 'clear': netCleared(); break;
     case 'pick': upgPick(d); break;
-    case 'ask': if (d === 'retry' && SURV.on) survStart(SURV.wave); else if (d === 'restart') survStart(0); break;
+    case 'ask': if (d === 'retry' && KH.on) { if (KH.phase === 'won' || KH.phase === 'lost') kothStart(); } else if (d === 'retry' && SURV.on) survStart(SURV.wave); else if (d === 'restart') survStart(0); break;
     case 'up': if (ally) addPop('REVIVED', 'pop cmweak', [ally.pos[0], ally.pos[1] + 2.2, ally.pos[2]]); break;
   }
 }
@@ -6926,7 +6931,7 @@ function netBegin() {
   const back = NET.st === 'lost' || NET.role === 'host' && SURV.on && NET.hadGuest; NET.st = 'play'; NET.lastRx = NET.now; NET.off = null; NET.buf = []; NET.ev = []; NET.paused = false; NET.bled = false; netMsg(''); if (back) NET.stats.rejoin++;
   if (!back) { if (KH.on || SURV.on) survStop(); if (ally) allyRemove(); if (!V2.on) v2Set(true); CM.god = false; setScene('arena'); ENEMIES.length = 0; player.pos = NET.role === 'host' ? [0, 0, -4] : [2.5, 0, -6.5]; }
   if (!ally) allySpawn([player.pos[0] + (NET.role === 'host' ? 2.5 : -2.5), player.pos[2] + (NET.role === 'host' ? -2.5 : 2.5)]); else netHuman(); EV.act = null; EV.shrine = null; EV.boon = 0;
-  if (NET.role === 'host') { NET.hadGuest = true; if (back && SURV.on) { netEv('go', SURV.wave); stResetAll(); } } else if (back) NET.buf = []; document.getElementById('netPanel').classList.remove('on'); cmHint(back ? 'Reconnected' : NET.role === 'host' ? 'Connected! Tap START when you are both ready' : 'Connected! Your friend starts the run'); netUi(); cmHud();
+  if (NET.role === 'host') { NET.hadGuest = true; if (back && SURV.on) { netEv(KH.on ? 'kgo' : 'go', KH.on ? KH.seed : SURV.wave); stResetAll(); } } else if (back) NET.buf = []; document.getElementById('netPanel').classList.remove('on'); cmHint(back ? 'Reconnected' : NET.role === 'host' ? 'Connected! Tap START when you are both ready' : 'Connected! Your friend starts the run'); netUi(); cmHud();
 }
 function netHuman() { if (!ally) return; ally.human = true; ally.controller = 'human_remote'; ally.state = 'follow'; ally.combo = null; ally.downed = false; ally.reviveT = 0; ally.hp = ally.maxHp = CFG.playerHp; ally.n = null; }
 function netLost() { NET.st = 'lost'; NET.lostT = NET.now; NET.paused = NET.role === 'host'; netMsg('Connection lost. Reconnecting…'); netUi(); if (NET.role === 'guest' && NET.code) netRetry(); }
@@ -6971,7 +6976,7 @@ async function netLong(step, text) {
 function netMsg(t) { NET.msg = t; netUi(); }
 function netUi() {
   const $ = id => document.getElementById(id), P = $('netPanel'); if (!P) return; const live = netLive(); $('netMsg').textContent = NET.msg; $('netCode').textContent = NET.role === 'host' && NET.code ? NET.code : ''; P.dataset.s = live ? 'live' : NET.role ? 'wait' : 'idle'; $('netLongOut').value = NET.role && !live ? NET.long || '' : ''; $('netLongOut').style.display = $('netCopyL').style.display = NET.role && !live && NET.long && !NET.code ? 'block' : 'none';
-  $('netGo').classList.toggle('on', netHosting() && NET.st === 'play' && !SURV.on && scene === 'arena'); const m = $('mNet'); if (m) m.textContent = live ? 'Online co-op: ON' : 'Play with a friend (test)'; document.body.classList.toggle('coop', live);
+  for (const g of ['netGo', 'netGoK']) $(g).classList.toggle('on', netHosting() && NET.st === 'play' && !SURV.on && scene === 'arena'); const m = $('mNet'); if (m) m.textContent = live ? 'Online co-op: ON' : 'Play with a friend (test)'; document.body.classList.toggle('coop', live);
 }
 function netHudTick() {
   const el = document.getElementById('netHud'), b = document.getElementById('netBan'); if (!el) return; const live = netLive(); el.style.display = live && ally && scene === 'arena' ? 'block' : 'none'; let t = ''; if (live) { const who = NET.role === 'host' ? 'PLAYER 2' : 'PLAYER 1', s = `${who} ${ally && ally.downed ? 'DOWN' : ally ? Math.max(0, Math.round(ally.hp)) : ''}${NET.ping !== null ? ' · ' + Math.round(NET.ping) + ' ms' : ''}`; if (el.firstChild.textContent !== s) el.firstChild.textContent = s; el.lastChild.firstChild.style.width = (ally ? Math.max(0, Math.min(100, ally.hp / CFG.playerHp * 100)) : 0) + '%';
@@ -6979,7 +6984,7 @@ function netHudTick() {
   if (b.textContent !== t) { b.textContent = t; b.style.display = t ? 'block' : 'none'; }
 }
 function netInit() {
-  const P = document.getElementById('netPanel'); if (!P) return; for (const k of ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointermove', 'pointerup', 'keydown', 'keyup']) P.addEventListener(k, e => e.stopPropagation()); const G = document.getElementById('netGo'); for (const k of ['touchstart', 'touchend', 'pointerdown']) G.addEventListener(k, e => e.stopPropagation()); G.addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); if (netHosting() && !SURV.on) { if (!CM.ready) { cmHint('Magic is still loading. Try again in a moment'); return; } survStart(0); netUi(); } });
+  const P = document.getElementById('netPanel'); if (!P) return; for (const k of ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointermove', 'pointerup', 'keydown', 'keyup']) P.addEventListener(k, e => e.stopPropagation()); for (const [id, go] of [['netGo', () => survStart(0)], ['netGoK', () => kothStart()]]) { const G = document.getElementById(id); for (const k of ['touchstart', 'touchend', 'pointerdown']) G.addEventListener(k, e => e.stopPropagation()); G.addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); if (netHosting() && !SURV.on) { if (!CM.ready) { cmHint('Magic is still loading. Try again in a moment'); return; } go(); netUi(); } }); }
   const on = (id, f) => document.getElementById(id).addEventListener('click', f), copy = async t => { try { await navigator.clipboard.writeText(t); netMsg('Copied. Paste it in a message to your friend.'); } catch (_) { const q = document.getElementById('netLongOut'); q.focus(); q.select(); } };
   on('netHost', () => netHostRoom()); on('netJoin', () => netJoin(document.getElementById('netIn').value)); on('netClose', () => P.classList.remove('on')); on('netLeave', () => netLeave()); on('netLongMake', () => netLong('make')); on('netLongUse', () => netLong('use', document.getElementById('netLongIn').value)); on('netCopyL', () => copy(NET.long || ''));
   on('netShare', async () => { const u = location.origin + location.pathname + '?join=' + NET.code, t = 'Join my MYCELIUM game. Room code: ' + NET.code; if (navigator.share) { try { await navigator.share({ title: 'MYCELIUM', text: t, url: u }); return; } catch (e) { if (e && e.name === 'AbortError') return; } } copy(t + ' ' + u); });
@@ -7702,25 +7707,25 @@ function khDraw() {                             // a shuffled bag of all seven: 
 }
 const khTier = () => { const n = Math.floor(KH.score + 1e-6); let t = 0; KHC.tiers.forEach((q, i) => { if (n >= q[0]) t = i; }); return t; };
 function kothStart(seed) {
-  if (netLive()) { cmHint('Online co-op is Survival only for now'); return; }
+  if (netPuppets() && !NET.apply) { cmHint('Only the host can start a match'); return; }
   if (!V2.on) v2Set(true); if (scene !== 'arena' || !ST.built) setScene('arena');
   kothReset(); survStart(0); KH.on = true; KH.phase = 'open'; KH.seed = (seed === undefined ? Math.random() * 4294967296 : seed) | 0; KH.hseed = KH.seed ^ 0x5bd1e995; KH.hill = null; KH.next = khDraw(); KH.slots = []; KH.stats = { spawned: 0, deaths: 0, retries: 0, held: 0, contested: 0, neutral: 0, maxAlive: 0, maxZone: 0, clear: 0 };
-  document.body.classList.add('koth'); document.getElementById('cmPanel').classList.add('min'); cmHud(); cmHint(`First hill: ${KH.next.name}. Hold it alone to score — first to ${KHC.goal}`);
+  document.body.classList.add('koth'); document.getElementById('cmPanel').classList.add('min'); cmHud(); cmHint(`First hill: ${KH.next.name}. Hold it alone to score — first to ${KHC.goal}`); if (netHosting()) netEv('kgo', KH.seed); netUi();
 }
 function kothReset() {
-  Object.assign(KH, { on: false, phase: 'off', t: 0, match: 0, score: 0, hill: null, next: null, bag: [], state: 'neutral', slots: [], spawnT: 0, earned: 0, cards: 0, log: [] });
+  Object.assign(KH, { on: false, phase: 'off', t: 0, match: 0, score: 0, hill: null, next: null, bag: [], state: 'neutral', slots: [], spawnT: 0, earned: 0, cards: 0, log: [], msg: '' });
   document.body.classList.remove('koth'); for (const id of ['cmRestart']) document.getElementById(id).style.display = ''; document.getElementById('cmRetry').textContent = 'RETRY WAVE';
 }
 function kothEnd(won, why) {
   KH.phase = won ? 'won' : 'lost'; SURV.state = won ? 'won' : 'lost'; SURV.result = SURV.state; SURV.pick = false; upgShow(false); EV.act = null; EV.shrine = null; archClear(); KH.slots = [];
   document.getElementById('cmRestart').style.display = 'none'; document.getElementById('cmRetry').textContent = 'PLAY AGAIN';
-  survEnd(won ? `HILL KING · ${KHC.goal} points in ${khClock(KH.match)}` : `${why} · ${Math.floor(KH.score + 1e-6)} / ${KHC.goal}`);
+  KH.msg = won ? `HILL KING · ${KHC.goal} points in ${khClock(KH.match)}` : `${why} · ${Math.floor(KH.score + 1e-6)} / ${KHC.goal}`; survEnd(KH.msg);
 }
-function khHeal(n = KHC.heal) { player.hp = Math.min(CFG.playerHp, player.hp + n); if (allyStanding()) ally.hp = Math.min(ally.maxHp, ally.hp + n); }   // as Survival heals for a cleared wave (+25 there): +35 at each new pressure tier, +50 for a hill well held. Tuned on full simulated matches
+function khHeal(n = KHC.heal) { if (ally && ally.human) { netEv('heal', n); if (!player.dead) player.hp = Math.min(CFG.playerHp, player.hp + n); return; } player.hp = Math.min(CFG.playerHp, player.hp + n); if (allyStanding()) ally.hp = Math.min(ally.maxHp, ally.hp + n); }   // as Survival heals for a cleared wave (+25 there): +35 at each new pressure tier, +50 for a hill well held. Tuned on full simulated matches
 const khClock = s => { s = Math.max(0, Math.ceil(s - 1e-6)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function kothStep(dt) {
   if (KH.phase !== 'open' && KH.phase !== 'play') return;
-  if (player.dead) return kothEnd(false, 'FALLEN'); KH.t += dt;
+  if (netHosting() ? netRunLost() : player.dead) return kothEnd(false, 'FALLEN'); KH.t += dt;
   if (KH.phase === 'open') { SURV.state = 'breather'; if (KH.t >= KHC.open - 1e-6) { KH.phase = 'play'; SURV.state = 'fight'; KH.t = 0; KH.hill = KH.next; KH.next = null; KH.earned = 0; cmHint(`${KH.hill.name} is open — take it!`); cmHud(); } khSpawns(dt); return; }
   KH.match += dt;
   // score: exactly one point per second of holding alone, for the side, whoever stands there
@@ -7832,7 +7837,7 @@ function survStop() { survStop0(); if (netHosting()) { ENEMIES.length = 0; netEv
 function survStop0() { kothReset(); SURV.on = false; SURV.state = 'off'; SURV.pick = false; upgShow(false); archClear(); cmSpawnArena(); document.getElementById('cmEnd').classList.remove('on'); cmHud(); }
 function survStep(dt) {
   if (!SURV.on) return;
-  if (KH.on) { kothStep(dt); return; }
+  if (KH.on) { if (netPuppets()) netSurv(); else if (!NET.paused) kothStep(dt); return; }
   if (netPuppets()) netSurv(); else { if (NET.paused) return; SURV.t += dt;
   if (SURV.state === 'breather' && SURV.pick) SURV.t = 0;   // waiting for the upgrade pick
   if (SURV.state === 'breather' && !SURV.pick && SURV.t >= (SURV.wave === 0 ? 2 : 4)) {
@@ -7868,7 +7873,7 @@ function survStep(dt) {
     if (netHosting() ? netRunLost() : player.dead) { SURV.state = 'lost'; SURV.result = 'lost'; survEnd(`Fallen on wave ${SURV.wave + 1}`); }
   } }
   const el = document.getElementById('cmWave');
-  if (el) { const n = ENEMIES.filter(e => e.ar && e.alive).length; const tag = SURV.wave < WAVES.length ? `WAVE ${SURV.wave + 1}/${WAVES.length}` : `ROUND ${SURV.wave + 1} · ENDLESS`, hp = SURV.wave ? ` · HP ×${roundHpMult(SURV.wave + 1).toFixed(2)}` : ''; el.textContent = SURV.state === 'fight' ? `${tag} · ${waveDef(SURV.wave).label.toUpperCase()} · ${n} LEFT${hp}` : SURV.state === 'breather' ? `${tag} · GET READY` : ''; }
+  if (el) { const n = ENEMIES.filter(e => e.ar && e.alive).length; const tag = SURV.wave < WAVES.length ? `WAVE ${SURV.wave + 1}/${WAVES.length}` : `ROUND ${SURV.wave + 1} · ENDLESS`, hp = SURV.wave ? ` · HP ×${roundHpMult(SURV.wave + 1).toFixed(2)}` : ''; el.textContent = SURV.state === 'fight' ? mixOn() ? `${tag} · ${n} LEFT` : `${tag} · ${waveDef(SURV.wave).label.toUpperCase()} · ${n} LEFT${hp}` : SURV.state === 'breather' ? `${tag} · GET READY` : ''; }
 }
 function survEnd(msg) { const el = document.getElementById('cmEnd'); el.querySelector('b').textContent = msg; el.classList.add('on'); }
 function archClear() { for (let i = ENEMIES.length - 1; i >= 0; i--) if (ENEMIES[i].ar) ENEMIES.splice(i, 1); eShots.length = 0; }
@@ -8959,7 +8964,7 @@ function bxBuild(aff) {
 // Living animals plated in dark iron, brass and stone around glowing cores. Eight four-legged animals and the gorilla share the beast skeleton with
 // their own proportions, the two birds use it with wings for forelegs, and the scorpion and spider have their own.
 const BXM = { arch_fire_hound: 'fire', arch_tide_panther: 'water', arch_rock_mastiff: 'earth', arch_volt_lynx: 'electricity', arch_blight_jackal: 'poison', arch_gale_cheetah: 'wind',
-  arch_tide_rusher: 'otter', arch_quake_rusher: 'boar', arch_venom_rusher: 'scorpion', arch_gust_rusher: 'runner', arch_obsidian_colossus: 'gorilla', arch_aegis_juggernaut: 'bear', arch_tidewall_tank: 'hippo', arch_dynamo_tank: 'bison', arch_blight_bulwark: 'tortoise', arch_storm_bulwark: 'rhino', arch_cliff_caster_geo: 'ibex', arch_canopy_caster_blight: 'spider', arch_gust_caster_aero: 'owl' };
+  arch_tide_rusher: 'otter', arch_quake_rusher: 'boar', arch_venom_rusher: 'scorpion', arch_gust_rusher: 'runner', arch_obsidian_colossus: 'gorilla', arch_aegis_juggernaut: 'bear', arch_tidewall_tank: 'hippo', arch_dynamo_tank: 'bison', arch_blight_bulwark: 'tortoise', arch_storm_bulwark: 'rhino', arch_cliff_caster_geo: 'ibex', arch_canopy_caster_blight: 'spider', arch_gust_caster_aero: 'owl', arch_stone_golem: 'bear', arch_crag_warden: 'bear', arch_obsidian_vanguard: 'gorilla' }, BXZ = { arch_stone_golem: 0.84, arch_crag_warden: 0.78, arch_obsidian_vanguard: 0.84 };
 { const iron = [0.125, 0.125, 0.150], brass = [0.50, 0.36, 0.17], F = { g: [1.0, 0.16, 0.03], h: [1.0, 0.66, 0.20], eye: [1.0, 0.30, 0.05] }, W = { g: [0.06, 0.52, 1.0], h: [0.62, 0.95, 1.0], eye: [0.35, 0.85, 1.0] }, E = { g: [1.0, 0.40, 0.04], h: [1.0, 0.78, 0.30], eye: [1.0, 0.62, 0.10] }, L = { g: [1.0, 0.78, 0.08], h: [1.0, 0.98, 0.65], eye: [1.0, 0.90, 0.25] }, P = { g: [0.55, 0.16, 1.0], h: [0.90, 0.66, 1.0], eye: [0.80, 0.38, 1.0] }, G = { g: [0.05, 0.80, 0.34], h: [0.66, 1.0, 0.76], eye: [0.25, 1.0, 0.50] };
   // joints: shoulder [x, y, z], elbow, wrist, hip, knee, hock, paw, then neck, head, jaw and four tail points
   const J = o => { const m = p => [-p[0], p[1], p[2]], [sh, el, wr] = o.f, [hp, kn, hk, pw] = o.h, t = o.t; return [[-1, 0, hp[1] + 0.05, hp[2] + 0.06], [0, 0, sh[1] + 0.06, sh[2] - 0.28], [1, ...o.nk], [2, ...o.hd], [3, ...o.jw], [1, ...sh], [5, ...el], [6, ...wr], [1, ...m(sh)], [8, ...m(el)], [9, ...m(wr)], [0, ...hp], [11, ...kn], [12, ...hk], [13, ...pw], [0, ...m(hp)], [15, ...m(kn)], [16, ...m(hk)], [17, ...m(pw)], [0, ...t[0]], [19, ...t[1]], [20, ...t[2]], [21, ...t[3]]]; };
@@ -9237,7 +9242,7 @@ function bxBug(e, X, K, C, lk, G) {
 }
 function bxDraw(e, root) {      // false: the caller falls back to the block beast
   const A = e.ar, kd = BXM[e.arId], K = BXK[kd]; if (!BXL.ok || !K) return false; const L = bxKind(kd); if (!L) return false;
-  const X = bxPose(e), M = chain(root, mS(K.big, K.big, K.big)), u = BXL.pr.u, lit = GFX.max > 0 && scene === 'arena'; if (Math.hypot(e.pos[0] - cam.pos[0], e.pos[2] - cam.pos[2]) < 26) BXL.seen.push([X.mats, M, L, K.n, X.hot]); gl.useProgram(BXL.pr.p); gl.bindVertexArray(L.va);
+  const X = bxPose(e), bz = K.big * (BXZ[e.arId] || 1), M = chain(root, mS(bz, bz, bz)), u = BXL.pr.u, lit = GFX.max > 0 && scene === 'arena'; if (Math.hypot(e.pos[0] - cam.pos[0], e.pos[2] - cam.pos[2]) < 26) BXL.seen.push([X.mats, M, L, K.n, X.hot]); gl.useProgram(BXL.pr.p); gl.bindVertexArray(L.va);
   gl.uniformMatrix4fv(u.uB, false, X.mats); gl.uniformMatrix4fv(u.uM, false, M); gl.uniformMatrix4fv(u.uVP, false, lastVP); gl.uniformMatrix4fv(u.uSVP, false, gfxSVP); gl.uniform3fv(u.uCam, MXL.eye || cam.pos); gl.uniform3fv(u.uSky, lit ? GFX_FOG : SKY);
   gl.uniform4fv(u.uShadow, [0, -999, 0, 1]); gl.uniform1f(u.uFloor, 0); gl.uniform1f(u.uEmit, 0); gl.uniform1f(u.uAlpha, drawAlpha); gl.uniform1f(u.uLit, lit ? 1 : 0); gl.uniform1f(u.uTime, simTime % 1000); gl.uniform1f(u.uShOn, MXL.shOn ? 1 : 0); gl.uniform1f(u.uFlash, Math.min(0.45, e.flash * 0.6)); gl.uniform1f(u.uKind, K.n); gl.uniform1f(u.uHot, X.hot);
   gl.uniform3fv(u.kA, K.a); gl.uniform3fv(u.kB, K.b); gl.uniform3fv(u.kL, K.l); gl.uniform3fv(u.kG, K.g); gl.uniform3fv(u.kH, K.h); if (lit) { gl.uniform4fv(u.uPL, gfxPL); gl.uniform3fv(u.uPC, gfxPC); } else gl.uniform3fv(u.uPC, new Float32Array(18));
@@ -10564,6 +10569,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V3.0 · fd84aa0</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V3.1 · 8d55bf6</div>
 </body>
 </html>
