@@ -86,12 +86,6 @@
   #khHud[data-s=held] em { color: #8dff9f; } #khHud[data-s=held] u { background: #35b954; } #khHud[data-s=contested] em { color: #ffc14a; border-style: dashed; } #khHud[data-s=contested] u { background: #c98a1c; } #khHud[data-s=enemy] em { color: #ff9a8d; }
   body.koth #cmZone, body.koth #cmWave { display: none !important; }
   #khMark, #khNext { display: none; position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; color: #fff; background: rgba(8,26,44,.78); border: 1px solid #cfe3ff; border-radius: 10px; padding: 4px 9px; font: 800 12px system-ui, sans-serif; } #khNext { background: rgba(34,20,66,.78); border: 1px dashed #b9a8ff; font-size: 11px; }
-  #stWords { position: fixed; z-index: 3; left: calc(12px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-start; gap: 1px; pointer-events: none; }
-  #stWords > div { font: 900 22px/1.08 'Chalkboard SE', 'Marker Felt', 'Comic Sans MS', 'Arial Rounded MT Bold', system-ui, sans-serif; letter-spacing: 1px; color: var(--a); -webkit-text-stroke: 1px rgba(10,8,20,.85); paint-order: stroke fill; text-shadow: 0 0 9px var(--a), 0 2px 0 rgba(0,0,0,.7); animation: stIn .28s cubic-bezier(.2,1.8,.5,1) both; }
-  #stWords i { display: inline-block; font-style: normal; animation: stBob .9s ease-in-out calc(var(--i) * -.11s) infinite; } #stWords .calm i { animation: none; }
-  #stWords .st-burn i { animation: stFire .42s ease-in-out calc(var(--i) * -.13s) infinite; }
-  #stWords .st-shock i { animation: stZap .16s steps(2) calc(var(--i) * -.05s) infinite; } #stWords .st-wet i, #stWords .st-slowW i { animation: stDrip 1.3s ease-in calc(var(--i) * -.23s) infinite; } #stWords .st-pois i { animation: stOoze 1.5s ease-in-out calc(var(--i) * -.2s) infinite; } #stWords .st-frz i, #stWords .st-ice i { animation: stShiver .12s linear calc(var(--i) * -.03s) infinite; } #stWords [class*=st-stag] i { animation: stTip .5s ease-in-out calc(var(--i) * -.12s) infinite; } #stWords .st-wind i { animation: stSpin 1s linear calc(var(--i) * -.1s) infinite; }
-  @keyframes stIn { from { transform: scale(.3) rotate(-12deg); opacity: 0; } } @keyframes stBob { 50% { transform: translateY(-3px); } } @keyframes stFire { 50% { transform: translateY(-4px) scaleY(1.16) rotate(3deg); color: var(--b); } } @keyframes stZap { 0% { transform: translate(-1px, 1px) rotate(-5deg); } 100% { transform: translate(1px, -2px) rotate(5deg); color: #fff7a8; } } @keyframes stDrip { 55% { transform: translateY(0); } 78% { transform: translateY(5px) scaleY(1.2); color: var(--b); } } @keyframes stOoze { 50% { transform: translateY(3px) skewX(9deg) scaleY(1.12); color: var(--b); } } @keyframes stShiver { 50% { transform: translateX(1.4px); } } @keyframes stTip { 50% { transform: rotate(13deg) translateY(-2px); } } @keyframes stSpin { 25% { transform: translateY(-4px) rotate(10deg); } 75% { transform: translateY(3px) rotate(-10deg); } }
   #evMark { display: none; position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; color: #ffe3a0; background: rgba(40,28,6,.72); border: 1px solid #ffcf7a; border-radius: 10px; padding: 4px 9px; font: 800 12px system-ui, sans-serif; }
   .cdBar { display: none; position: absolute; left: 0; top: 0; width: 38px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.6); pointer-events: none; overflow: hidden; } .cdBar i { display: block; height: 100%; background: #7db4ff; } #cdMirror i { background: #ff5a5a; }
   #cmZone { display: none; } body.arena #cmZone { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(23px + env(safe-area-inset-top)); white-space: nowrap; color: #ffe3a8; font: 700 13px system-ui, sans-serif; letter-spacing: .14em; text-shadow: 0 1px 3px #000; pointer-events: none; opacity: .8; }
@@ -224,6 +218,17 @@
   #netGo, #netGoK { position: fixed; display: none; z-index: 7; left: 50%; top: 40%; transform: translate(-50%,-50%); font-size: 17px; padding: 14px 24px; } #netGo.on, #netGoK.on { display: block; } #netGoK { top: calc(40% + 62px); }
   @media (max-height: 400px) { #menu.on { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; } #menu.on div + div { margin-top: 0; } }
   @media (max-height: 400px) { #menu { padding: 5px; } #menu div { padding: 6px 12px; } #menu div + div { margin-top: 3px; } }
+  #stWords { position: fixed; z-index: 3; left: calc(12px + env(safe-area-inset-left)); top: calc(76px + env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-start; gap: 1px; pointer-events: none; }
+  #stWords > div { font: 900 22px/1.08 'Chalkboard SE', 'Marker Felt', 'Comic Sans MS', 'Arial Rounded MT Bold', system-ui, sans-serif; letter-spacing: 1px; color: var(--a); -webkit-text-stroke: 1px rgba(10,8,20,.85); paint-order: stroke fill; text-shadow: 0 0 9px var(--a), 0 2px 0 rgba(0,0,0,.7); animation: stIn .28s cubic-bezier(.2,1.8,.5,1) both; }
+  #stWords i { display: inline-block; font-style: normal; animation: stBob .9s ease-in-out calc(var(--i) * -.11s) infinite; } #stWords .calm i { animation: none; }
+  #stWords .st-burn i { animation: stFire .42s ease-in-out calc(var(--i) * -.13s) infinite; }
+  #stWords .st-shock i { animation: stZap .16s steps(2) calc(var(--i) * -.05s) infinite; } #stWords .st-wet i, #stWords .st-slowW i { animation: stDrip 1.3s ease-in calc(var(--i) * -.23s) infinite; } #stWords .st-pois i { animation: stOoze 1.5s ease-in-out calc(var(--i) * -.2s) infinite; } #stWords .st-frz i, #stWords .st-ice i { animation: stShiver .12s linear calc(var(--i) * -.03s) infinite; } #stWords [class*=st-stag] i { animation: stTip .5s ease-in-out calc(var(--i) * -.12s) infinite; } #stWords .st-wind i { animation: stSpin 1s linear calc(var(--i) * -.1s) infinite; }
+  @keyframes stIn { from { transform: scale(.3) rotate(-12deg); opacity: 0; } } @keyframes stBob { 50% { transform: translateY(-3px); } } @keyframes stFire { 50% { transform: translateY(-4px) scaleY(1.16) rotate(3deg); color: var(--b); } } @keyframes stZap { 0% { transform: translate(-1px, 1px) rotate(-5deg); } 100% { transform: translate(1px, -2px) rotate(5deg); color: #fff7a8; } } @keyframes stDrip { 55% { transform: translateY(0); } 78% { transform: translateY(5px) scaleY(1.2); color: var(--b); } } @keyframes stOoze { 50% { transform: translateY(3px) skewX(9deg) scaleY(1.12); color: var(--b); } } @keyframes stShiver { 50% { transform: translateX(1.4px); } } @keyframes stTip { 50% { transform: rotate(13deg) translateY(-2px); } } @keyframes stSpin { 25% { transform: translateY(-4px) rotate(10deg); } 75% { transform: translateY(3px) rotate(-10deg); } }
+  /* Founder, 24 Dec 01:56: MENU and ARENA sit at the bottom left, their panel opens upwards */
+  body.arena #menuBtn { top: auto; left: calc(12px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); padding: 6px 10px; }
+  body.arena #cmPanel, body.arena #cmPanel.min { top: auto; left: calc(80px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); } body.arena #cmPanelTog { order: 99; justify-self: start; grid-column: 1; }
+  @media (min-width: 740px) { body.arena #cmSpawn.on { left: calc(374px + env(safe-area-inset-left)); top: calc(66px + env(safe-area-inset-top)); max-height: calc(100% - 90px); } }
+  body.arena #cmSpawn.on { align-content: start; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), rgba(0,0,0,.25)); mask-image: linear-gradient(#000 calc(100% - 26px), rgba(0,0,0,.25)); padding-bottom: 26px; } #cmSpawn #cmSpClear { grid-column: 1 / -1; position: sticky; top: -8px; z-index: 1; text-align: center; background: #3a2226; }
 </style>
 </head>
 <body>
@@ -2597,6 +2602,11 @@ function clearAllInput(reason) {
   stats.clears++; stats.lastClear = reason;
 }
 
+// ── the enemy list scrolls under a finger (Founder, 24 Dec 02:04): drag to scroll, tap to spawn. The page itself never scrolls, so this is done by hand
+const LIST = { d: null, v: 0 };
+function listDown(e, el) { const t = e.target.closest('[id^=cmSp]'); LIST.v = 0; LIST.d = { id: e.pointerId, el, y0: e.clientY, y: e.clientY, t: performance.now(), top: el.scrollTop, far: 0, tap: t && t !== el ? t.id : null }; }
+function listMove(e) { const D = LIST.d; if (!D || D.id !== e.pointerId) return false; const now = performance.now(), dy = e.clientY - D.y; D.far = Math.max(D.far, Math.abs(e.clientY - D.y0)); if (D.far > 7) { D.el.scrollTop = D.top - (e.clientY - D.y0); LIST.v = LIST.v * 0.4 + 0.6 * -dy / Math.max(4, now - D.t); } D.y = e.clientY; D.t = now; return true; }
+function listUp(e) { const D = LIST.d; if (!D || D.id !== e.pointerId) return false; LIST.d = null; if (D.far <= 7) { if (e.type !== 'pointercancel' && e.type !== 'lostpointercapture' && D.tap) cmUiClick(D.tap); return true; } if (performance.now() - D.t > 90) LIST.v = 0; let last = performance.now(); const glide = n => { if (LIST.d || Math.abs(LIST.v) < 0.02) return; D.el.scrollTop += LIST.v * Math.min(40, n - last); LIST.v *= Math.pow(0.996, n - last); last = n; requestAnimationFrame(glide); }; requestAnimationFrame(glide); return true; }
 function onDown(e) {
   e.preventDefault();
   const tgt = e.target;
@@ -2604,6 +2614,7 @@ function onDown(e) {
   if (tgt.closest && tgt.closest('#quest')) { quest.collapsed = !quest.collapsed; saveQuest(); renderQuest(); return; }
   if (tgt.id === 'saveBtn') { if (savePoint) restoreSavePoint(); else takeSavePoint(); return; }
   if (tgt.closest && tgt.closest('#cmList')) { document.getElementById('cmList').classList.remove('on'); return; }
+  { const L = tgt.closest && tgt.closest('#cmSpawn'); if (L) { listDown(e, L); try { ui.setPointerCapture(e.pointerId); } catch (_) {} return; } }
   if (tgt.id && tgt.id.startsWith('cm') && cmUiClick(tgt.id)) return;
   if (tgt.id === 'menuBtn') { document.getElementById('menu').classList.toggle('on'); return; }
   if (tgt.closest && tgt.closest('#menu')) {
@@ -2649,6 +2660,7 @@ function onDown(e) {
 }
 
 function onMove(e) {
+  if (listMove(e)) return;
   const p = pointers.get(e.pointerId);
   if (!p) return;
   e.preventDefault();
@@ -2660,6 +2672,7 @@ function onMove(e) {
 }
 
 function onUp(e) {
+  if (listUp(e)) return;
   const p = pointers.get(e.pointerId);
   if (!p) return;
   if (e.type === 'pointercancel') stats.cancels++; else stats.pointerUps++;
@@ -4173,8 +4186,38 @@ function clearAbove(x, z, top) {
   }
   return true;
 }
+// ── magnet hands (Founder, 24 Dec 02:08): in the arena any edge that is close and roughly where he is heading catches him.
+// The stick, the way he faces and the way he flies all count, and never the camera. Only a stick pushed away from the wall, or along it, says no.
+const MAG = { reach: 0.80, low: 0.35, hang: 1.05, high: 2.40, rise: 5.5, cone: 0.15 };
+function magIntent() {
+  const L = [], add = (x, z, k) => { const l = Math.hypot(x, z); if (l > 1e-3) L.push([x / l, z / l, k]); }, [sx, sy] = moveInput(); let st = null;
+  if (Math.hypot(sx, sy) > 0.25) { const f = [Math.sin(cam.yaw), Math.cos(cam.yaw)], r = [-f[1], f[0]]; add(f[0] * -sy + r[0] * sx, f[1] * -sy + r[1] * sx, 'stick'); st = L[0]; }
+  add(Math.sin(player.facing), Math.cos(player.facing), 'face'); if (Math.hypot(player.vel[0], player.vel[2]) > 1) add(player.vel[0], player.vel[2], 'vel'); return { L, st };
+}
+const magWants = (I, n) => !(I.st && I.st[0] * -n[0] + I.st[1] * -n[1] < 0.35) && I.L.some(d => d[0] * -n[0] + d[1] * -n[1] > MAG.cone);
+function magCatch(box, edge, n, top, stand) {
+  const p = player.pos, r = CFG.radius, dy = top - p[1]; player.hang = { box, edge, n, top, stand, t: 0, climbT: -1 }; const H = player.hang;
+  if (dy < MAG.hang) { H.climbT = CFG.climbTime * 0.25; H.from = p.slice(); H.soft = true; }      // nearly over already: straight up onto it
+  else H.pull = { from: p.slice(), to: [edge[0] + n[0] * (r + 0.02), top - CFG.hangDrop, edge[1] + n[1] * (r + 0.02)] };
+  player.vel = [0, 0, 0]; player.facing = Math.atan2(-n[0], -n[1]); player.airJumpsUsed = 0; anim.flipT = 0; player.grabs = (player.grabs || 0) + 1; player.magnets = (player.magnets || 0) + 1;
+  for (let i = 0; i < 6; i++) spawnParticle([edge[0], top, edge[1]], [(rand() - .5) * 1.5, rand(), (rand() - .5) * 1.5], 0.3, 0.12, [0.8, 0.78, 0.7]); return true;
+}
+function magGrab() {
+  if (player.vel[1] > MAG.rise || player.staggerT > 0.25) return false; const p = player.pos, r = CFG.radius, I = magIntent(), ok = dy => dy >= MAG.low && dy <= MAG.high && !(dy < MAG.hang && player.vel[1] > 1.5); let best = null, bd = r + MAG.reach + 0.01;
+  for (const b of WORLD) {
+    if (b.floor || b.noGrab || b.target || b.npc) continue; const top = b.max[1]; if (!ok(top - p[1])) continue; const cx = Math.max(b.min[0], Math.min(p[0], b.max[0])), cz = Math.max(b.min[2], Math.min(p[2], b.max[2])), dx = p[0] - cx, dz = p[2] - cz, d = Math.hypot(dx, dz); if (d < 1e-6 || d >= bd) continue;
+    const n = [dx / d, dz / d]; if (!magWants(I, n)) continue; const sx = Math.max(b.min[0], Math.min(cx - n[0] * 0.45, b.max[0])), sz = Math.max(b.min[2], Math.min(cz - n[1] * 0.45, b.max[2])); if (!clearAbove(sx, sz, top) || v2H(sx, sz) > top + 0.05) continue; if (top - v2H(cx + n[0] * (r + 0.02), cz + n[1] * (r + 0.02)) < CFG.hangDrop + 0.05 && top - p[1] >= MAG.hang) continue;
+    best = [b, [cx, cz], n, top, [sx, sz]]; bd = d;
+  }
+  for (let d = r; d < bd; d += 0.08) { let hit = null; for (let k = 0; k < 24 && !hit; k++) { const a = k * Math.PI / 12, u = [Math.sin(a), Math.cos(a)]; if (!I.L.some(q => q[0] * u[0] + q[1] * u[1] > 0.30)) continue;
+      const x = p[0] + u[0] * d, z = p[2] + u[1] * d, top = v2H(x + u[0] * 0.12, z + u[1] * 0.12); if (!ok(top - p[1])) continue; let nx = 0, nz = 0; for (const [e, f] of V2_RING) if (v2H(x + e * 0.35, z + f * 0.35) > top - 0.5) { nx -= e; nz -= f; } const l = Math.hypot(nx, nz); if (l < 1e-6) continue;
+      const n = [nx / l, nz / l]; if (u[0] * n[0] + u[1] * n[1] > -0.35 || !magWants(I, n)) continue; const sx = x - n[0] * 0.55, sz = z - n[1] * 0.55, st = v2H(sx, sz); if (Math.abs(st - top) > 0.4 || !clearAbove(sx, sz, st)) continue; if (st - v2H(x + n[0] * (r + 0.02), z + n[1] * (r + 0.02)) < CFG.hangDrop + 0.05 && st - p[1] >= MAG.hang) continue;
+      hit = [{ id: 'terrace' }, [x, z], n, st, [sx, sz]]; } if (hit) { best = hit; break; } }
+  return best ? magCatch(...best) : false;
+}
 let grabEnabled = true;
 function tryGrab() {
+  if (scene === 'arena' && v2On()) { if (grabEnabled && !player.grounded && !player.dead && !melee.active && player.dodgeT < 0 && !player.whirl && simTime >= (player.grabCooldownUntil || 0)) magGrab(); return; }
   if (!grabEnabled || player.grounded || player.dead || melee.active || player.dodgeT >= 0 || player.vel[1] > CFG.grabMaxRise || simTime < (player.grabCooldownUntil || 0)) return;
   const p = player.pos, r = CFG.radius, hv = Math.hypot(player.vel[0], player.vel[2]);
   const dir = hv > 1 ? [player.vel[0] / hv, player.vel[2] / hv] : [Math.sin(player.facing), Math.cos(player.facing)];
@@ -4206,7 +4249,7 @@ function releaseHang(push) {
   if (push) { player.vel = [H.n[0] * 2.5, 0, H.n[1] * 2.5]; }
 }
 function stepHang(dt, mx, mz, mag) {
-  const H = player.hang; H.t += dt;
+  const H = player.hang; H.t += dt; if (H.pull) { const u = Math.min(1, H.t / 0.09), k = u * (2 - u); player.pos = [0, 1, 2].map(i => H.pull.from[i] + (H.pull.to[i] - H.pull.from[i]) * k); player.vel = [0, 0, 0]; player.grounded = false; if (u < 1) return; H.pull = null; }      // the hands draw him in
   player.vel = [0, 0, 0]; player.grounded = false;
   if (H.climbT >= 0) {   // pull up: rise first, then step onto the top
     H.climbT += dt;
@@ -4777,7 +4820,7 @@ function cmConductive(e) { return (e.cm && e.cm.soaked > simTime) || ST.cells.so
 function cmStartChain(formId, primary, visited) {
   const S = CHAIN_SPEC[formId]; if (!S || !primary) return;
   CM.chainsLive = CM.chainsLive || [];
-  CM.chainsLive.push({ formId, cur: primary, struck: [primary, ...visited.filter(e => e !== primary)], visited: new Set(visited.map(e => e.id).concat(primary.id)), hop: 0, maxHops: S[1], radius: S[0], boosted: false, t: 0, primary });
+  CM.chainsLive.push({ formId, cur: primary, struck: [primary, ...visited.filter(e => e !== primary)], visited: new Set(visited.map(e => e.id).concat(primary.id)), hop: 0, maxHops: S[1], radius: S[0], boosted: false, t: 0, primary, by: CM.hitBy });
 }
 function cmChainStep(dt) {
   const L = CM.chainsLive; if (!L || !L.length) return;
@@ -4792,9 +4835,9 @@ function cmChainStep(dt) {
     if (!nxt) { L.splice(i, 1); continue; }
     const from = src.pos; ch.struck.push(nxt);
     ch.hop++; ch.visited.add(nxt.id);
-    const fall = [1, 0.75, 0.55, 0.40][Math.min(3, ch.hop)], F = CM_FORMS[ch.formId];
+    const fall = [1, 0.75, 0.55, 0.40][Math.min(3, ch.hop)], F = CM_FORMS[ch.formId]; if (v2On() && nxt.ar && archMult(nxt, ch.formId) >= BASE_WEAK_MULT) { const h = CM.hitBy; CM.hitBy = ch.by; try { superHit(nxt); } finally { CM.hitBy = h; } }
     let mult = nxt.ar ? archMult(nxt, ch.formId) : cmMult(ch.formId, nxt.aff);
-    if (nxt.ar && nxt.ar.immune) { const own = F.elements.filter(x => nxt.ar.immune.includes(x)).length; if (own === F.elements.length) mult *= 0.2; else if (own && !nxt.ar.weak.includes(ch.formId)) mult *= 0.75; }
+    if (nxt.ar && nxt.ar.immune) { const own = F.elements.filter(x => nxt.ar.immune.includes(x)).length; if (own === F.elements.length) mult *= 0.2; else if (own && !nxt.ar.weak.includes(ch.formId) && !(v2On() && archMult(nxt, ch.formId) >= BASE_WEAK_MULT)) mult *= 0.75; }
     cmHurt(nxt, Math.round(cmArmorHit(nxt, ch.formId, F.damage_profile.direct_dmg * fall * mult)), ch.formId);
     if (!nxt.cm) cmClearStatus(nxt);
     const a = [from[0], from[1] + 1.2, from[2]], b = [nxt.pos[0], nxt.pos[1] + 1.2, nxt.pos[2]], col = hex3(CM_COL(ch.formId));
@@ -4921,7 +4964,7 @@ function cmImpact0(c) {
     const C = e.cm || (cmClearStatus(e), e.cm);
     let mult = (e.ar ? archMult(e, c.id) : cmMult(c.id, e.aff)) * (e.ar ? archShieldFactor(e, c.from) : 1), bonus = 0;
     if (e.ar && e.ar.immune) { const els = CM_FORMS[c.id].elements, own = els.filter(x => e.ar.immune.includes(x)).length;
-      if (own === els.length) { mult *= 0.2; addPop('IMMUNE', 'pop cmres', [e.pos[0], e.pos[1] + 2.6 * e.T.scale, e.pos[2]]); e.cmImmuneHit = true; } else if (own && !e.ar.weak.includes(c.id)) mult *= 0.75; else e.cmImmuneHit = false; }   // a listed weakness (Volt ← Magnetism) beats partial immunity
+      if (own === els.length) { mult *= 0.2; addPop('IMMUNE', 'pop cmres', [e.pos[0], e.pos[1] + 2.6 * e.T.scale, e.pos[2]]); e.cmImmuneHit = true; } else if (own && !e.ar.weak.includes(c.id) && !(v2On() && archMult(e, c.id) >= BASE_WEAK_MULT)) mult *= 0.75; else e.cmImmuneHit = false; }   // a listed weakness (Volt ← Magnetism) beats partial immunity
     if (e.ar && e.ar.armor && (c.id === 'corrosion' || c.id === 'acid')) { e.armorBroken = simTime + 8; addPop('ARMOR BROKEN', 'pop cmweak', [e.pos[0], e.pos[1] + 2.9 * e.T.scale, e.pos[2]]); }
     if (F.elements.includes('electricity') && C.soaked > simTime) mult *= 1.25;           // Soaked conducts
     if (C.ionized > simTime) { mult *= 1.15; C.ionized = 0; }                              // Ionized: next elemental hit
@@ -4989,9 +5032,11 @@ function cmHoldEnemy(e, dt) {
 // Only the super-effective ones wear down a titan's magic armor; everything else still glances off it.
 const INF = { weak: 3, res: 0.5 };
 function infRel(e, el) { if (!e.aff || !el) return 1; const A = e.ar; if (el === e.aff) return 1; if (A && A.weakTo ? A.weakTo.includes(el) : BASE_WEAK[e.aff] === el) return INF.weak; return BASE_WEAK[el] === e.aff || A && A.resist && A.resist.includes(el) ? INF.res : 1; }
-const infEl = () => v2On() && CM.infuse && CM.sel ? CM_FORMS[CM.sel].elements[0] : null;
+// a fusion puts one of its elements in each fist, and every blow carries both (Founder, 24 Dec 01:56): one weakness is enough for the full 3×
+const infEls = () => v2On() && CM.infuse && CM.sel ? CM_FORMS[CM.sel].elements : null;
+const infMult = (e, els) => { const r = els.map(el => infRel(e, el)); return r.includes(INF.weak) ? INF.weak : r.reduce((a, q) => a + q, 0) / r.length; };
 function infArmor(e, n) {
-  const el = infEl(); if (!el || infRel(e, el) !== INF.weak) return false; const c = hex3(CM_COL(el)), er = n * 10 * INF.weak; e.mArmor = Math.max(0, e.mArmor - er); e.lastSpell = simTime; e.armorEroded = (e.armorEroded || 0) + er; e.flash = 0.8; CM.infusedHits = (CM.infusedHits || 0) + 1;
+  const els = infEls(), el = els && els.find(q => infRel(e, q) === INF.weak); if (!el) return false; const c = hex3(CM_COL(el)), er = n * 10 * INF.weak; e.mArmor = Math.max(0, e.mArmor - er); e.lastSpell = simTime; e.armorEroded = (e.armorEroded || 0) + er; e.flash = 0.8; CM.infusedHits = (CM.infusedHits || 0) + 1;
   superHit(e); addPop('ARMOR −' + Math.round(er), 'pop cmweak', [e.pos[0], e.pos[1] + 1.25 * e.T.scale, e.pos[2]]); burst([e.pos[0], e.pos[1] + 1.4, e.pos[2]], CM.reduced ? 8 : 16, 5, c); if (e.mArmor <= 0) cmShatter(e); return true;
 }
 // ── the Jinn and the angel share one rule: after a spell their magic needs time to come back (Founder, 24 Dec 00:18)
@@ -4999,11 +5044,12 @@ const MAGE_CD = { jinn: 5.5, angel: 5.0, air: 3.0, bird: 2.2 };
 // element-infused melee: on any blow while INFUSE is on (plain melee is untouched when it is off)
 function cmInfuse(e, n, how) {
   if (scene !== 'arena' || !CM.infuse || !CM.sel || !e.alive) return n;
-  const el = CM_FORMS[CM.sel].elements[0], mult = v2On() ? infRel(e, el) : e.ar && e.ar.weakTo ? e.ar.weakTo.includes(el) ? BASE_WEAK_MULT : 1 : cmMult(el, e.aff); if (v2On() && mult > 1) superHit(e); else if (v2On() && mult < 1) addPop('RESISTED', 'pop cmres', [e.pos[0], e.pos[1] + 2.5 * e.T.scale, e.pos[2]]);
+  const el = CM_FORMS[CM.sel].elements[0], els = v2On() ? CM_FORMS[CM.sel].elements : [el], mult = v2On() ? infMult(e, els) : e.ar && e.ar.weakTo ? e.ar.weakTo.includes(el) ? BASE_WEAK_MULT : 1 : cmMult(el, e.aff); if (v2On() && mult > 1) superHit(e); else if (v2On() && mult < 1) addPop('RESISTED', 'pop cmres', [e.pos[0], e.pos[1] + 2.5 * e.T.scale, e.pos[2]]);
   const col = hex3(CM_COL(el)), p = [e.pos[0], e.pos[1] + 1.1, e.pos[2]];
   burst(p, 10, 4, col);
-  if (how === 'sweep') stResidue(el, [e.pos[0], e.pos[2]], 1.8);   // hit 6 leaves an infused ground arc that joins the floor chemistry
-  if ((how === 'kick' || how === 'dive' || how === 'uppercut') && !(v2On() && el === e.aff)) {                      // the finisher carries the element's status
+  if (els[1]) burst(p, 10, 4, hex3(CM_COL(els[1])));
+  if (how === 'sweep') els.forEach((q, i) => stResidue(q, [e.pos[0] + i * 1.2, e.pos[2]], 1.8));   // hit 6 leaves an infused ground arc that joins the floor chemistry
+  if ((how === 'kick' || how === 'dive' || how === 'uppercut') && !(v2On() && els.every(q => q === e.aff))) for (const el of els) { if (v2On() && el === e.aff) continue; const col = hex3(CM_COL(el));                      // the finisher carries the element's status
     const F = CM_FORMS[el], C = e.cm || (cmClearStatus(e), e.cm);
     if (F.damage_profile.dot_dmg_per_s > 0) { const D = C.dots[el] || (C.dots[el] = { stacks: 0, dps: F.damage_profile.dot_dmg_per_s, t: 0 }); D.stacks = Math.min(F.damage_profile.max_stacks || 1, D.stacks + 1); D.t = F.damage_profile.dot_duration_s; }
     if (el === 'water') C.soaked = simTime + 6;
@@ -6683,7 +6729,7 @@ function archMult(e, formId) {
     if (A.aff && el === A.aff && A.resist.includes(el)) return 0.75;
     return 1;
   }
-  if (A.weak.includes(formId)) return BASE_WEAK_MULT; if (A.resist.includes(formId)) return 0.75;
+  if (A.weak.includes(formId)) return BASE_WEAK_MULT; if (v2On() && F.elements.some(el => A.weakTo ? A.weakTo.includes(el) : A.aff && BASE_WEAK[A.aff] === el)) return BASE_WEAK_MULT; if (A.resist.includes(formId)) return 0.75;
   let m = 0; for (const el of F.elements) m += el === A.aff && A.resist.includes(el) ? 0.75 : 1;
   return m / F.elements.length;
 }
@@ -6857,7 +6903,7 @@ function netEv(k, d) { if (!NET.r || NET.r.readyState !== 'open') return; const 
 function netU(o) { if (!NET.u || NET.u.readyState !== 'open' || NET.u.bufferedAmount > 60000) return; const s = JSON.stringify(o); NET.stats.tx++; NET.stats.txB += s.length; try { NET.u.send(s); } catch (_) {} }
 function netHero() { const M = melee, h = player.hang; return [r2(player.pos[0]), r2(player.pos[1]), r2(player.pos[2]), r2(player.vel[0]), r2(player.vel[1]), r2(player.vel[2]), r2(wrapAngle(player.facing)), Math.round(player.hp * 10) / 10,
   (player.grounded ? 1 : 0) | (player.dead ? 2 : 0) | (NET.bled ? 4 : 0) | (bliss.active ? 8 : 0) | (!player.parryUsed && simTime - player.parryAt < CFG.parryWindow ? 16 : 0) | (M.active ? 32 : 0) | (M.lunging ? 64 : 0) | (player.staggerT > 0 ? 128 : 0) | (anim.castT > 0 ? 256 : 0) | (h ? 512 : 0) | (anim.flipT > 0 ? 1024 : 0) | (simTime < NET.inv ? 2048 : 0),
-  r2(player.dodgeT), M.active ? [M.step, r2(M.t), M.air || 0] : 0, h ? r2(h.climbT) : 0, r2(NET.down.t), infEl() || 0]; }
+  r2(player.dodgeT), M.active ? [M.step, r2(M.t), M.air || 0] : 0, h ? r2(h.climbT) : 0, r2(NET.down.t), infEls() || 0]; }
 const NATK = ['k', 'el', 'form', 'R', 'dashT', 'lunge', 'guard', 'conv', 'twice'], NCL = ['t', 'T1', 'T2', 'T3', 'hang', 'arc', 'dir'];
 function netRow(e) {
   const x = {}, tele = ['windup', 'cast', 'tele', 'charging', 'recover'].includes(e.state);
@@ -7677,15 +7723,18 @@ const ENDLESS = [   // rounds 7+: rotating multi-boss squads, HP/armour keep sca
 const waveDef = i => SURV.mix && SURV.mix.w === i && mixOn() ? SURV.mix : i < WAVES.length ? WAVES[i] : ENDLESS[(i - WAVES.length) % ENDLESS.length];
 // ── random rounds (Founder, 23 Dec 21:17 / 21:18): any element from round 1, an angel and a Jinn every time, Mirror Maxel from round 3,
 // and always 60 % who fight with their bodies to 40 % who throw magic from range. A shuffled bag: nobody repeats until everybody of that kind has been met.
-const MIX = { bag: { p: [], m: [], t: [] }, phys: () => ARCH_IDS.filter(id => ARCH[id].role === 'melee' && !ARCH[id].mirror && !ARCH[id].miniBoss).concat(ARCH.arch_cinder_hound.role ? [] : ['arch_cinder_hound']), mage: () => ARCH_IDS.filter(id => ARCH[id].role === 'ranged' && !ARCH[id].jinn && !ARCH[id].angel), tank: () => ARCH_IDS.filter(id => ARCH[id].cls === 'tank') };
+const MIX = { bag: { p: [], m: [], t: [], g: [] }, phys: () => ARCH_IDS.filter(id => ARCH[id].role === 'melee' && !ARCH[id].mirror && !ARCH[id].miniBoss).concat(ARCH.arch_cinder_hound.role ? [] : ['arch_cinder_hound']), mage: () => ARCH_IDS.filter(id => ARCH[id].role === 'ranged' && !ARCH[id].jinn && !ARCH[id].angel && !ARCH[id].bound), guard: () => ARCH_IDS.filter(id => ARCH[id].bound), tank: () => ARCH_IDS.filter(id => ARCH[id].cls === 'tank') };
 function mixDraw(k, pool, not) { const B = MIX.bag[k]; if (!B.some(id => !not.includes(id))) { const L = pool(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } B.push(...L); } const i = Math.max(0, B.findIndex(id => !not.includes(id))); return B.splice(i, 1)[0]; }
 function mixWave(w) {
+  // one random Elemental guards every round (Founder, 24 Dec 02:05), and the seventh is all six of them, each in its own zone. After that, every seventh
+  if (w % 7 === 6) { const all = MIX.guard(); return { w, label: `${all.length} guardians`, phys: 0, mage: 0, guard: all.length, spawn: all.map(id => [id, 1]) }; }
   const N = Math.min(10, 5 + Math.floor(w * 0.85)), P = Math.round(N * 0.6), G = N - P, got = [], sp = [], add = (id, zone) => { got.push(id); sp.push([id, 1, zone]); };
   const tanks = w < 1 ? 0 : w < 6 ? (Math.random() < 0.6 ? 1 : 0) : 1; for (let i = 0; i < P - tanks - (w > 1 ? 1 : 0); i++) add(mixDraw('p', MIX.phys, got)); for (let i = 0; i < tanks; i++) add(mixDraw('t', MIX.tank, got)); if (w > 1) add('arch_mirror_maxel', 'central_hub');
   add('arch_jinn_dark_sorcerer'); add('arch_angel_4wing_commander'); for (let i = 2; i < G; i++) add(mixDraw('m', MIX.mage, got));
-  return { w, label: `${P} fighters · ${G} mages`, phys: P, mage: G, spawn: sp };
+  const lord = mixDraw('g', MIX.guard, got); add(lord);
+  return { w, label: `${P} fighters · ${G} mages · ${ARCH[lord].name}`, phys: P, mage: G, guard: 1, spawn: sp };
 }
-const mixOn = () => V2.on && !KH.on;
+const mixOn = () => V2.on && !KH.on, survLen = () => mixOn() ? 7 : WAVES.length;
 function mixSpot(id) { const A = ARCH[id], z = A.tier2 ? null : A.zone ? v2Zone(A.zone, id) : null; if (A.tier2 && A.zone) return null; let zi = z ? ST.zones.findIndex(q => q.id === z) : -1; if (zi < 0) zi = Math.floor(Math.random() * ST.zones.length); return A.tier2 ? null : stZP(zi, (Math.random() - 0.5) * 34, 20 + Math.random() * 9); }
 // ── the angel up close (Founder, 23 Dec 21:38): hit her three times and she slips away, then strikes back at once; her own route is kick, kick, spinning back kick
 const ANK = [{ dmg: 6, w: 0.42 }, { dmg: 6, w: 0.28 }, { dmg: 12, w: 0.48 }], ANC = { k: 'bolt', el: 'light', dmg: 7, speed: 21, windup: 0.42, volley: 2 };
@@ -7909,22 +7958,22 @@ function survStep(dt) {
       for (let i = 0; i < extra && reg; i++) { const zi = reg[2] && reg[2] !== 'central_hub' ? ST.zones.findIndex(z => z.id === v2Zone(reg[2], reg[0])) : -1; archSpawn(reg[0], zi >= 0 ? stZP(zi, 12 + i * 6, 26) : null, true, reg[3] || null); }
       mpEvent('wave_sync', { wave: SURV.wave + 1, solo, extra });
     }
-    SURV.state = 'fight'; SURV.t = 0; cmHint(SURV.wave < WAVES.length ? `Wave ${SURV.wave + 1}: ${W.label}` : `Round ${SURV.wave + 1} · ${W.label} · HP ×${roundHpMult(SURV.wave + 1).toFixed(2)}`); cmHud();
+    SURV.state = 'fight'; SURV.t = 0; cmHint(SURV.wave < survLen() ? `Wave ${SURV.wave + 1}: ${W.label}` : `Round ${SURV.wave + 1} · ${W.label} · HP ×${roundHpMult(SURV.wave + 1).toFixed(2)}`); cmHud();
   } else if (SURV.state === 'fight') {
     const alive = ENEMIES.filter(e => e.ar && e.alive);
     for (const e of alive) if (e.pos[1] < -3 || Math.hypot(e.pos[0], e.pos[2]) > (V2.on ? 53 : 45)) { e.pos = e.home.slice(); e.vy = 0; }   // watchdog: nobody stranded
     if (!alive.length) {
       SURV.bestWave = Math.max(SURV.bestWave, SURV.wave + 1);
-      if (SURV.wave === WAVES.length - 1 && !SURV.cleared) { SURV.cleared = true; SURV.clearT = Math.round(simTime - SURV.startT); }
+      if (SURV.wave === survLen() - 1 && !SURV.cleared) { SURV.cleared = true; SURV.clearT = Math.round(simTime - SURV.startT); }
       SURV.wave++; SURV.state = 'breather'; SURV.t = 0; if (netHosting()) { netEv('clear', 0); netCleared(); } else player.hp = Math.min(CFG.playerHp, player.hp + 25); allyWaveCleared();
-      cmHint(SURV.wave === WAVES.length ? `ASCENSION CLEARED · ${SURV.clearT} s — endless rounds begin` : 'Wave cleared — choose an upgrade');
+      cmHint(SURV.wave === survLen() ? `ASCENSION CLEARED · ${SURV.clearT} s — endless rounds begin` : 'Wave cleared — choose an upgrade');
       SURV.pick = true; upgShow(true);
       cmHud();
     }
     if (netHosting() ? netRunLost() : player.dead) { SURV.state = 'lost'; SURV.result = 'lost'; survEnd(`Fallen on wave ${SURV.wave + 1}`); }
   } }
   const el = document.getElementById('cmWave');
-  if (el) { const n = ENEMIES.filter(e => e.ar && e.alive).length; const tag = SURV.wave < WAVES.length ? `WAVE ${SURV.wave + 1}/${WAVES.length}` : `ROUND ${SURV.wave + 1} · ENDLESS`, hp = SURV.wave ? ` · HP ×${roundHpMult(SURV.wave + 1).toFixed(2)}` : ''; el.textContent = SURV.state === 'fight' ? mixOn() ? `${tag} · ${n} LEFT` : `${tag} · ${waveDef(SURV.wave).label.toUpperCase()} · ${n} LEFT${hp}` : SURV.state === 'breather' ? `${tag} · GET READY` : ''; }
+  if (el) { const n = ENEMIES.filter(e => e.ar && e.alive).length; const tag = SURV.wave < survLen() ? `WAVE ${SURV.wave + 1}/${survLen()}` : `ROUND ${SURV.wave + 1} · ENDLESS`, hp = SURV.wave ? ` · HP ×${roundHpMult(SURV.wave + 1).toFixed(2)}` : ''; el.textContent = SURV.state === 'fight' ? mixOn() ? `${tag} · ${n} LEFT` : `${tag} · ${waveDef(SURV.wave).label.toUpperCase()} · ${n} LEFT${hp}` : SURV.state === 'breather' ? `${tag} · GET READY` : ''; }
 }
 function survEnd(msg) { const el = document.getElementById('cmEnd'); el.querySelector('b').textContent = msg; el.classList.add('on'); }
 function archClear() { for (let i = ENEMIES.length - 1; i >= 0; i--) if (ENEMIES[i].ar) ENEMIES.splice(i, 1); eShots.length = 0; }
@@ -9684,7 +9733,7 @@ function statUi() {
 }
 const stagBy = el => { const S = player.cmS || (player.cmS = { soaked: 0, dots: {}, acc: 0 }); S.stagEl = el; S.stagT = simTime + 0.9; };
 // ── a super-effective hit feels like one (Founder, 24 Dec 01:02): the view punches in and out, shakes, and says so in white above whoever was hit
-const SUP = { T: 0.36, z: 0.11, shake: 1.15, n: 0, view: 0 };
+const SUP = { T: 0.44, z: 0.21, shake: 3.0, n: 0, view: 0 };
 function superKick() { SUP.n++; if (CM.reduced) return; if (!(fx.sup > SUP.T * 0.5)) fx.sup = SUP.T; fx.shake = Math.max(fx.shake, SUP.shake); }
 function superSay(e) { if (e.supT > simTime) return; e.supT = simTime + 0.30; addPop('SUPER EFFECTIVE', 'pop super', [e.pos[0], e.pos[1] + (OSH[e.arId] && BXL.ok ? 2.75 : 2.35) * e.T.scale, e.pos[2]]); const q = pops[pops.length - 1]; if (q) { q.life = 1.0; q.keep = true; } }
 function superHit(e) {      // text for every such hit; the punch only for the player who landed it
@@ -9692,9 +9741,9 @@ function superHit(e) {      // text for every such hit; the punch only for the p
 }
 const viewFov = () => { const p = fx.sup > 0 ? 1 - fx.sup / SUP.T : 1; return CFG.fov * (1 - (SUP.view = p < 1 ? SUP.z * Math.sin(Math.PI * Math.pow(p, 0.55)) : 0)); };
 const FIST = { fire: [1, 0.09, 0.03], water: [0.08, 0.42, 1], earth: [1, 0.46, 0.05], electricity: [1, 0.90, 0.12], wind: [0.12, 1, 0.42], poison: [0.62, 0.16, 1] };
-function fistHaze(X, root, el) {      // a haze of the element round each hand, with wisps that trail behind the blow
-  const c = FIST[el]; if (!c || !X.hn) return; const hot = c.map(v => v + (1 - v) * 0.55); BXL.fists = (BXL.fists || 0) + 1;
-  X.hn.forEach((h, i) => { const m = mul(root, h), p = apply(m, [0, -0.075, 0.01]); p[1] -= X.drop; const q = X.hp && X.hp[i] || p, now = simTime + i * 0.37, v = [p[0] - q[0], p[1] - q[1], p[2] - q[2]]; (X.hp = X.hp || [])[i] = p; const beat = 0.92 + 0.08 * Math.sin(now * 9);
+function fistHaze(X, root, els) {      // a haze of the element round each hand, with wisps that trail behind the blow
+  if (!els || !X.hn) return; BXL.fists = (BXL.fists || 0) + 1;
+  X.hn.forEach((h, i) => { const c = FIST[els[i] || els[0]]; if (!c) return; const hot = c.map(v => v + (1 - v) * 0.55), m = mul(root, h), p = apply(m, [0, -0.075, 0.01]); p[1] -= X.drop; const q = X.hp && X.hp[i] || p, now = simTime + i * 0.37, v = [p[0] - q[0], p[1] - q[1], p[2] - q[2]]; (X.hp = X.hp || [])[i] = p; const beat = 0.92 + 0.08 * Math.sin(now * 9);
     if (GFX.max > 0) { gNow('glow', p, 0.40 * beat, c, 0.60); gNow('glow', p, 0.20, hot, 0.85); for (let k = 0; k < 5; k++) { const t = (now * 1.1 + k / 5) % 1, a = k * 2.5 + now * 2.6; gNow('smoke', [p[0] + Math.cos(a) * 0.07 * (1 - t * 0.4) - v[0] * t * 2.5, p[1] + 0.02 + t * 0.24 - v[1] * t * 2, p[2] + Math.sin(a) * 0.07 * (1 - t * 0.4) - v[2] * t * 2.5], 0.10 + 0.13 * t, c, 0.75 * (1 - t)); } if (i) gLight(p, c, 0.45, 2.6); }
     else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); ball(p, 0.34 * beat, c, 1, 0.45); ball(p, 0.20, hot, 1, 0.55); gl.depthMask(true); gl.disable(gl.BLEND); } });
 }
@@ -9705,7 +9754,7 @@ function drawMaxel() { statUi();
   const root = chain(mT(player.pos[0], player.pos[1] + (player.dead && !MXL.ok ? 0.25 : 0), player.pos[2]), mRY(player.facing + P.yaw), mT(0, 0.85, 0), mRX(flip), mT(0, -0.85, 0), mS(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6));
   const fade = cam.dist < 1.5 ? Math.max(0.3, (cam.dist - 0.8) / 0.7) : 1;
   if (fade < 1) { drawAlpha = fade; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
-  if (MXL.ok) mxDraw(root, P, player.hurtT > 0.25 ? 0.5 : 0, MXL, player, anim, melee); else drawRig(root, P, MAXEL_COL, player.hurtT > 0.25 ? 0.6 : 0); if (MXL.ok && scene === 'arena' && !player.dead && CM.infuse && CM.sel) fistHaze(MXL, root, CM_FORMS[CM.sel].elements[0]);
+  if (MXL.ok) mxDraw(root, P, player.hurtT > 0.25 ? 0.5 : 0, MXL, player, anim, melee); else drawRig(root, P, MAXEL_COL, player.hurtT > 0.25 ? 0.6 : 0); if (MXL.ok && scene === 'arena' && !player.dead && CM.infuse && CM.sel) fistHaze(MXL, root, CM_FORMS[CM.sel].elements);
   if (fade < 1) { drawAlpha = 1; gl.disable(gl.BLEND); }
   if (bliss.active) {  // golden aura while time is slowed
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
@@ -10721,7 +10770,7 @@ window.__mycelium = {
     clearEnemies: () => archClear(), arch: () => ARCH_IDS.slice(),
     godBlocked: () => CM.godBlocked || 0, mult: (id, form) => archMult({ ar: ARCH[id] }, form), baseWeak: () => ({ ...BASE_WEAK }), archInfo: () => ARCH_IDS.map(id => ({ id, cls: ARCH[id].cls || (ARCH[id].elemental ? 'elemental' : ARCH[id].mirror ? 'rival' : 'base'), aff: ARCH[id].aff, tier2: !!ARCH[id].tier2, zone: ARCH[id].zone, resist: ARCH[id].resist.slice(), weak: ARCH[id].weak.slice(), immune: (ARCH[id].immune || []).slice() })),
     hasModel: id => !!(BXL.ok && BXM[id] || MXL.ok && (ARCH[id].jinn || ARCH[id].angel || ARCH[id].mirror)), infuse: on => { CM.infuse = !!on; },
-    stat: () => { statUi(); return [...document.querySelectorAll('#stWords > div')].map(d => [d.dataset.k, d.textContent.replace(/\u00a0/g, ' '), getComputedStyle(d).getPropertyValue('--a').trim()]); }, statSet: o => { player.cmS = Object.assign({ soaked: 0, dots: {}, acc: 0 }, o); if (o.stagger) player.staggerT = o.stagger; }, now: () => simTime, viewNow: () => { viewFov(); return SUP.view; }, sup: () => ({ n: SUP.n, shake: fx.shake, view: +SUP.view.toFixed(3), sup: fx.sup || 0, said: [...document.querySelectorAll('.pop.super')].map(q => q.textContent) }), fists: () => BXL.fists || 0, armorHit: (id, form, dmg) => { const e = { ar: ARCH[id], mArmorMax: 100, mArmor: 100, shatterT: 0 }; cmArmorHit(e, form, dmg); return +(100 - e.mArmor).toFixed(4); },
+    stat: () => { statUi(); return [...document.querySelectorAll('#stWords > div')].map(d => [d.dataset.k, d.textContent.replace(/\u00a0/g, ' '), getComputedStyle(d).getPropertyValue('--a').trim()]); }, statSet: o => { player.cmS = Object.assign({ soaked: 0, dots: {}, acc: 0 }, o); if (o.stagger) player.staggerT = o.stagger; }, now: () => simTime, viewNow: () => { viewFov(); return SUP.view; }, sup: () => ({ n: SUP.n, shake: fx.shake, view: +SUP.view.toFixed(3), sup: fx.sup || 0, said: [...document.querySelectorAll('.pop.super')].map(q => q.textContent) }), forms: () => CM_MATRIX.forms.map(f => ({ id: f.id, els: f.elements.slice() })), fists: () => BXL.fists || 0, armorHit: (id, form, dmg) => { const e = { ar: ARCH[id], mArmorMax: 100, mArmor: 100, shatterT: 0 }; cmArmorHit(e, form, dmg); return +(100 - e.mArmor).toFixed(4); },
     enemies: () => ENEMIES.filter(e => e.ar).map(e => ({ id: e.id, arch: e.arId, ai: e.ar.ai, alive: e.alive, hp: +e.hp.toFixed(2), maxHp: e.maxHp, magN: e.ar.jinn ? e.spells || 0 : e.magN || 0, armor: +(e.mArmor || 0).toFixed(1), shatters: e.shatters || 0, os: +osOf(e).toFixed(2), osBroke: !!e.osBroke, state: e.state, atk: e.atk ? e.atk.k : null, ang: e.ar.angel ? { dodges: e.dodges || 0, escapes: e.escapes || 0, routes: e.routes || 0, step: e.anStep || 0 } : null, fly: e.ar.flyer ? { ph: e.fly ? e.fly.ph : null, wings: !!(e.fly && e.fly.wings), drawn: (MXE.get(e) || {}).wn || 0, flights: e.flights || 0, doubles: e.doubles || 0, slams: e.slams || 0, kicks: e.kicks || 0, landings: e.landings || 0, casts: e.fly ? e.fly.casts : 0, at: e.flyAt } : null, jinn: e.ar.jinn ? { dodges: e.dodges || 0, lunges2: e.lunges2 || 0, el: e.aff, spells: e.spells || 0, leaps: e.leaps || 0, guarded: e.guarded || 0, broken: e.broken || 0, cd: e.jcd || 0, conv: !!(e.atk && e.atk.conv), form: e.atk && e.atk.form || null } : null, pos: e.pos.map(v => +v.toFixed(2)), zone: stZoneAt(e.pos[0], e.pos[2]), grounded: e.grounded, jumps: e.jumps, attacks: e.attacksStarted || 0, outcome: e.lastOutcome || null, lunges2: e.lunges2 || 0, evades: e.evades || 0, role: e.ar.role, mArmor: e.mArmorMax ? +e.mArmor.toFixed(1) : null, mArmorMax: e.mArmorMax || null, shatterT: +(e.shatterT || 0).toFixed(2), shatters: e.shatters || 0, deflects: e.deflects || 0, reeled: e.reeled || 0, pushed: e.pushed || 0, splats: e.splats || 0, spinning: !!e.spin, spun: e.spun || 0, launched: e.launched || 0, tripped: e.tripped || 0, airborne: !e.grounded, countered: e.countered || 0, falls: e.falls || 0, chemAim: e.chemAim || 0, tier2: !!e.ar.tier2, onPerch: !!stPerchOf(e.pos[0], e.pos[2], e.pos[1]), rerouted: e.rerouted || 0, elemental: !!e.ar.elemental, homeAdv: !!e.home_adv, elHeal: +(e.elHeal || 0).toFixed(2), returning: !!e.returning, armorBroken: e.armorBroken > simTime, stun: e.cm ? +e.cm.stun.toFixed(2) : 0, taken: e.cmTaken || 0, detours: e.detours || 0, round: e.round || 1, speed: e.T.speed, mArmorMax: e.mArmorMax || null, deckZone: e.deckZone || null,
       mirror: e.ar.mirror ? { mode: e.mode, combos: e.combos, maxStep: e.maxStep, hitsThrown: e.hitsThrown, hitsLanded: e.hitsLanded, dodges: e.dodges, guards: e.guards, parries: e.parries, feints: e.feints, punishes: e.punishes, dodgedHits: e.dodgedHits, castN: e.castN, formsCast: { ...e.formsCast }, chemCasts: e.chemCasts, minGap: e.minGap === undefined ? null : +e.minGap.toFixed(3), reactLags: e.reactLags.slice(-6), iframeT: +e.iframeT.toFixed(2), lastOutcome: e.lastOutcome || null } : null })),
     spawnArchAt: (id, x, z) => { const e = archSpawn(id, [x, z], true); return e ? { id: e.id, pos: e.pos.slice() } : null; },
@@ -10844,6 +10893,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V3.3 · 6d91ae5</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V3.4 · 5e75f38</div>
 </body>
 </html>
