@@ -206,6 +206,16 @@
     border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.35); font: 600 10px -apple-system, system-ui, sans-serif; color: #ddd; letter-spacing: .05em; }
   #saveBtn.set { background: rgba(40,170,80,.75); border-color: rgba(140,255,170,.9); color: #fff; }
   #menu.on { display: block; } #menu div { padding: 9px 12px; border-radius: 8px; color: #f2e6d2; } #menu div + div { margin-top: 4px; background: rgba(255,255,255,.06); }
+  #netPanel { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(4,8,10,.72); font: 14px -apple-system, system-ui, sans-serif; color: #eaf6f4; touch-action: auto; }
+  #netPanel.on { display: flex; } #netBox { width: min(560px, 92vw); max-height: 94vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: rgba(12,20,22,.97); border: 1px solid rgba(120,230,215,.45); border-radius: 16px; padding: 14px 18px; box-sizing: border-box; }
+  #netBox h2 { margin: 0 0 6px; font-size: 18px; } #netMsg { min-height: 18px; color: #9fe9dc; margin: 6px 0; line-height: 1.35; } #netCode { font: 700 40px ui-monospace, Menlo, monospace; letter-spacing: .18em; text-align: center; color: #fff; } #netCode:empty { display: none; }
+  .netRow { display: flex; gap: 8px; margin: 8px 0; align-items: stretch; } #netPanel button, #netGo { font: 700 14px -apple-system, system-ui, sans-serif; color: #06201d; background: #63dccb; border: 0; border-radius: 10px; padding: 11px 16px; min-height: 44px; } #netPanel button.alt { background: rgba(255,255,255,.14); color: #eaf6f4; }
+  #netPanel input, #netPanel textarea { font: 600 17px ui-monospace, Menlo, monospace; color: #fff; background: #0a1112; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; padding: 9px 11px; box-sizing: border-box; min-width: 0; -webkit-user-select: text; user-select: text; touch-action: auto; } #netIn { flex: 1; text-transform: uppercase; letter-spacing: .12em; } #netPanel textarea { width: 100%; height: 46px; font-size: 16px; }
+  #netPanel summary { padding: 10px 0; color: #b9cfcb; } #netPanel[data-s="live"] .idle, #netPanel[data-s="wait"] .idle, #netPanel[data-s="idle"] .busy, #netPanel[data-s="live"] .wait { display: none; } #netShare { display: none; } #netCode:not(:empty) + #netShare { display: inline-block; width: 100%; }
+  #netHud { position: fixed; display: none; z-index: 3; top: calc(64px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); font: 700 11px -apple-system, system-ui, sans-serif; color: #a8f3e6; text-align: center; pointer-events: none; text-shadow: 0 1px 2px #000; } #netHud i { display: block; width: 150px; height: 5px; margin: 3px auto 0; background: rgba(0,0,0,.55); border-radius: 3px; overflow: hidden; } #netHud u { display: block; height: 100%; width: 100%; background: #45cdb9; }
+  #netBan { position: fixed; display: none; z-index: 5; left: 50%; top: 27%; transform: translateX(-50%); max-width: 70vw; padding: 9px 16px; border-radius: 12px; background: rgba(6,16,18,.82); color: #fff; font: 700 15px -apple-system, system-ui, sans-serif; text-align: center; pointer-events: none; }
+  #netGo { position: fixed; display: none; z-index: 7; left: 50%; top: 40%; transform: translate(-50%,-50%); font-size: 17px; padding: 14px 24px; } #netGo.on { display: block; }
+  @media (max-height: 400px) { #menu.on { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; } #menu.on div + div { margin-top: 0; } }
   @media (max-height: 400px) { #menu { padding: 5px; } #menu div { padding: 6px 12px; } #menu div + div { margin-top: 3px; } }
 </style>
 </head>
@@ -231,7 +241,7 @@
   <div id="caption"></div>
   <div id="menuBtn">MENU</div>
   <div id="saveBtn">SAVE POINT</div>
-  <div id="menu"><div id="mRestart">Restart mission</div><div id="mDay2">Replay day 2 (from the morning)</div><div id="mCombat">Combat test mode: OFF</div><div id="mArena">Color Magic arena (dev)</div><div id="mKoth">King of the Hill</div><div id="mGfx">Graphics: HIGH</div><div id="mMap">Arena map: V2</div><div id="mEv">Arena events: ON</div><div id="mClose">Close</div></div>
+  <div id="menu"><div id="mNet">Play with a friend (test)</div><div id="mRestart">Restart mission</div><div id="mDay2">Replay day 2 (from the morning)</div><div id="mCombat">Combat test mode: OFF</div><div id="mArena">Color Magic arena (dev)</div><div id="mKoth">King of the Hill</div><div id="mGfx">Graphics: HIGH</div><div id="mMap">Arena map: V2</div><div id="mEv">Arena events: ON</div><div id="mClose">Close</div></div>
   <div id="cmWheel"></div><div id="cmSel"></div><div id="cmZone"></div>
   <div id="cmPanel"><div id="cmPanelTog">ARENA ▾</div><div id="cmReset">RESET TARGETS</div><div id="cmInf">INFUSE: OFF</div><div id="cmRM">REDUCED MOTION: OFF</div><div id="cmEn">ENEMIES ▸</div><div id="cmSurv">SURVIVAL ▸</div><div id="cmGod">INVULNERABLE: OFF</div><div id="cmAlly">AI ALLY: OFF</div><div id="cmRound">ROUND 1 ▸</div><div id="cmRoundDn">◂ ROUND DOWN</div><div id="cmCount">FORMS 0/21</div></div>
   <div id="cmList"><div id="cmListBody"></div></div>
@@ -242,6 +252,12 @@
 </div>
 <div id="blissTint"></div><div class="bar" id="barTop"></div><div class="bar" id="barBot"></div><div id="hurt"></div>
 <div id="result"><h1 id="resultText">VICTORY</h1><div id="again">Fight again</div></div>
+<div id="netHud"><span></span><i><u></u></i></div><div id="netBan"></div><button id="netGo">START SURVIVAL</button>
+<div id="netPanel" data-s="idle"><div id="netBox"><h2>Play with a friend</h2><div id="netMsg"></div><div id="netCode"></div><button id="netShare">SEND THE LINK</button>
+<div class="netRow idle"><button id="netHost">HOST A GAME</button></div><div class="netRow idle"><input id="netIn" maxlength="5" placeholder="ROOM CODE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Room code"><button id="netJoin">JOIN</button></div>
+<details class="wait"><summary>Room code not working? Use long codes</summary><div class="netRow idle"><button class="alt" id="netLongMake">MAKE A LONG CODE</button></div><textarea id="netLongIn" placeholder="Paste your friend's long code here" aria-label="Friend's long code"></textarea><div class="netRow"><button class="alt" id="netLongUse">USE</button></div></details>
+<textarea id="netLongOut" readonly aria-label="Your long code"></textarea><div class="netRow"><button id="netCopyL" class="alt">COPY MY CODE</button></div>
+<div class="netRow"><button class="alt" id="netClose">CLOSE</button><button class="alt busy" id="netLeave">LEAVE</button></div></div></div>
 <div id="err"></div><div id="fade"><b></b></div>
 <!-- ASCENSION-001: VIOLET's approved Color Magic VFX bundle (#58/#59), the first five script blocks of vfx_gallery.html, byte-for-byte: embedded assets, three.js r170, GLB loader, 21 form definitions, VFX engine. The gallery app block is not included. -->
 <script>
@@ -2590,7 +2606,8 @@ function onDown(e) {
     if (tgt.id === 'mCombat') setScene(combatMode ? 'mission' : 'district');
     if (tgt.id === 'mGfx') gfxToggle();
     if (tgt.id === 'mEv') { EV.opt = !EV.opt; if (!EV.opt) { EV.act = null; EV.shrine = null; } v2Label(); }
-    if (tgt.id === 'mMap') { const had = !!ally; if (SURV.on) survStop(); if (ally) allyRemove(); v2Set(!V2.on); setScene('arena'); if (had) allySpawn(); cmHint(V2.on ? 'Arena V2: six zones, three levels' : 'Arena V1: the original stadium'); v2Label(); }
+    if (tgt.id === 'mNet') document.getElementById('netPanel').classList.add('on');
+    if (tgt.id === 'mMap' && netLive()) cmHint('Not during online co-op'); else if (tgt.id === 'mMap') { const had = !!ally; if (SURV.on) survStop(); if (ally) allyRemove(); v2Set(!V2.on); setScene('arena'); if (had) allySpawn(); cmHint(V2.on ? 'Arena V2: six zones, three levels' : 'Arena V1: the original stadium'); v2Label(); }
     if (tgt.id === 'mKoth') { if (KH.on) survStop(); else kothStart(); }
     if (tgt.id === 'mArena') setScene(scene === 'arena' ? 'mission' : 'arena');
     mEl.classList.remove('on'); return;
@@ -2779,6 +2796,7 @@ function phys() {
            : { heavy: false, runSpeed: CFG.runSpeed, gravity: CFG.gravity, jumpVel: CFG.jumpVel, airJumps: CFG.airJumps, accel: 1 };
 }
 function stepSim(dt) {
+  netTick(dt);
   if (KH.on && SURV.pick && scene === 'arena') { input.camDX = input.camDY = 0; return; }   // King of the Hill: the match waits while an upgrade is chosen
   simTime += dt;
   const GP = phys();
@@ -2871,7 +2889,7 @@ function stepSim(dt) {
   tryGrab();
   }
 
-  stepEnemies(dt * (bliss.active ? CFG.blissWorldScale : 1));
+  stepEnemies(dt * (bliss.active && !netLive() ? CFG.blissWorldScale : 1));
   for (const sp of SPORES) if (!sp.got && Math.hypot(sp.pos[0] - player.pos[0], sp.pos[2] - player.pos[2]) < 0.9 && Math.abs(sp.pos[1] - (player.pos[1] + 0.8)) < 1.1) {
     sp.got = true; burst(sp.pos, 18, 4, [0.6, 1, 0.75]);
     addPop(`SPORE ${SPORES.filter(q => q.got).length}/${SPORES.length}`, 'pop melee', sp.pos);
@@ -3716,6 +3734,7 @@ function applyState(S) {
 function takeSavePoint() { savePoint = snapshotState(); document.getElementById('saveBtn').classList.add('set'); addPop('SAVE POINT SET', 'pop melee', [player.pos[0], player.pos[1] + 2, player.pos[2]]); }
 function restoreSavePoint() { const S = savePoint; savePoint = null; document.getElementById('saveBtn').classList.remove('set'); applyState(S); addPop('BACK TO SAVE POINT', 'pop melee', [player.pos[0], player.pos[1] + 2, player.pos[2]]); }   // inside the home, facing Mother by the hearth
 function setScene(name) {
+  if (name !== 'arena' && netLive()) netLeave();
   const mission = name === 'mission'; if (mission) name = 'district';
   combatMode = name === 'district' && !mission;
   scene = name; if (name !== 'arena' && KH.on) { kothReset(); SURV.on = false; SURV.state = 'off'; SURV.pick = false; upgShow(false); document.getElementById('cmEnd').classList.remove('on'); }
@@ -3753,7 +3772,7 @@ function pressParry() {
 function triggerBliss(source, at, enemy) {
   if (source === 'dodge') bliss.perfectDodges++; else bliss.perfectParries++;
   addPop(source === 'dodge' ? 'PERFECT DODGE' : 'PERFECT PARRY', 'pop big', at || [player.pos[0], player.pos[1] + 1.6, player.pos[2]]);
-  if (bliss.active) return;  // no re-trigger or extension while already in Bliss
+  if (netLive() && simTime < NET.blissCd) return; if (bliss.active) return;  // no re-trigger or extension while already in Bliss
   bliss.active = true; bliss.t = 0; bliss.triggers++; bliss.source = source;
   if (MP.coop) mpEvent('bliss_bubble', { actor_id: 'p1', style: 'global_solo', source, world_scale: CFG.blissWorldScale });   // one human: the existing global Bliss is kept (VIOLET §4.1)
   bliss.dur = source === 'dodge' ? CFG.blissDodge : CFG.blissParry;   // Founder: dodge 2 s, parry 3 s
@@ -3780,7 +3799,7 @@ function layoutBars() {
 }
 window.addEventListener('resize', layoutBars); layoutBars();
 function stepBliss(dt) {
-  if (bliss.active) { bliss.t += dt; if (bliss.t >= bliss.dur) { bliss.active = false; bliss.focus = null; } }
+  if (bliss.active) { bliss.t += dt; if (bliss.t >= bliss.dur) { NET.blissCd = simTime + NCFG.blissCd; bliss.active = false; bliss.focus = null; } }
   const zt = !bliss.active ? 1 : parryFocusOn() ? CFG.parryZoom : CFG.blissZoom;
   cam.zoom += (zt - cam.zoom) * (1 - Math.exp(-(zt < cam.zoom ? CFG.blissZoomIn : CFG.blissZoomOut) * dt));
   const bars = bliss.active || (typeof cineOn === 'function' && cineOn()); barTop.classList.toggle('on', bars); barBot.classList.toggle('on', bars);
@@ -3822,6 +3841,7 @@ function stepPlayerCombat(dt, mx, mz, mag) {
 }
 
 function damagePlayer(n, src, o) {
+  if (NET.role !== null && simTime < NET.inv) return;
   if (scene === 'arena' && CM.god) { burst([player.pos[0], player.pos[1] + 1.2, player.pos[2]], 6, 3, [0.7, 0.9, 1]); CM.godBlocked = (CM.godBlocked || 0) + n; return; }   // training invulnerability
   n *= upgDef();   // v0.14 survival upgrade: defense
   if (player.hang) releaseHang(false);
@@ -3840,7 +3860,7 @@ function damagePlayer(n, src, o) {
 }
 
 function damageEnemy(e, n, how, at) {
-  if (!e.alive) return;
+  if (!e.alive) return; if (netPuppets()) { netGuestHit(e, n, how); return; }
   if (jinnGuard(e) && how !== 'test') { n *= 0.35; e.shieldHit = 0.35; e.guarded = (e.guarded || 0) + 1; } else if (how !== 'test' && n >= 0.5) jinnBreak(e);
   if (upgOn() && CM.hitBy !== 'enemy' && CM.actorNow !== 'enemy') { if (how === 'magic') n *= upgMag(); else if (how !== 'test' && how !== 'reflect' && how !== 'fire') n *= upgAtk(); }   // v0.14 survival upgrades — heroes (Maxel and the ally) share them
   if (e.iframeT > 0 && how !== 'test') { e.dodgedHits = (e.dodgedHits || 0) + 1; addPop('MISS', 'pop cmres', [e.pos[0], e.pos[1] + 2.2, e.pos[2]]); return; }   // Mirror Maxel's dodge i-frames
@@ -3863,7 +3883,7 @@ function damageEnemy(e, n, how, at) {
     addPop('IMMUNE', 'pop melee', [e.pos[0], e.pos[1] + 1.9, e.pos[2]]); burst([e.pos[0], e.pos[1] + 1.1, e.pos[2]], 8, 3, [0.6, 0.9, 1]);
     return;
   }
-  e.hp -= n; e.flash = 1; e.wobble = 1; if (MP.coop) allyNoteHit(e, n); if (e.fly && how === 'reflect') flySlam(e);
+  e.hp -= n; e.flash = 1; e.wobble = 1; if (MP.coop) allyNoteHit(e, n); if (e.fly && how === 'reflect') flySlam(e); if (e.ar && e.ar.angel && how !== 'magic' && how !== 'test' && how !== 'reflect') angHit(e);
   if (how === 'magic' || e.T.static) {    // ASCENSION: Color Magic moves bodies through its own impulses; dummies never move
     if (e.hp <= 0) { e.alive = false; e.state = 'dead'; e.t = 0; e.deadT = 0; fight.kills++; if (MP.coop && e.ar) dropOrb(e); burst([e.pos[0], e.pos[1] + 1.0, e.pos[2]], 30, 6, [0.6, 0.3, 0.8]); addPop('DOWN', 'pop melee big', [e.pos[0], e.pos[1] + 1.8 * e.T.scale, e.pos[2]]); }
     return;
@@ -3928,8 +3948,8 @@ function castFire(e) {
 }
 
 function stepShots(dt) {
-  for (let i = eShots.length - 1; i >= 0; i--) {
-    const s = eShots[i];
+  const dt0 = dt, nl = netLive(); for (let i = eShots.length - 1; i >= 0; i--) {
+    const s = eShots[i]; if (nl) dt = s.reflected ? dt0 : dt0 * netSlow(s.p);
     if (s.delay > 0) { s.delay -= dt; continue; }
     s.life -= dt;
     if (s.g) s.v[1] -= s.g * dt;
@@ -3959,7 +3979,7 @@ function stepShots(dt) {
       }
     }
     if (!s.reflected && !s.lob && allyStanding() && Math.hypot(np[0] - ally.pos[0], np[2] - ally.pos[2]) < ally.r + 0.3 && np[1] > ally.pos[1] - 0.2 && np[1] < ally.pos[1] + CFG.height + 0.2) {
-      const r = allyHurt((s.dmg || s.owner.T.damage) * (s.owner.home_adv ? 1.3 : 1), s.owner.pos, 'shot'); if (r !== 'dodge') { s.owner.lastOutcome = 'hit'; burst(np, 12, 5, s.col || [1, 0.45, 0.15]); eShots.splice(i, 1); continue; }
+      NET.shot = s; const r = allyHurt((s.dmg || s.owner.T.damage) * (s.owner.home_adv ? 1.3 : 1), s.owner.pos, 'shot'); if (r !== 'dodge') { s.owner.lastOutcome = 'hit'; burst(np, 12, 5, s.col || [1, 0.45, 0.15]); eShots.splice(i, 1); continue; }
     }
     s.p = np;
     if (wall < 1 || s.life <= 0) { if (s.el && !s.reflected) { s.landed = true; cmShotLand(s, s.p); } burst(s.p, 8, 3, s.col || [1, 0.45, 0.15]); eShots.splice(i, 1); continue; }
@@ -3974,6 +3994,7 @@ function startEnemyAttack(e, hits) {
 }
 
 function stepEnemies(dt) {
+  if (netPuppets()) { netWorld(dt); return; } if (NET.paused) return;
   if (scene === 'arena' && ally) allyStep(dt);
   if (scene === 'arena' && ORBS.length) orbStep();   // Phase 1 AI ally (world clock, like the enemies)
   if (!ENEMIES.length) return;
@@ -3981,7 +4002,8 @@ function stepEnemies(dt) {
   const casts = ENEMIES.filter(e => e.alive && e.state === 'cast').length;
   fight.maxConcurrent = Math.max(fight.maxConcurrent, melees);
   let tokens = CFG.maxAttackers - melees, castTokens = 1 - casts;
-  for (const e of ENEMIES) {
+  const dt0 = dt, nl = netLive(); for (const e of ENEMIES) {
+    if (nl) dt = dt0 * netSlow(e.pos);
     e.t += dt; e.flash = Math.max(0, e.flash - dt * 4); e.wobble = Math.max(0, e.wobble - dt * 3);
     if (!e.ar) { e.vel[0] *= Math.exp(-6 * dt); e.vel[1] *= Math.exp(-6 * dt); }   // archetypes steer their own velocity
     if (!e.alive && e.state !== 'dead') { e.state = 'dead'; e.deadT = e.deadT || 0; CM.ghostFixed = (CM.ghostFixed || 0) + 1; }   // safety net: nothing stays 'alive-looking' after death
@@ -4037,6 +4059,7 @@ function stepEnemies(dt) {
     e.pos[0] += (want[0] * sp + e.vel[0]) * dt; e.pos[2] += (want[1] * sp + e.vel[1]) * dt;
     e.phase += Math.hypot(want[0], want[1]) * sp * dt * 1.9;
   }
+  if (nl) dt = dt0;
   stepShots(dt);
   // separation: enemies vs enemies, vs Maxel, vs walls/blocks
   const live = ENEMIES.filter(e => e.alive);
@@ -4628,7 +4651,7 @@ function cmCastSelected() {
   archOnPlayerCast(to);
   const P = cmPlayVFX(id, from, to, rmScale);
   CM.casts.push({ id, from, to, t: 0, impactAt, lingerEnd, hit: false, lockId: a.lockId, P, travelAt: ph.charge.duration / rmScale, rootY: P ? P.en.root.position.y : from[1] });
-  CM.cd[id] = F.cooldown_s * upgCd(); CM.gcd = 0.35;
+  netCastOut(id, from, to, a.lockId); CM.cd[id] = F.cooldown_s * upgCd(); CM.gcd = 0.35;
   CM.castCount[id] = (CM.castCount[id] || 0) + 1;
   CM.log.push({ t: simTime, ev: 'cast', id });
   cmHud();
@@ -4636,7 +4659,7 @@ function cmCastSelected() {
 }
 function cmStep(dt) {
   if (scene !== 'arena') return;
-  stStep(dt);
+  NET.inStep = true; stStep(dt); NET.inStep = false;
   cmChainStep(dt);
   cmVortexStep(dt);
   survStep(dt);
@@ -4708,7 +4731,7 @@ function cmComboReact(e, how, nx, nz) {
   if (how === 'hook' || how === 'reverse') e.cm.stun = Math.max(e.cm.stun, how === 'hook' ? 0.28 : 0.30);
   if (how === 'sweep') { e.cm.stun = Math.max(e.cm.stun, 0.48); e.tripped = (e.tripped || 0) + 1; addPop('TRIP', 'pop melee', [e.pos[0], e.pos[1] + 1.2, e.pos[2]]); }
   if (how === 'uppercut') {                                 // launch: ~4.8 m apex, ~1.65 s airborne juggle window
-    e.vy = 10.5; e.grounded = false; e.knockT = 1.65; e.vel = [-nx * 0 + Math.sin(player.facing) * 2.6, Math.cos(player.facing) * 2.6]; e.softLand = true;
+    e.vy = 10.5; e.grounded = false; e.knockT = 1.65; const hf = CM.hitBy === 'ally' && ally && ally.human ? ally.facing : player.facing; e.vel = [-nx * 0 + Math.sin(hf) * 2.6, Math.cos(hf) * 2.6]; e.softLand = true;
     e.cm.stun = Math.max(e.cm.stun, 1.7); e.launched = (e.launched || 0) + 1; CM.launches = (CM.launches || 0) + 1; melee.hitstop = Math.max(melee.hitstop || 0, 0.075);
     addPop('LAUNCH', 'pop cmweak', [e.pos[0], e.pos[1] + 2.4, e.pos[2]]);
   }
@@ -4865,7 +4888,7 @@ function cmHurt(e, n, id, quiet) {                             // n in matrix un
   if (e.fly && !quiet && n >= 3 && CM.hitBy !== 'enemy' && CM.actorNow !== 'enemy') flySlam(e);      // Founder: magic in the air slams them to the floor
   if (!quiet || n >= 5) addPop(String(Math.round(n)), 'pop cmnum', [e.pos[0] + (Math.random() - 0.5) * 0.6, e.pos[1] + 1.9 * e.T.scale, e.pos[2]]);
 }
-function cmImpact(c) {   // Phase 1: everything this cast causes is credited to its caster (Maxel = p1, or the ally)
+function cmImpact(c) { if (netPuppets()) { if (!CM.reduced) fx.shake = Math.max(fx.shake, 0.4); return; }   // Phase 1: everything this cast causes is credited to its caster (Maxel = p1, or the ally)
   const hb = CM.hitBy, hs = CM.hitSrc, an = CM.actorNow; CM.hitBy = c.by || 'p1'; CM.hitSrc = c.by === 'ally' && ally ? ally.pos : null; CM.actorNow = c.by || 'p1';
   try { return cmImpact0(c); } finally { CM.hitBy = hb; CM.hitSrc = hs; CM.actorNow = an; }
 }
@@ -4887,6 +4910,7 @@ function cmImpact0(c) {
     for (const e of live) if (Math.hypot(e.pos[0] - at[0], e.pos[2] - at[2]) < R + e.r && Math.abs(e.pos[1] - (at[1] - 1)) < 3) hitList.push(e);
   }
   for (const e of hitList) {
+    if (e.iframeT > 0 && e.ar && (e.ar.jinn || e.ar.angel)) { e.dodgedHits = (e.dodgedHits || 0) + 1; addPop('MISS', 'pop cmres', [e.pos[0], e.pos[1] + 2.2, e.pos[2]]); continue; }
     const C = e.cm || (cmClearStatus(e), e.cm);
     let mult = (e.ar ? archMult(e, c.id) : cmMult(c.id, e.aff)) * (e.ar ? archShieldFactor(e, c.from) : 1), bonus = 0;
     if (e.ar && e.ar.immune) { const els = CM_FORMS[c.id].elements, own = els.filter(x => e.ar.immune.includes(x)).length;
@@ -5097,6 +5121,7 @@ function hudMarks() {
   }
 }
 function cmHudTick() {
+  netHudTick();
   hudMarks(); kothHud();
   if (scene !== 'arena') return;
   const cd = document.getElementById('cmCd'); if (!cd) return;
@@ -5105,6 +5130,7 @@ function cmHudTick() {
   cmWheelTick();
 }
 function cmUiClick(id) {
+  if (netLive()) { const g = NET.role === 'guest'; if (g && (id === 'cmRetry' || id === 'cmRestart')) { netEv('ask', id === 'cmRetry' ? 'retry' : 'restart'); return true; } if (g && (id === 'cmSurv' || id === 'cmQuit')) { cmHint('Only the host can do that. To leave: MENU, Play with a friend'); return true; } if (/^cm(Sp-|SpClear|Ally|God|Round|Reset|En$)/.test(id)) { cmHint('Not during online co-op'); return true; } }
   if (id === 'cmReset') { cmResetTargets(); cmHint('Targets reset'); }
   else if (id === 'cmInf') CM.infuse = !CM.infuse;
   else if (id === 'cmRM') CM.reduced = !CM.reduced;
@@ -5362,14 +5388,16 @@ function stRevert(c) {
   if (c.kind === 'perch') { c.hp = c.maxHp; if (!WORLD.includes(c.deck.perch)) { WORLD.push(c.deck.perch); for (const b of stBodies()) { const P = c.deck.perch; if (b.pos[0] > P.min[0] && b.pos[0] < P.max[0] && b.pos[2] > P.min[2] && b.pos[2] < P.max[2] && b.pos[1] < c.top) b.pos[1] = c.top; } } }
   c.state = c.base; c.until = 0; c.next = null; c.t0 = simTime; c.owner = 'world';
 }
-function stCloud(kind, p, r, dur) {
+function stCloud(...a) { return netFloor('C', stCloud0, a); }
+function stCloud0(kind, p, r, dur) {
   if (stActive() >= ST.caps.active) stMakeRoom(null);
   const cl = { cloud: true, kind, p: p.slice(), r, until: simTime + dur, t0: simTime, pushed: false, zone: stZoneAt(p[0], p[1]), owner: CM.actorNow || 'world' };
   ST.clouds.push(cl); ST.log.push({ t: simTime, ev: 'cloud', kind }); return cl;
 }
 function stLog(c, ev) { ST.reactions++; ST.log.push({ t: simTime, ev, id: c.id || c.kind, state: c.state }); if (ST.log.length > 80) ST.log.shift(); }
 // the entry point: a Color Magic impact at `at` (xz) with radius R, from the caster position `from`
-function stImpact(formId, at, R, from) {
+function stImpact(...a) { return netFloor('I', stImpact0, a); }
+function stImpact0(formId, at, R, from) {
   const v2F = stFloorAt(at, R);   // v2: read the floor before any rule changes it
   if (scene !== 'arena' || !ST.built) return;
   const hit = ST.cells.filter(c => (c.kind === 'gust' ? inLane(c, at[0], at[2], R * 0.5) : Math.hypot(c.p[0] - at[0], c.p[1] - at[2]) < R + c.r) && (c.kind !== 'perch' || at[1] > c.top - 2.6) && !(c.kind !== 'perch' && stPerchOf(at[0], at[2], at[1])));
@@ -5579,7 +5607,7 @@ function stArc(a, b) { for (let i = 0; i <= 8; i++) spawnParticle([a[0] + (b[0] 
 function stFreezeBodies(c) { for (const b of stBodies()) if (Math.hypot(b.pos[0] - c.p[0], b.pos[2] - c.p[1]) < c.r && stSoaked(b) && !bodyImmune(b, ['water'])) stHurtBody(b, 0, { freeze: 1.9 }); }
 
 // ── bodies: Maxel and every living enemy obey the same terrain ──
-function stBodies() { const B = [player, ...ENEMIES.filter(e => e.alive && !e.fly)]; if (allyStanding()) B.push(ally); return B; }
+function stBodies() { const B = [player, ...ENEMIES.filter(e => e.alive && !e.fly)]; if (allyStanding() && !ally.human) B.push(ally); return B; }
 function stSoaked(b) { return b === player ? (player.cmS && player.cmS.soaked > simTime) : (b.cm && b.cm.soaked > simTime); }
 // Founder (21 Dec): a hero is immune to every effect of hazards a hero created — your own casts where they land, and your ally's.
 // Hazards made by enemies or by the arena itself still affect you normally.
@@ -5721,7 +5749,8 @@ function stPushOut(b, c) {                                // deep water: no swim
 function stPlaceCrate(c) { c.box.min[0] = c.p[0] - 0.8; c.box.max[0] = c.p[0] + 0.8; c.box.min[2] = c.p[1] - 0.8; c.box.max[2] = c.p[1] + 0.8; }
 const cmPS = () => scene === 'arena' && player.cmS ? (player.cmS.rootUntil > simTime ? 0 : player.cmS.slow === undefined ? 1 : player.cmS.slow) : 1;
 const cmPIce = () => scene === 'arena' && player.cmS && player.cmS.ice;
-function stResetAll() {
+function stResetAll(...a) { return netFloor('Z', stResetAll0, a); }
+function stResetAll0() {
   for (const c of ST.cells) { c.inf = null; c.mudT = 0; } for (const b of stBodies()) b.whirl = null;
   for (const c of ST.cells.slice()) { if (c.dyn) { if (c.kind === 'cover' && c.box) { const bi = WORLD.indexOf(c.box); if (bi >= 0) WORLD.splice(bi, 1); } ST.cells.splice(ST.cells.indexOf(c), 1); continue; } stRevert(c); c.icd = 0; c.hp = c.maxHp || c.hp; c.cracked = 0; c.nerveUntil = 0; c.boostUntil = 0; c.damped = 0; }
   ST.clouds.length = 0;
@@ -6085,6 +6114,7 @@ function v2RuneY(p) { let y = p[1]; if (v2On()) for (const [a, b] of V2_RING) { 
 const evBoon = () => EV.boon > simTime && upgOn();
 function evReset() { EV.act = null; EV.t = 0; EV.next = 14; EV.shrine = null; EV.boon = 0; EV.shrineT = 7; }
 function evStep(dt) {
+  if (netLive()) return;      // no surges or shrine in online co-op yet
   if (!v2On() || !SURV.on || !EV.opt) { EV.act = null; EV.shrine = null; return; }
   if (SURV.state !== 'fight') { EV.act = null; return; }
   EV.t += dt;
@@ -6344,6 +6374,7 @@ Object.assign(ARCH, {
 // He is attuned to one element at a time (his orb) and his blows, charged with it, land for double.
 ARCH.arch_jinn_dark_sorcerer = { role: 'ranged', name: 'Dark-Magic Jinn', ai: 'adaptive', cls: 'jinn', jinn: true, zone: null, aff: 'fire', resist: ['fire'], weak: ['thunder'], weakTo: ['wind', 'electricity'], hp: 24, speed: 6.0, scale: 1.10, damage: 8, reach: 1.9, windup: 0.42, col: [0.27, 0.20, 0.42], keepAway: [6, 11], jumpV: Math.sqrt(1.35) * CFG.jumpVel, infuse: 2,
   attacks: [{ k: 'melee', r: [0, 2.0], cd: 1.25 }] };
+const JLUNGE = { k: 'charge', el: 'fire', r: [2.6, 8.5], cd: 5.5, dmg: 12, windup: 0.45, dashV: 15, dashT: 0.36, lunge: true, twice: true };
 const JEL = ['fire', 'earth', 'water', 'poison'], JFUSE = ['magma', 'combustion', 'steam', 'corrosion', 'mud', 'acid'], JATK = {
   fire: [{ k: 'bolt', el: 'fire', r: [4, 13], cd: 0, dmg: 8, speed: 21, windup: 0.55, volley: 2 }],                                                                   // Crimson Lash
   earth: [{ k: 'slam', el: 'earth', res: 'earth', r: [0, 5], cd: 0, dmg: 16, R: 5, windup: 1.2, guard: true }, { k: 'bolt', el: 'earth', r: [5, 14], cd: 0, dmg: 7, speed: 19, windup: 1.2, volley: 3, guard: true }],   // Basalt Bulwark: guard, then slam or shards
@@ -6351,8 +6382,8 @@ const JEL = ['fire', 'earth', 'water', 'poison'], JFUSE = ['magma', 'combustion'
   poison: [{ k: 'lob', el: 'poison', r: [4, 14], cd: 0, dmg: 8, R: 3, windup: 0.7, mist: 4 }] },                                                                       // Violet Miasma
   JCONV = { k: 'slam', el: 'fire', res: 'fire', r: [0, 9], cd: 0, dmg: 26, R: 6.5, windup: 2.2, conv: true };                                                          // Dark Convergence: all four at once; a hit breaks it
 function jinnAttacks(e, A) {
-  if (e.jcd > 0) return A.attacks; if (e.hp < e.maxHp * 0.35 && !(e.convAt > simTime)) return [JCONV, ...A.attacks];
-  if ((e.jn || 0) % 5 === 4) return [{ k: 'strike', form: JFUSE[(e.jf || 0) % 6], r: [3, 14], cd: 0, R: 3, windup: 0.95 }, ...A.attacks];                               // every fifth spell is a dark fusion
+  if (e.jcd > 0) return v2On() ? [...A.attacks, Object.assign({}, JLUNGE, { el: JEL[e.jel || 0] })] : A.attacks; if (e.hp < e.maxHp * 0.35 && !(e.convAt > simTime)) return [JCONV, ...A.attacks];
+  if ((e.jn || 0) % (v2On() ? 3 : 5) === (v2On() ? 2 : 4)) return [{ k: 'strike', form: JFUSE[(e.jf || 0) % 6], r: [3, 14], cd: 0, R: 3, windup: 0.95 }, ...A.attacks];                               // every third spell is a dark fusion (every fifth on the V1 map)
   return [...JATK[JEL[e.jel || 0]], ...A.attacks];
 }
 function jinnTune(e) { const el = JEL[e.jel || 0]; e.ar = Object.assign({}, ARCH.arch_jinn_dark_sorcerer, { aff: el, resist: [el] }); e.aff = el; }
@@ -6375,8 +6406,8 @@ function jinnLeap(e, P, d, dy) {   // over Maxel's head, to land behind him: 1.3
 // Any direct hit of Maxel's or the ally's magic in the air slams them to the floor: damage, then a stun.
 ARCH.arch_angel_4wing_commander = { role: 'ranged', name: '4-Winged Angel', ai: 'adaptive', cls: 'angel', angel: true, zone: null, aff: 'light', resist: [], weak: ['corrosion'], weakTo: ['poison', 'earth'], hp: 30, speed: 6.0 * 0.95, scale: 1.25, damage: 9, reach: 2.2, windup: 0.45, col: [0.80, 0.75, 0.66], keepAway: [4, 11],
   flyer: { h: 3.1, jumps: 2, wings: true, kick: true, cd: 5.5, spells: 2, near: 5.5, far: 10 },
-  attacks: [{ k: 'melee', r: [0, 2.2], cd: 1.4 }, { k: 'bolt', el: 'light', r: [4, 18], cd: 4.5, dmg: 8, speed: 20, windup: 0.7 }] };
-const ANG = { lances: { k: 'bolt', el: 'light', dmg: 7, speed: 21, windup: 0.75, volley: 3 }, rain: { k: 'erupt', el: 'light', dmg: 14, R: 1.9, n: 3, windup: 1.05 }, kick: { k: 'dropkick', el: 'light', dmg: 16, R: 1.5, windup: 0.6 } }, FLY_SLAM = 50;      // 50 = 5 of its 30 health
+  attacks: [{ k: 'melee', r: [0, 2.2], cd: 2.4 }, { k: 'bolt', el: 'light', r: [4, 18], cd: 4.5, dmg: 8, speed: 20, windup: 0.7 }] };
+const ANG = { lances: { k: 'bolt', el: 'light', dmg: 7, speed: 21, windup: 0.75, volley: 3 }, rain: { k: 'erupt', el: 'light', dmg: 14, R: 1.9, n: 3, windup: 1.05 }, gale: { k: 'bolt', el: 'wind', dmg: 6, speed: 20, windup: 0.75, volley: 4 }, spark: { k: 'bolt', el: 'electricity', dmg: 7, speed: 24, windup: 0.75, volley: 2 }, storm: { k: 'strike', form: 'thunder', R: 3.2, windup: 1.1 }, kick: { k: 'dropkick', el: 'light', dmg: 16, R: 1.5, windup: 0.6 } }, FLY_SLAM = 50;      // 50 = 5 of its 30 health
 ARCH.arch_gust_caster_aero.flyer = { h: 3.0, jumps: 1, home: true, cd: 6.5, spells: 3, near: 7, far: 14 };
 const flySay = (e, t, c) => addPop(t, 'pop ' + c, [e.pos[0], e.pos[1] + 2.4 * e.T.scale, e.pos[2]]);
 const flyClear = (x, z, y, r, up = 2.4) => Math.hypot(x, z) < 49 && v2Free(x, z, r, y - 0.05) && !navShut(x, z, y + 0.05, y + up, r * 0.8);
@@ -6430,7 +6461,7 @@ function flyStep(e, dt, TG, held) {    // the whole of a flyer's movement while 
     if (!busy || e.atk.k !== 'bolt') { const k = d < F.near ? -1 : d > F.far ? 1 : 0, s = busy ? 0.35 : 1; vx = (ux * k * 3.4 - uz * f.side * 2.6) * s; vz = (uz * k * 3.4 + ux * f.side * 2.6) * s; }
     if (e.state === 'chase' && f.next <= 0 && !player.dead) { const n = ENEMIES.filter(q => q !== e && q.alive && q.ar && ['windup', 'cast', 'tele', 'charging'].includes(q.state)).length;
       if (f.casts >= F.spells || f.T > 13) { if (!F.kick) { f.ph = 'glide'; f.t = 0; } else if (d > 1.6 && d < 13 && n < 2 && flySees(e, P)) { f.ph = 'aim'; f.t = 0; archBegin(e, ANG.kick); e.mark = [{ p: [P[0], P[2]], R: ANG.kick.R, y: P[1] }]; } else if (f.T > 15) { f.ph = 'glide'; f.t = 0; } }
-      else if (n < 2 && d < 24) { const A = e.ar.angel ? (e.anN = (e.anN || 0) + 1) % 2 ? ANG.lances : ANG.rain : e.ar.attacks.find(q => q.k !== 'melee' && !((e.atkCd[q.k] || 0) > 0)); if (A) archBegin(e, A); } } }
+      else if (n < 2 && d < 24) { const A = e.ar.angel ? ANG[['gale', 'storm', 'lances', 'rain', 'spark', 'storm'][(e.anN = (e.anN === undefined ? -1 : e.anN) + 1) % 6]] : e.ar.attacks.find(q => q.k !== 'melee' && !((e.atkCd[q.k] || 0) > 0)); if (A) archBegin(e, A); } } }
   if (flyMove(e, vx, vz, dt)) f.side *= -1; e.pos[1] += Math.max(-4 * dt, Math.min(5 * dt, f.hy + 0.10 * Math.sin(f.T * 2.1) - e.pos[1])); e.center = [e.pos[0], e.pos[1] + 1.1 * e.T.scale, e.pos[2]];
 }
 function flySees(e, P) { const a = [e.pos[0], e.pos[1] + 0.6, e.pos[2]], b = [P[0], P[1] + 0.9, P[2]], v = sub(b, a), L = Math.hypot(...v), u = scale(v, 1 / L); if (v2Ray(a, u, 0, L) < L - 0.3) return false; return !WORLD.some(q => segBox(a, v, q, 0.3) !== null); }
@@ -6491,7 +6522,8 @@ const FUSE_FX = {   // what each fusion terrain does to anyone standing in it (M
 };
 const ELTAG = { burning_brush: 'fire', calm: 'water', deep: 'water', toxic_water: 'poison', grid_live: 'electricity', poison_bloom: 'poison', molten_active: 'fire', mud_bog: 'earth', dry_soil: 'earth', lush_roots: null };
 function stResidueCount() { return ST.cells.filter(c => c.kind === 'res').length; }
-function stResidue(el, p, r) {
+function stResidue(...a) { return netFloor('R', stResidue0, a); }
+function stResidue0(el, p, r) {
   if (!RES_DUR[el]) return null;
   const res = ST.cells.filter(c => c.kind === 'res');
   if (res.length >= 8) ST.cells.splice(ST.cells.indexOf(res.sort((a, b) => a.t0 - b.t0)[0]), 1);
@@ -6499,7 +6531,8 @@ function stResidue(el, p, r) {
   stSet(c, 'res', RES_DUR[el], 'gone'); ST.residues = (ST.residues || 0) + 1;
   return c;
 }
-function stFuse(id, p, by) {          // spawn a fusion terrain outcome at p
+function stFuse(...a) { return netFloor('U', stFuse0, a); }
+function stFuse0(id, p, by) {          // spawn a fusion terrain outcome at p
   const F = FUSE_FX[id]; if (!F) return false;
   ST.fusions = ST.fusions || {}; ST.fusions[id] = (ST.fusions[id] || 0) + 1;
   ST.log.push({ t: simTime, ev: 'fuse', id, by }); ST.reactions++;
@@ -6582,7 +6615,7 @@ function archSpawn(id, at, safe = !at, deckZone = null) {
   e.vy = 0; e.grounded = true; e.atkCd = {}; e.lock = 0.8 + Math.random() * 0.6; e.state = 'chase'; e.t = 0;
   const rnd = cmRound(); e.round = rnd; e.maxHp = e.hp = A.hp * roundHpMult(rnd); e.deckZone = deckZone;   // VIOLET v2 round scaling: HP × (1 + 0.18 (r − 1))
   if (A.magicArmor) { e.mArmorMax = e.mArmor = A.magicArmor * roundArmorMult(rnd); e.shatterT = 0; e.lastSpell = -99; }   // armour × (1 + 0.15 (r − 1))
-  if (MP.coop && ally) { const k = A.miniBoss ? ALLY_CFG.scaleBoss : ALLY_CFG.scaleHp; e.maxHp *= k; e.hp = e.maxHp; e.coopScale = k; }   // VIOLET §2: with the ally, enemy HP ×1.35 (mini-bosses ×1.3)
+  if (MP.coop && ally) { const k = ally.human ? A.miniBoss ? NCFG.boss : NCFG.hp : A.miniBoss ? ALLY_CFG.scaleBoss : ALLY_CFG.scaleHp; e.maxHp *= k; e.hp = e.maxHp; e.coopScale = k; }   // VIOLET §2: with the ally, enemy HP ×1.35 (mini-bosses ×1.3)
   if (A.mirror) mirrorInit(e);
   e.stuckT = 0; e.lastPos = e.pos.slice(); e.detour = 0; e.detourDir = 1; e.outT = 0; e.hazSeen = 0; e.trailT = 0; e.evadeCd = 0; e.jumps = 0;
   cmClearStatus(e);
@@ -6764,6 +6797,195 @@ function mirrorPose(e) {
 const ALLY_CFG = { comfort: 3.5, soft: 9, hard: 14, flank: 135 * Math.PI / 180, personal: 1.2, personalT: 0.4, delay: 0.30, retarget: 0.5, waitPrime: 0.6,
   downT: 10, reviveR: 2, reviveT: 2, autoHp: 0.40, autoMax: 2, nextWaveHp: 0.60, hp: 100, scaleHp: 1.35, scaleBoss: 1.30 };
 const ALLY_COL = { body: [0.20, 0.42, 0.80], legs: [0.12, 0.24, 0.50], skin: [0.85, 0.80, 0.70], visor: [1.0, 0.82, 0.30], cap: [0.96, 0.80, 0.36], visorEmit: 1 };
+// ═══ TWO-PLAYER ONLINE CO-OP (#64 Phase 2, VIOLET's contract #63 §3, §4 and §6; Founder go-ahead 23 Dec 21:05). Private test ═══
+// One phone hosts: it runs the enemies, the waves and the floor. Each player's own phone runs that player's Maxel, so controls never wait for the network,
+// and each phone judges its own dodges and parries. The two phones talk directly (WebRTC). A room code only introduces them to each other.
+// With nobody connected (NET.role null) nothing here runs and solo play is unchanged.
+const NET = { v: 1, role: null, st: 'off', now: 0, off: null, D: 0.10, buf: [], ev: [], sendT: 0, lastRx: 0, pingT: 0, ping: null, depth: 0, inStep: false, apply: false, paused: false, down: { t: 0, rev: 0 }, bled: false, inv: -1, blissCd: -1, seq: 0, stats: { tx: 0, rx: 0, txB: 0, late: 0, hits: 0, dmg: 0, casts: 0, floor: 0, rejoin: 0 }, code: null, msg: '' };
+const NCFG = { hp: 1.6, boss: 1.5, down: 15, rev: 3, revR: 2, revHp: 0.35, inv: 1.5, bubble: 6, slow: 0.35, slowMin: 0.30, blissCd: 4, quiet: 3, wait: 20, hz: 20, ICE: [{ urls: 'stun:stun.l.google.com:19302' }], broker: 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', pre: 'elohim-mycelium-' };
+function netLive() { return NET.role !== null && (NET.st === 'play' || NET.st === 'lost'); }
+function netHosting() { return NET.role === 'host' && netLive(); }
+function netPuppets() { return NET.role === 'guest' && netLive(); }
+const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, v3 = a => a.map(r2);
+// ── messages: 'r' arrives in order and always; 'u' is the 20-a-second state that may get lost
+function netEv(k, d) { if (!NET.r || NET.r.readyState !== 'open') return; const s = JSON.stringify({ k, d, t: r3(NET.now) }); NET.stats.tx++; NET.stats.txB += s.length; try { NET.r.send(s); } catch (_) {} }
+function netU(o) { if (!NET.u || NET.u.readyState !== 'open' || NET.u.bufferedAmount > 60000) return; const s = JSON.stringify(o); NET.stats.tx++; NET.stats.txB += s.length; try { NET.u.send(s); } catch (_) {} }
+function netHero() { const M = melee, h = player.hang; return [r2(player.pos[0]), r2(player.pos[1]), r2(player.pos[2]), r2(player.vel[0]), r2(player.vel[1]), r2(player.vel[2]), r2(wrapAngle(player.facing)), Math.round(player.hp * 10) / 10,
+  (player.grounded ? 1 : 0) | (player.dead ? 2 : 0) | (NET.bled ? 4 : 0) | (bliss.active ? 8 : 0) | (!player.parryUsed && simTime - player.parryAt < CFG.parryWindow ? 16 : 0) | (M.active ? 32 : 0) | (M.lunging ? 64 : 0) | (player.staggerT > 0 ? 128 : 0) | (anim.castT > 0 ? 256 : 0) | (h ? 512 : 0) | (anim.flipT > 0 ? 1024 : 0) | (simTime < NET.inv ? 2048 : 0),
+  r2(player.dodgeT), M.active ? [M.step, r2(M.t), M.air || 0] : 0, h ? r2(h.climbT) : 0, r2(NET.down.t)]; }
+const NATK = ['k', 'el', 'form', 'R', 'dashT', 'lunge', 'guard', 'conv', 'twice'], NCL = ['t', 'T1', 'T2', 'T3', 'hang', 'arc', 'dir'];
+function netRow(e) {
+  const x = {}, tele = ['windup', 'cast', 'tele', 'charging', 'recover'].includes(e.state);
+  if (e.atk && tele) { x.a = {}; for (const k of NATK) if (e.atk[k] !== undefined) x.a[k] = e.atk[k]; } if (e.mark && e.state === 'tele') x.m = e.mark.map(m => [r2(m.p[0]), r2(m.p[1]), m.R, r2(m.y || 0)]); if (e.chargeDir && (e.state === 'tele' || e.state === 'charging')) x.d = e.chargeDir.map(r2);
+  if (e.state === 'recover') x.r = e.recover; if (e.climb) x.c = NCL.map(k => typeof e.climb[k] === 'number' ? r3(e.climb[k]) : e.climb[k] || 0); if (e.fly) x.f = [e.fly.ph, e.fly.n, e.fly.wings ? 1 : 0, e.fly.dir ? v3(e.fly.dir) : 0]; if (e.combo) x.o = e.combo.step; if (e.jel !== undefined) x.j = e.jel; if (e.ar.angel) x.n = e.anStep || 0; if (e.landT > simTime - 0.8) x.l = r2(simTime - e.landT);
+  return [e.id, ARCH_IDS.indexOf(e.arId), e.alive ? 1 : 0, r2(e.pos[0]), r2(e.pos[1]), r2(e.pos[2]), r2(wrapAngle(e.facing)), r2(e.vel[0]), r2(e.vel[1]), e.state, r2(e.t), r2(e.curWindup || 0), r2(e.hp), r2(e.maxHp), Math.round(e.mArmor || 0), Math.round(e.mArmorMax || 0), r2(Math.max(0, e.shatterT || 0)),
+    (e.grounded !== false ? 1 : 0) | (e.lunge2 ? 2 : 0) | (e.guardT > 0 ? 4 : 0) | (e.iframeT > 0 ? 8 : 0) | (e.cm && e.cm.frozen > simTime ? 16 : 0) | (e.shieldHit > 0 ? 32 : 0), e.cm ? r2(Math.max(0, e.cm.stun)) : 0, e.cm ? r2(e.cm.lift || 0) : 0, x];
+}
+function netSend() {
+  const o = { t: r3(NET.now), h: netHero() };
+  if (NET.role === 'host') { o.s = [SURV.on ? 1 : 0, SURV.wave, SURV.state, r2(SURV.t), SURV.pick ? 1 : 0, SURV.upg ? [SURV.upg.atk, SURV.upg.def, SURV.upg.cd, SURV.upg.mag] : 0, SURV.cleared ? 1 : 0, r2(simTime), NET.paused ? 1 : 0, SURV.mix ? SURV.mix.label : 0]; o.e = ENEMIES.filter(e => e.ar && !(e.state === 'dead' && e.deadT > 1.2)).map(netRow);
+    o.x = eShots.filter(s => !(s.delay > 0)).map(s => [s.nid || (s.nid = ++NET.seq), r2(s.p[0]), r2(s.p[1]), r2(s.p[2]), r2(s.v[0]), r2(s.v[1]), r2(s.v[2]), s.el || 0, s.r || 0.32, s.g || 0, s.lob && s.mark ? [r2(s.mark.p[0]), r2(s.mark.p[1]), r2(s.mark.y || 0), s.aoe] : 0, s.reflected ? 1 : 0]); o.o = ORBS.map(q => [q.id, r2(q.p[0]), r2(q.p[1]), r2(q.p[2])]); }
+  netU(o);
+}
+function netRx(s) {
+  let m; try { m = JSON.parse(s); } catch (_) { return; } NET.lastRx = NET.now; NET.rxWall = performance.now(); NET.stats.rx++;
+  if (m.p !== undefined) { netU({ q: m.p }); return; } if (m.q !== undefined) { const v = performance.now() - m.q; NET.ping = NET.ping === null ? v : NET.ping * 0.7 + v * 0.3; return; }
+  if (m.k === 'hi') { netHello(m.d); return; } if (m.k === 'bye') { netPartnerLeft(true); return; }
+  if (typeof m.t === 'number') { const o = m.t - NET.now; NET.off = NET.off === null || o > NET.off || o < NET.off - 1.5 ? o : NET.off - Math.min(0.0004, NET.off - o); }
+  if (m.k) { if (NET.role === 'host') netDo(m); else NET.ev.push(m); return; }                                   // the guest plays the host's events in time with what it sees
+  if (m.h) { const B = NET.buf; if (B.length && m.t <= B[B.length - 1].t) { NET.stats.late++; return; } const lateBy = netPlayT() + 0.035 - m.t; NET.D = lateBy > 0 ? Math.min(0.26, NET.D + lateBy * 0.4) : Math.max(0.10, NET.D - 0.0006); B.push(m); if (B.length > 40) B.shift(); }      // a shaky line gets a little more delay, a good one gives it back
+}
+const netPlayT = () => NET.now + (NET.off || 0) - NET.D;
+// ── every simulation step, also through hit-stop
+function netTick(dt) {
+  if (NET.role === null) return; NET.now += dt; if (!netLive()) return;
+  if ((NET.sendT -= dt) <= 0) { NET.sendT += 1 / NCFG.hz; if (NET.sendT < 0) NET.sendT = 0; netSend(); } if ((NET.pingT -= dt) <= 0) { NET.pingT = 1; netU({ p: performance.now() }); }
+  while (NET.ev.length && NET.ev[0].t <= netPlayT() + 1e-6) netDo(NET.ev.shift());
+  const quiet = NET.now - NET.lastRx; if (NET.st === 'play' && quiet > NCFG.quiet) netLost(); else if (NET.st === 'lost' && quiet < 0.5 && NET.r && NET.r.readyState === 'open') { NET.st = 'play'; NET.paused = false; netMsg(''); }
+  if (NET.st === 'lost' && NET.now - NET.lostT > NCFG.wait) { netPartnerLeft(false); return; }
+  netDowned(dt);
+}
+// what the partner is doing now, a tenth of a second behind so it moves smoothly between updates
+function netPartner(dt) {
+  const A = ally, B = NET.buf; if (!A || !B.length) return; const pt = netPlayT(); while (B.length > 2 && B[1].t <= pt) B.shift(); const a = B[0], b = B[1] || a, u = b.t > a.t ? Math.max(0, Math.min(1.25, (pt - a.t) / (b.t - a.t))) : 1, h = a.h, g = b.h, mx = (x, y) => x + (y - x) * u;
+  const far = Math.hypot(g[0] - h[0], g[1] - h[1], g[2] - h[2]) > 4; A.pos = far ? [g[0], g[1], g[2]] : [mx(h[0], g[0]), mx(h[1], g[1]), mx(h[2], g[2])]; A.facing = h[6] + wrapAngle(g[6] - h[6]) * Math.min(1, u);
+  const f = h[8], was = A.hp, wasDown = A.downed; A.vel = [h[3], h[5]]; A.vy = h[4]; A.grounded = !!(f & 1); A.hp = h[7]; A.maxHp = CFG.playerHp; A.downed = !!(f & 2); A.alive = true; A.bled = !!(f & 4); A.bliss = !!(f & 8); A.guardT = f & 16 ? 0.1 : 0; A.staggerT = f & 128 ? 0.1 : 0; A.iframeT = f & 2048 || h[9] >= 0 && h[9] < CFG.dodgeIFrames ? 0.1 : 0; A.n = { f, dodge: h[9], M: h[10], hang: f & 512 ? h[11] : null, since: pt - a.t }; A.downedT = h[12]; A.climb = null; A.whirl = null; A.combo = null;
+  A.center = [A.pos[0], A.pos[1] + 1.1, A.pos[2]]; A.flash = Math.max(0, A.flash - dt * 4); if (A.hp < was - 0.4) { A.flash = 1; A.hitAt = simTime; } if (A.downed && !wasDown) { addPop('PLAYER 2 DOWN'.replace('2', NET.role === 'host' ? '2' : '1'), 'pop melee big', [A.pos[0], A.pos[1] + 2, A.pos[2]]); A.reviveT = 0; for (const e of ENEMIES) if (e.tgt === A) { e.tgt = player; e.aggroT = 0; } }
+  if (A.downed && !player.dead && Math.hypot(A.pos[0] - player.pos[0], A.pos[2] - player.pos[2]) < NCFG.revR && Math.abs(A.pos[1] - player.pos[1]) < 2 && player.hurtT <= 0) A.reviveT = Math.min(NCFG.rev, (A.reviveT || 0) + dt); else A.reviveT = 0;
+}
+// ── down and up again: 15 s, a friend within 2 m for 3 s brings you back at 35 % (VIOLET §3)
+function netDowned(dt) {
+  const D = NET.down; if (!player.dead || !SURV.on || SURV.state === 'lost') { D.t = D.rev = 0; if (!player.dead) NET.bled = false; return; } D.t += NET.paused ? 0 : dt; const A = ally, near = A && !A.downed && Math.hypot(A.pos[0] - player.pos[0], A.pos[2] - player.pos[2]) < NCFG.revR && Math.abs(A.pos[1] - player.pos[1]) < 2 && !(A.hitAt > simTime - 0.4);
+  D.rev = near ? D.rev + dt : 0; if (D.rev >= NCFG.rev) { netRevive(NCFG.revHp); netEv('up', 0); } else if (D.t >= NCFG.down) NET.bled = true;
+}
+function netRevive(k) { player.dead = false; player.hp = Math.max(player.hp, CFG.playerHp * k); player.staggerT = 0; player.hurtT = 0; fight.over = null; NET.inv = simTime + NCFG.inv; NET.bled = false; NET.down.t = NET.down.rev = 0; addPop('BACK UP', 'pop cmweak', [player.pos[0], player.pos[1] + 2.2, player.pos[2]]); }
+function netRunLost() {     // both down for a full second (the picture of the other player is a moment old), or one bled out
+  const both = player.dead && (!ally || ally.downed); if (!both) NET.bothAt = null; else if (NET.bothAt === null || NET.bothAt === undefined) NET.bothAt = simTime; return both && simTime - NET.bothAt > 1 || player.dead && NET.bled || !!ally && ally.downed && ally.bled;
+}
+// ── local Bliss: only enemies and their shots near a player in Bliss slow down
+function netSlow(p) { let k = 1; if (bliss.active && Math.hypot(p[0] - player.pos[0], p[2] - player.pos[2]) < NCFG.bubble) k = NCFG.slow; if (ally && ally.bliss && Math.hypot(p[0] - ally.pos[0], p[2] - ally.pos[2]) < NCFG.bubble) k = Math.max(NCFG.slowMin, Math.min(k, NCFG.slow)); return k; }
+// ── the guest's enemies: puppets of the host's
+function netPuppet(r) {
+  const id = ARCH_IDS[r[1]], A = ARCH[id]; spawnEnemies([[id, r[3], r[4], r[5]]], [-53, 53, -53, 53]); const e = ENEMIES[ENEMIES.length - 1]; Object.assign(e, { id: r[0], ar: A, arId: id, aff: A.aff, home: e.pos.slice(), vy: 0, grounded: true, atkCd: {}, state: 'chase', maxHp: r[13], hp: r[12], stuckT: 0, detour: 0, evadeCd: 0, jumps: 0, puppet: true }); if (r[15]) { e.mArmorMax = r[15]; e.shatterT = 0; } if (A.mirror) mirrorInit(e); cmClearStatus(e); addPop(A.name.toUpperCase(), 'pop cmweak', [e.pos[0], e.pos[1] + 2.6 * A.scale, e.pos[2]]); return e;
+}
+function netWorld(dt) {
+  netPartner(dt); const B = NET.buf, pt = netPlayT(); if (!B.length) return; const a = B[0], b = B[1] || a, u = b.t > a.t ? Math.max(0, Math.min(1.25, (pt - a.t) / (b.t - a.t))) : 1, since = Math.max(0, Math.min(0.4, pt - a.t)); if (!a.e) return; const nx = new Map(b.e.map(r => [r[0], r])), seen = new Set();
+  for (const r of a.e) { seen.add(r[0]); let e = ENEMIES.find(q => q.id === r[0]); if (!e) { if (!r[2]) continue; e = netPuppet(r); } const n = nx.get(r[0]) || r, x = r[20], far = Math.hypot(n[3] - r[3], n[5] - r[5]) > 5; e.pos = far ? [r[3], r[4], r[5]] : [r[3] + (n[3] - r[3]) * u, r[4] + (n[4] - r[4]) * u, r[5] + (n[5] - r[5]) * u]; e.facing = r[6] + wrapAngle(n[6] - r[6]) * Math.min(1, u);
+    e.vel = [r[7], r[8]]; e.center = [e.pos[0], e.pos[1] + (e.ar.beast ? 0.85 : 1.1) * e.T.scale, e.pos[2]]; e.flash = Math.max(0, e.flash - dt * 4); e.wobble = Math.max(0, e.wobble - dt * 3); e.phase += Math.hypot(r[7], r[8]) * dt * 2.2;
+    if (r[12] < e.hp - 0.04 && e.alive) { const d = e.hp - r[12]; e.flash = Math.max(e.flash, 0.8); if (d >= 0.45) addPop(String(Math.round(d * 10)), 'pop cmnum', [e.pos[0], e.pos[1] + 1.9 * e.T.scale, e.pos[2]]); } e.hp = r[12]; e.maxHp = r[13]; if (r[15]) { if (e.mArmor > 0 && r[14] <= 0) addPop('ARMOR SHATTER', 'pop cmweak', [e.pos[0], e.pos[1] + 3.2, e.pos[2]]); e.mArmor = r[14]; e.mArmorMax = r[15]; } e.shatterT = r[16];
+    if (!r[2]) { if (e.alive) { e.alive = false; e.state = 'dead'; e.deadT = 0; fight.kills++; burst([e.pos[0], e.pos[1] + 1, e.pos[2]], 30, 6, [0.6, 0.3, 0.8]); addPop('DOWN', 'pop melee big', [e.pos[0], e.pos[1] + 1.8 * e.T.scale, e.pos[2]]); } e.deadT += dt; e.fly = null; continue; }
+    e.alive = true; e.state = r[9]; e.t = r[10] + since; e.curWindup = r[11] || 0.5; const f = r[17], C = e.cm; e.grounded = !!(f & 1); e.lunge2 = !!(f & 2); e.guardT = f & 4 ? 0.1 : 0; e.iframeT = f & 8 ? 0.1 : 0; C.frozen = f & 16 ? simTime + 0.2 : 0; e.shieldHit = f & 32 ? 0.2 : 0; C.stun = r[18]; C.lift = r[19];
+    if (x.a) e.atk = x.a; e.mark = x.m ? x.m.map(m => ({ p: [m[0], m[1]], R: m[2], y: m[3] })) : null; if (x.d) e.chargeDir = x.d; if (x.r !== undefined) e.recover = x.r; if (x.j !== undefined && e.jel !== x.j) { e.jel = x.j; jinnTune(e); }
+    if (x.c) { const c = e.climb || (e.climb = {}); NCL.forEach((k, i) => { c[k] = x.c[i]; }); c.t += since; c.hang = !!x.c[4]; } else e.climb = null; if (x.f) { const q = e.fly || (e.fly = {}); q.ph = x.f[0]; q.n = x.f[1]; q.wings = !!x.f[2]; if (x.f[3]) q.dir = x.f[3]; q.dir = q.dir || [0, 0, 1]; } else e.fly = null; if (x.o !== undefined) e.combo = { step: x.o }; else e.combo = null; if (x.n !== undefined) e.anStep = x.n; if (x.l !== undefined && !(e.landT > simTime - 1)) e.landT = simTime - x.l; }
+  for (let i = ENEMIES.length - 1; i >= 0; i--) { const e = ENEMIES[i]; if (!seen.has(e.id)) { if (e.alive || e.deadT > 1.1) ENEMIES.splice(i, 1); else e.deadT += dt; } }
+  const live = new Set(); for (const q of a.x) { live.add(q[0]); let s = eShots.find(o => o.nid === q[0]); if (!s) eShots.push(s = { nid: q[0], owner: { pos: [q[1], q[2], q[3]] }, judged: true, life: 9 }); s.p = [q[1] + q[4] * since, q[2] + q[5] * since - q[9] * since * since / 2, q[3] + q[6] * since]; s.v = [q[4], q[5] - q[9] * since, q[6]]; s.el = q[7] || undefined; s.col = q[7] ? hex3(CM_COL(q[7])) : undefined; s.r = q[8]; s.g = q[9]; if (q[10]) { s.lob = true; s.mark = { p: [q[10][0], q[10][1]], y: q[10][2] }; s.aoe = q[10][3]; } s.reflected = !!q[11]; }
+  for (let i = eShots.length - 1; i >= 0; i--) if (!live.has(eShots[i].nid)) { burst(eShots[i].p, 8, 3, eShots[i].col || [1, 0.45, 0.15]); eShots.splice(i, 1); }
+  ORBS.length = 0; for (const q of a.o) ORBS.push({ id: q[0], p: [q[1], q[2], q[3]], t0: simTime - 1 }); const want = a.s[7] + since, er = want - simTime; if (Math.abs(er) > 1) simTime = want; else simTime += Math.max(-0.0015, Math.min(0.0015, er));      // one clock, so gusts and whirlwinds agree on both phones
+}
+function netSurv() {                       // the guest shows the host's waves
+  const S = NET.buf.length && NET.buf[0].s; if (!S) return; const w = SURV.wave, st = SURV.state; SURV.wave = S[1]; SURV.state = S[2]; SURV.t = S[3]; SURV.cleared = !!S[6]; NET.hostPaused = !!S[8]; if (S[9]) SURV.mix = { w: S[1], label: S[9], phys: 0, mage: 0, spawn: [] }; if (S[5]) [SURV.upg.atk, SURV.upg.def, SURV.upg.cd, SURV.upg.mag] = S[5];
+  if (!!S[4] !== SURV.pick && !(S[4] && NET.pickAt > NET.now - 1.5)) { SURV.pick = !!S[4]; upgShow(SURV.pick); } if (S[2] === 'fight' && (st !== 'fight' || w !== S[1])) { const W = waveDef(S[1]); cmHint(S[1] < WAVES.length ? `Wave ${S[1] + 1}: ${W.label}` : `Round ${S[1] + 1} · ${W.label}`); cmHud(); } if (S[2] === 'lost' && st !== 'lost') survEnd(`Fallen on wave ${S[1] + 1}`);
+}
+// ── things that happened
+function netHostHit(n, src, how) {         // an enemy's blow reached player two: their own phone decides whether it was dodged or parried
+  if (!allyStanding()) return 'none'; const s = NET.shot; NET.shot = null; if (how === 'terrain') return 'none'; const e = s ? s.owner : ENEMIES.find(q => q.pos === src); NET.stats.hits++; netEv('hit', [r2(n), src ? v3(src) : v3(ally.pos), how || 'hit', e ? e.id : null, s ? s.el || 0 : 0, s ? v3(s.v) : 0]); return 'hit';
+}
+function netFloor(k, fn, a) {              // the host's floor magic is repeated on the guest's phone in the same order
+  if (!netLive()) return fn(...a); if (NET.role === 'guest') return NET.apply || NET.inStep ? fn(...a) : null;
+  if (!NET.depth && !NET.inStep) { NET.stats.floor++; netEv('fl', [k, a.map(v => Array.isArray(v) ? v.map(q => typeof q === 'number' ? r2(q) : q) : v), CM.actorNow || 0]); } NET.depth++; try { return fn(...a); } finally { NET.depth--; }
+}
+function netCastOut(id, from, to, lock) { if (netLive()) netEv('cast', [id, v3(from), v3(to), lock || 0]); }
+function netCastIn(d, own) {
+  const [id, from, to, lock] = d, F = CM_FORMS[id]; if (!F || !CM.ready || !ally) return; const vf = window.MYCELIUM_VFX_FORMS.find(f => f.id === id), rm = CM.reduced ? vf.reduced_motion.velocity_scale : 1, ph = vf.phases, P = cmPlayVFX(id, from, to, rm); NET.stats.casts++;
+  CM.casts.push({ id, from, to, t: 0, impactAt: (ph.charge.duration + ph.cast_travel.duration) / rm, lingerEnd: (ph.charge.duration + ph.cast_travel.duration + ph.impact.duration + ph.linger.duration) / rm, hit: false, lockId: lock || null, P, travelAt: ph.charge.duration / rm, rootY: P ? P.en.root.position.y : from[1], by: 'ally' }); if (NET.role === 'host') archOnPlayerCast(to); ally.castAnim = 0.25;
+}
+function netGuestHit(e, n, how) { if (how === 'magic' || how === 'test' || how === 'reflect') return; e.flash = 1; e.wobble = 1; NET.stats.dmg++; netEv('dmg', [e.id, r2(n), how, CM.infuse && CM.sel ? CM.sel : 0]); }      // Maxel's fists on the guest's phone; the host takes the health off
+function netDo(m) {
+  const d = m.d;
+  switch (m.k) {
+    case 'cast': netCastIn(d); break;
+    case 'dmg': { const e = ENEMIES.find(q => q.id === d[0]); if (!e || !e.alive || !ally || ally.downed) break; const i = CM.infuse, s = CM.sel, a = CM.actorNow; CM.infuse = !!d[3]; if (d[3]) CM.sel = d[3]; CM.actorNow = 'ally'; try { allyWithHit(() => damageEnemy(e, Math.min(12, d[1]), d[2], null)); } finally { CM.infuse = i; CM.sel = s; CM.actorNow = a; } break; }
+    case 'par': { const e = ENEMIES.find(q => q.id === d[0]); if (!e || !e.alive || !ally) break; if (d[1]) { const p = [ally.pos[0], ally.pos[1] + 1.2, ally.pos[2]]; eShots.push({ p, v: scale(norm(sub(e.center, p)), CFG.eFireSpeed * 1.4), owner: e, reflected: true, judged: true, life: 3, el: d[1], col: hex3(CM_COL(d[1])), r: 0.3 }); } else if (e.fly) flySlam(e); else staggerFromParry(e); break; }
+    case 'hit': { if (player.dead || simTime < NET.inv) break; const [n, src, how, id, el, v] = d, e = ENEMIES.find(q => q.id === id) || { pos: src, center: src, T: {} }, at = [(src[0] + player.pos[0]) / 2, player.pos[1] + 1.2, (src[2] + player.pos[2]) / 2], can = how === 'melee' || how === 'launch' || how === 'charge' || how === 'shot' || how === 'slam', r = defend(e, at, can);
+      if (r === 'perfect-parry' || r === 'parry') { netEv('par', [id, how === 'shot' ? el || 'fire' : 0]); break; } if (r === 'dodge-iframes') { if (player.dodgeT <= CFG.perfectDodge) triggerBliss('dodge', at); break; } damagePlayer(n, src); if (how === 'launch') { const l = Math.hypot(player.pos[0] - src[0], player.pos[2] - src[2]) || 1; player.vel[0] = (player.pos[0] - src[0]) / l * 13; player.vel[2] = (player.pos[2] - src[2]) / l * 13; player.staggerT = 0.6; } if (how === 'shot' && el) cmShotHitPlayer({ el, v }); break; }
+    case 'heal': { const b = player.hp; player.hp = Math.min(CFG.playerHp, player.hp + d); if (player.hp > b) addPop('+' + Math.round(player.hp - b), 'pop cmweak', [player.pos[0], player.pos[1] + 2.1, player.pos[2]]); break; }
+    case 'fl': { const a = CM.actorNow; NET.apply = true; CM.actorNow = d[2] || null; try { ({ I: stImpact, U: stFuse, R: stResidue, C: stCloud, Z: stResetAll })[d[0]](...d[1]); } finally { NET.apply = false; CM.actorNow = a; } break; }
+    case 'go': { NET.apply = true; try { survStart(d); } finally { NET.apply = false; } player.pos = [2.5, 0, -6.5]; cam.target = [2.5, CFG.camHeight, -6.5]; NET.buf = NET.buf.filter(q => q.t >= m.t); netUi(); break; }
+    case 'stop': { NET.apply = true; try { survStop(); } finally { NET.apply = false; } ENEMIES.length = 0; netUi(); break; }
+    case 'clear': netCleared(); break;
+    case 'pick': upgPick(d); break;
+    case 'ask': if (d === 'retry' && SURV.on) survStart(SURV.wave); else if (d === 'restart') survStart(0); break;
+    case 'up': if (ally) addPop('REVIVED', 'pop cmweak', [ally.pos[0], ally.pos[1] + 2.2, ally.pos[2]]); break;
+  }
+}
+function netCleared() { if (player.dead) netRevive(NCFG.revHp); else player.hp = Math.min(CFG.playerHp, player.hp + 25); }
+// ── a session begins and ends
+function netHello(d) { if (d.v !== NET.v || d.b !== NET.build()) { netMsg('You two have different versions of the game. Both of you: close it fully, open it again, then retry.'); netClose(); NET.st = 'off'; NET.role = null; netUi(); return; } if (NET.st === 'play') return; netBegin(!!d.back); }
+NET.build = () => { const b = document.getElementById('buildTag'); return b ? (b.dataset.t || b.textContent).slice(-7) : 'dev'; };
+function netBegin() {
+  const back = NET.st === 'lost' || NET.role === 'host' && SURV.on && NET.hadGuest; NET.st = 'play'; NET.lastRx = NET.now; NET.off = null; NET.buf = []; NET.ev = []; NET.paused = false; NET.bled = false; netMsg(''); if (back) NET.stats.rejoin++;
+  if (!back) { if (KH.on || SURV.on) survStop(); if (ally) allyRemove(); if (!V2.on) v2Set(true); CM.god = false; setScene('arena'); ENEMIES.length = 0; player.pos = NET.role === 'host' ? [0, 0, -4] : [2.5, 0, -6.5]; }
+  if (!ally) allySpawn([player.pos[0] + (NET.role === 'host' ? 2.5 : -2.5), player.pos[2] + (NET.role === 'host' ? -2.5 : 2.5)]); else netHuman(); EV.act = null; EV.shrine = null; EV.boon = 0;
+  if (NET.role === 'host') { NET.hadGuest = true; if (back && SURV.on) { netEv('go', SURV.wave); stResetAll(); } } else if (back) NET.buf = []; document.getElementById('netPanel').classList.remove('on'); cmHint(back ? 'Reconnected' : NET.role === 'host' ? 'Connected! Tap START when you are both ready' : 'Connected! Your friend starts the run'); netUi(); cmHud();
+}
+function netHuman() { if (!ally) return; ally.human = true; ally.controller = 'human_remote'; ally.state = 'follow'; ally.combo = null; ally.downed = false; ally.reviveT = 0; ally.hp = ally.maxHp = CFG.playerHp; ally.n = null; }
+function netLost() { NET.st = 'lost'; NET.lostT = NET.now; NET.paused = NET.role === 'host'; netMsg('Connection lost. Reconnecting…'); netUi(); if (NET.role === 'guest' && NET.code) netRetry(); }
+function netRetry() { if (NET.role !== 'guest' || NET.st !== 'lost') return; if (!NET.r || NET.r.readyState !== 'open') netDial(NET.code).catch(() => {}); setTimeout(netRetry, 6000); }
+function netPartnerLeft(said) {
+  if (!netLive()) return; netClosePeer(); NET.paused = false;
+  if (NET.role === 'host') { NET.st = 'room'; if (ally) { ally.human = false; ally.controller = 'ai_ally'; ally.downed = false; ally.hp = Math.max(ally.hp, 40); ally.vy = 0; ally.bliss = false; ally.mCd = {}; ally.castLock = 1; ally.staggerT = ally.guardT = ally.iframeT = 0; } if (player.dead && SURV.on) netRevive(NCFG.revHp); netMsg(''); cmHint(said ? 'Your friend left. The AI ally takes over' : 'Your friend dropped out. The AI ally takes over'); }
+  else { netClose(); NET.role = null; NET.st = 'off'; if (ally) allyRemove(); NET.buf = []; NET.ev = []; if (SURV.on) survStop(); netMsg(''); cmHint(said ? 'The host ended the game' : 'Lost the host. You are back in solo'); }
+  netUi(); cmHud();
+}
+function netLeave() { if (NET.role === null) return; if (netLive()) netEv('bye', 0); const g = NET.role === 'guest', live = netLive(); const r = NET.r; NET.role = null; NET.st = 'off'; NET.code = null; NET.hadGuest = false; NET.paused = false; NET.buf = []; NET.ev = []; if (live && ally) { if (g) { allyRemove(); if (SURV.on) survStop(); } else { ally.human = false; ally.downed = false; ally.hp = Math.max(40, ally.hp); ally.mCd = {}; ally.castLock = 1; } } setTimeout(() => { if (NET.role === null) netClose(); }, r ? 250 : 0); netMsg(''); netUi(); cmHud(); }
+// ── the connection itself
+function netClosePeer() { for (const k of ['r', 'u']) { if (NET[k]) { NET[k].onclose = NET[k].onmessage = NET[k].onopen = null; try { NET[k].close(); } catch (_) {} NET[k] = null; } } if (NET.pc) { NET.pc.onconnectionstatechange = null; try { NET.pc.close(); } catch (_) {} NET.pc = null; } }
+function netClose() { netClosePeer(); if (NET.ws) { NET.ws.onclose = NET.ws.onmessage = null; try { NET.ws.close(); } catch (_) {} NET.ws = null; } clearInterval(NET.beat); }
+const netIn = n => e => { const q = NET.sim; if (!q) { netRx(e.data); return; } if (n === 'u' && Math.random() < q.loss) return; const at = performance.now() + q.ms + (n === 'u' ? Math.random() * q.jit : 0), d = e.data; q.last = n === 'r' ? Math.max(q.last || 0, at) : q.last; setTimeout(() => netRx(d), (n === 'r' ? q.last : at) - performance.now()); };      // q: pretend network trouble, tests only
+function netPeer() {
+  if (!window.RTCPeerConnection) throw new Error('This browser cannot connect phones directly.'); netClosePeer(); const pc = NET.pc = new RTCPeerConnection({ iceServers: NCFG.ICE }); const mk = (n, id, o) => { const c = pc.createDataChannel(n, Object.assign({ negotiated: true, id }, o)); c.onmessage = netIn(n); c.onopen = () => { if (NET.r && NET.u && NET.r.readyState === 'open' && NET.u.readyState === 'open') netEv('hi', { v: NET.v, b: NET.build() }); }; c.onclose = () => { if (NET.st === 'play') netLost(); }; NET[n] = c; }; mk('r', 0, { ordered: true }); mk('u', 1, { ordered: false, maxRetransmits: 0 });
+  pc.onconnectionstatechange = () => { if (pc !== NET.pc) return; if (pc.connectionState === 'failed') { if (NET.st === 'play') netLost(); else if (NET.st !== 'lost') netFail('Found each other, but the two networks would not let the phones connect. Try both on the same Wi-Fi.'); } }; return pc;
+}
+const netGather = pc => new Promise(ok => { if (pc.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 3000); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
+async function netOffer() { const pc = netPeer(); await pc.setLocalDescription(await pc.createOffer()); await netGather(pc); return { type: 'offer', sdp: pc.localDescription.sdp }; }
+async function netAnswer(o) { const pc = netPeer(); await pc.setRemoteDescription(o); await pc.setLocalDescription(await pc.createAnswer()); await netGather(pc); return { type: 'answer', sdp: pc.localDescription.sdp }; }
+const NALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', netCode = () => { const b = new Uint8Array(5); crypto.getRandomValues(b); return [...b].map(v => NALPHA[v % NALPHA.length]).join(''); };
+function netSocket(id, on) { return new Promise((ok, no) => { if (NET.ws) { NET.ws.onclose = NET.ws.onmessage = null; try { NET.ws.close(); } catch (_) {} } clearInterval(NET.beat); const w = NET.ws = new WebSocket(NCFG.broker + '&id=' + id + '&token=' + Math.random().toString(36).slice(2)); let up = false; const t = setTimeout(() => { if (!up) { no(new Error('slow')); try { w.close(); } catch (_) {} } }, 10000);
+  w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } if (m.type === 'OPEN') { up = true; clearTimeout(t); NET.beat = setInterval(() => { if (w.readyState === 1) w.send('{"type":"HEARTBEAT"}'); }, 5000); ok(w); } else if (m.type === 'ID-TAKEN') { clearTimeout(t); no(new Error('taken')); } else on(m, w); }; w.onerror = () => { clearTimeout(t); if (!up) no(new Error('blocked')); }; w.onclose = () => { clearTimeout(t); if (!up) no(new Error('blocked')); else if (w === NET.ws) { NET.ws = null; if (NET.role === 'host' && NET.code) setTimeout(() => netListen().catch(() => {}), 2500); } }; }); }
+function netListen() { return netSocket(NCFG.pre + NET.code, async (m, w) => { if (m.type !== 'OFFER' || !m.payload || !m.payload.sdp || NET.st === 'play') return; if (NET.answering) return; NET.answering = true; try { if (NET.st === 'room') netMsg('Your friend is joining…'); const a = await netAnswer(m.payload.sdp); w.send(JSON.stringify({ type: 'ANSWER', dst: m.src, payload: { sdp: a } })); } catch (_) { } finally { NET.answering = false; } }); }
+async function netHostRoom() { netClose(); NET.role = 'host'; NET.st = 'room'; NET.hadGuest = false; netMsg('Making a room…'); netUi(); for (let i = 0; i < 4; i++) { NET.code = netCode(); try { await netListen(); netMsg('Give your friend this code. Keep this screen open.'); netUi(); return NET.code; } catch (e) { if (e.message !== 'taken') { NET.code = null; netFail('Could not reach the room service. Check your internet, or use the long codes below.'); return null; } } } return null; }
+function netDial(code) { return new Promise((ok, no) => { const id = NCFG.pre + code + '-' + Math.random().toString(36).slice(2, 8); netSocket(id, async m => { if (m.type === 'ANSWER' && NET.pc && NET.pc.signalingState === 'have-local-offer') { try { await NET.pc.setRemoteDescription(m.payload.sdp); ok(); } catch (e) { no(e); } } else if (m.type === 'EXPIRE' || m.type === 'LEAVE' && !NET.r) no(new Error('noroom')); }).then(async w => { const o = await netOffer(); w.send(JSON.stringify({ type: 'OFFER', dst: NCFG.pre + code, payload: { sdp: o } })); }).catch(no); }); }
+async function netJoin(code) {
+  code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 5) { netMsg('The room code has 5 letters and numbers.'); return; } netClose(); NET.role = 'guest'; NET.st = 'joining'; NET.code = code; netMsg('Looking for room ' + code + '…'); netUi(); const mine = NET.try = {}; setTimeout(() => { if (NET.try === mine && NET.st === 'joining') netFail('No answer from room ' + code + '. Check the code, and ask your friend to keep the game open on that screen.'); }, 20000);
+  try { await netDial(code); if (NET.st === 'joining') netMsg('Found the room. Connecting…'); } catch (e) { if (NET.try === mine) netFail(e.message === 'noroom' ? 'There is no room ' + code + ' right now. Check the code with your friend.' : 'Could not reach the room service. Check your internet, or use the long codes below.'); }
+}
+function netFail(t) { if (netLive()) return; const h = NET.role === 'host' && NET.code; netClosePeer(); if (!h) { netClose(); NET.role = null; NET.st = 'off'; NET.code = null; } netMsg(t); netUi(); }
+// the way that needs no service at all: two long codes, sent by text message
+async function netPack(o) { const s = new Blob([o.sdp]).stream().pipeThrough(new CompressionStream('deflate-raw')), b = new Uint8Array(await new Response(s).arrayBuffer()); return (o.type === 'offer' ? 'EMO' : 'EMA') + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function netUnpack(t) { t = (t || '').replace(/\s/g, ''); const k = t.slice(0, 3); if (k !== 'EMO' && k !== 'EMA') throw new Error('bad'); const b = Uint8Array.from(atob(t.slice(3).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); return { type: k === 'EMO' ? 'offer' : 'answer', sdp: await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() }; }
+async function netLong(step, text) {
+  try { if (step === 'make') { netClose(); NET.role = 'host'; NET.st = 'room'; NET.code = null; NET.hadGuest = false; netMsg('Making the code…'); netUi(); NET.long = await netPack(await netOffer()); netMsg('1. Send this long code to your friend.  2. Paste the code they send back, then tap USE.'); }
+    else { const o = await netUnpack(text); if (o.type === 'answer') { if (!NET.pc) throw new Error('bad'); await NET.pc.setRemoteDescription(o); netMsg('Connecting…'); } else { netClose(); NET.role = 'guest'; NET.st = 'joining'; NET.code = null; netMsg('Making your reply…'); NET.long = await netPack(await netAnswer(o)); netMsg('Send this reply code back to your friend, and keep this screen open.'); } } } catch (_) { netMsg('That code did not work. Copy the whole thing and try again.'); } netUi();
+}
+// ── what the players see
+function netMsg(t) { NET.msg = t; netUi(); }
+function netUi() {
+  const $ = id => document.getElementById(id), P = $('netPanel'); if (!P) return; const live = netLive(); $('netMsg').textContent = NET.msg; $('netCode').textContent = NET.role === 'host' && NET.code ? NET.code : ''; P.dataset.s = live ? 'live' : NET.role ? 'wait' : 'idle'; $('netLongOut').value = NET.role && !live ? NET.long || '' : ''; $('netLongOut').style.display = $('netCopyL').style.display = NET.role && !live && NET.long && !NET.code ? 'block' : 'none';
+  $('netGo').classList.toggle('on', netHosting() && NET.st === 'play' && !SURV.on && scene === 'arena'); const m = $('mNet'); if (m) m.textContent = live ? 'Online co-op: ON' : 'Play with a friend (test)'; document.body.classList.toggle('coop', live);
+}
+function netHudTick() {
+  const el = document.getElementById('netHud'), b = document.getElementById('netBan'); if (!el) return; const live = netLive(); el.style.display = live && ally && scene === 'arena' ? 'block' : 'none'; let t = ''; if (live) { const who = NET.role === 'host' ? 'PLAYER 2' : 'PLAYER 1', s = `${who} ${ally && ally.downed ? 'DOWN' : ally ? Math.max(0, Math.round(ally.hp)) : ''}${NET.ping !== null ? ' · ' + Math.round(NET.ping) + ' ms' : ''}`; if (el.firstChild.textContent !== s) el.firstChild.textContent = s; el.lastChild.firstChild.style.width = (ally ? Math.max(0, Math.min(100, ally.hp / CFG.playerHp * 100)) : 0) + '%';
+    if (NET.st === 'lost') t = `Connection lost. Waiting ${Math.max(0, Math.ceil(NCFG.wait - (NET.now - NET.lostT)))} s`; else if (NET.hostPaused && NET.role === 'guest') t = 'Reconnecting…'; else if (player.dead && SURV.on && SURV.state !== 'lost') t = NET.down.rev > 0 ? `Getting you up… ${Math.ceil(NCFG.rev - NET.down.rev)}` : NET.bled ? '' : `You are down! Your friend must stand by you for ${NCFG.rev} s · ${Math.ceil(NCFG.down - NET.down.t)}`; else if (ally && ally.downed && SURV.on && SURV.state !== 'lost') t = ally.reviveT > 0 ? `Reviving… ${Math.ceil(NCFG.rev - ally.reviveT)}` : `Your friend is down! Stand by them for ${NCFG.rev} s · ${Math.max(0, Math.ceil(NCFG.down - ally.downedT))}`; }
+  if (b.textContent !== t) { b.textContent = t; b.style.display = t ? 'block' : 'none'; }
+}
+function netInit() {
+  const P = document.getElementById('netPanel'); if (!P) return; for (const k of ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointermove', 'pointerup', 'keydown', 'keyup']) P.addEventListener(k, e => e.stopPropagation()); const G = document.getElementById('netGo'); for (const k of ['touchstart', 'touchend', 'pointerdown']) G.addEventListener(k, e => e.stopPropagation()); G.addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); if (netHosting() && !SURV.on) { if (!CM.ready) { cmHint('Magic is still loading. Try again in a moment'); return; } survStart(0); netUi(); } });
+  const on = (id, f) => document.getElementById(id).addEventListener('click', f), copy = async t => { try { await navigator.clipboard.writeText(t); netMsg('Copied. Paste it in a message to your friend.'); } catch (_) { const q = document.getElementById('netLongOut'); q.focus(); q.select(); } };
+  on('netHost', () => netHostRoom()); on('netJoin', () => netJoin(document.getElementById('netIn').value)); on('netClose', () => P.classList.remove('on')); on('netLeave', () => netLeave()); on('netLongMake', () => netLong('make')); on('netLongUse', () => netLong('use', document.getElementById('netLongIn').value)); on('netCopyL', () => copy(NET.long || ''));
+  on('netShare', async () => { const u = location.origin + location.pathname + '?join=' + NET.code, t = 'Join my MYCELIUM game. Room code: ' + NET.code; if (navigator.share) { try { await navigator.share({ title: 'MYCELIUM', text: t, url: u }); return; } catch (e) { if (e && e.name === 'AbortError') return; } } copy(t + ' ' + u); });
+  const j = /[?&]join=([A-Za-z0-9]{5})/.exec(location.search); if (j) { document.getElementById('netIn').value = j[1].toUpperCase(); P.classList.add('on'); NET.msg = 'Tap JOIN to enter your friend\'s room.'; } window.addEventListener('pagehide', () => { if (netLive()) netEv('bye', 0); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && NET.role === 'host' && NET.code && (!NET.ws || NET.ws.readyState > 1)) netListen().catch(() => {}); }); netUi();
+}
 const MP = { coop: false, events: [], seenE: [] };
 let ally = null;
 function mpEvent(type, o) { MP.events.push(Object.assign({ type, t: +simTime.toFixed(3) }, o || {})); if (MP.events.length > 600) MP.events.shift(); }
@@ -6777,7 +6999,7 @@ function allySpawn(at) {
     jumps: 0, stuckT: 0, detour: 0, detourDir: 1, blockedT: 0, mCd: {}, combo: null, comboCd: 0, castLock: 0.8, mDodgeCd: 0, iframeT: 0, guardT: 0, staggerT: 0,
     tgt: null, tgtT: 0, flankSide: 1, closeT: 0, closeMax: 0, downedT: 0, reviveT: 0, autoRecov: 0, downs: 0,
     st: { combos: 0, maxStep: 0, hitsLanded: 0, casts: 0, formsCast: {}, dodges: 0, guards: 0, parries: 0, dodgedHits: 0, reactLags: [], detonations: 0, aimHolds: 0, corridorMoves: 0, airChains: 0, targetLog: [], leashReturns: 0, hurt: 0, maxHumanDist: 0 } };
-  cmClearStatus(ally); MP.coop = true;
+  cmClearStatus(ally); MP.coop = true; alMesh(); if (netLive()) netHuman();
   mpEvent('actor_join', { actor_id: 'ally', controller: 'ai_ally', team: 'heroes' });
   return ally;
 }
@@ -6796,7 +7018,7 @@ function allyPerceive() { const B = MP.seenE; let s = null; for (const q of B) {
 function allyNewTeles(since) { const out = []; for (const q of MP.seenE) { if (q.t > simTime - ALLY_CFG.delay + 1e-6) break; if (q.t <= since) continue; for (const x of q.list) if (x.teleStart && x.onAlly) out.push({ t: q.t, x }); } return out; }
 // ── enemies choose between the two heroes (distance + damage taken from each in the last 3 s, 20 % hysteresis, every 1 s) ──
 function archPickTarget(e, dt) {
-  if (!allyStanding()) { e.tgt = player; return player; }
+  if (!allyStanding()) { e.tgt = player; return player; } if (ally.human && player.dead) return e.tgt = ally;
   e.aggroT = (e.aggroT || 0) - dt;
   if (e.tgt && e.aggroT > 0 && (e.tgt === player || allyStanding())) return e.tgt;
   e.aggroT = 1.0;
@@ -6809,11 +7031,12 @@ function archPickTarget(e, dt) {
 function allyNoteHit(e, n) { const by = CM.hitBy || 'p1'; e.lastHitBy = by; (e.dmgLog || (e.dmgLog = [])).push({ t: simTime, by, n }); if (e.dmgLog.length > 30) e.dmgLog.shift(); }
 // ── the ally takes damage (100-HP scale, like Maxel) ──
 function allyHurt(n, src, how) {
+  if (ally && ally.human) return netHostHit(n, src, how);
   if (!allyStanding() || n <= 0) return 'none';
   if (ally.iframeT > 0) { ally.st.dodgedHits++; addPop('MISS', 'pop cmres', [ally.pos[0], ally.pos[1] + 2.2, ally.pos[2]]); return 'dodge'; }
   n *= upgDef();   // v0.14 Founder: wave upgrades apply to the ally too
   ally.hp -= n; ally.flash = 1; ally.st.hurt += n;
-  if (src && how !== 'terrain') { const dx = ally.pos[0] - src[0], dz = ally.pos[2] - src[2], l = Math.hypot(dx, dz) || 1, kb = n >= 20 ? 6 : 3.5; ally.vel = [dx / l * kb, dz / l * kb]; ally.staggerT = CFG.playerStagger; ally.combo = null; if (ally.state === 'combo') ally.state = 'follow'; }
+  if (src && how !== 'terrain') { const dx = ally.pos[0] - src[0], dz = ally.pos[2] - src[2], l = Math.hypot(dx, dz) || 1, kb = how === 'launch' ? 10 : n >= 20 ? 6 : 3.5; ally.vel = [dx / l * kb, dz / l * kb]; ally.staggerT = CFG.playerStagger; ally.combo = null; if (ally.state === 'combo') ally.state = 'follow'; }
   burst([ally.pos[0], ally.pos[1] + 1.2, ally.pos[2]], 8, 4, [1, 0.3, 0.25]);
   if (ally.hp <= 0) allyDown();
   return 'hit';
@@ -6829,7 +7052,7 @@ function allyRevive(by, frac) {
   mpEvent('downed_revive', { actor_id: 'ally', phase: 'revived', by, hp: +ally.hp.toFixed(1) });
   addPop(by === 'p1' ? 'REVIVED' : 'BACK UP', 'pop cmweak', [ally.pos[0], ally.pos[1] + 2.2, ally.pos[2]]);
 }
-function allyWaveCleared() {                              // survival: wave cleared → reset the per-wave auto-recoveries; a stay-down ally returns at 60 %
+function allyWaveCleared() { if (ally && ally.human) return;                              // survival: wave cleared → reset the per-wave auto-recoveries; a stay-down ally returns at 60 %
   if (!allyActive()) return;
   ally.autoRecov = 0; ally.downs = 0;
   if (ally.downed) allyRevive('wave', ALLY_CFG.nextWaveHp);
@@ -6839,10 +7062,10 @@ function allyWaveCleared() {                              // survival: wave clea
 function allyResolveEnemyAttack(e) {
   fight.attacksResolved++;
   const d = Math.hypot(ally.pos[0] - e.pos[0], ally.pos[2] - e.pos[2]), ang = Math.abs(wrapAngle(Math.atan2(ally.pos[0] - e.pos[0], ally.pos[2] - e.pos[2]) - e.facing)), dy = ally.pos[1] - e.pos[1];
-  const inReach = d <= e.T.reach + 0.1 && ang <= 1.2 && dy < 1.1 && dy > -0.6 && allyStanding();
-  if (ally.guardT > 0 && d <= e.T.reach + 0.6) { ally.guardT = 0; ally.st.parries++; staggerFromParry(e); e.lastOutcome = 'parry'; addPop('PARRY', 'pop melee', [ally.pos[0], ally.pos[1] + 2, ally.pos[2]]); return; }
+  const inReach = d <= e.T.reach + (ally.human ? 0.35 : 0.1) && ang <= 1.2 && dy < 1.1 && dy > -0.6 && allyStanding();
+  if (!ally.human && ally.guardT > 0 && d <= e.T.reach + 0.6) { ally.guardT = 0; ally.st.parries++; staggerFromParry(e); e.lastOutcome = 'parry'; addPop('PARRY', 'pop melee', [ally.pos[0], ally.pos[1] + 2, ally.pos[2]]); return; }
   if (!inReach) { e.lastOutcome = 'whiff'; return; }
-  const r = allyHurt(e.T.damage * (e.home_adv ? 1.3 : 1), e.pos, 'melee'); e.lastOutcome = r === 'dodge' ? 'dodge' : 'hit';
+  const r = allyHurt(e.T.damage * (e.home_adv ? 1.3 : 1), e.pos, e.kbHit ? 'launch' : 'melee'); e.lastOutcome = r === 'dodge' ? 'dodge' : 'hit';
 }
 // ── the ally's own blows / casts ──
 function allyWithHit(fn) { const h = CM.hitBy, s = CM.hitSrc; CM.hitBy = 'ally'; CM.hitSrc = ally.pos; try { return fn(); } finally { CM.hitBy = h; CM.hitSrc = s; } }
@@ -6942,7 +7165,7 @@ function orbStep() {
     for (const [b, who] of [[player, 'p1'], [allyStanding() ? ally : null, 'ally']]) {
       if (!b || (b === player && player.dead)) continue;
       if (Math.hypot(b.pos[0] - o.p[0], b.pos[2] - o.p[2]) < ORB.r && Math.abs(b.pos[1] + 0.5 - o.p[1]) < 1.6) {
-        const max = b === player ? CFG.playerHp : b.maxHp, before = b.hp; b.hp = Math.min(max, b.hp + ORB.heal);
+        const max = b === player ? CFG.playerHp : b.maxHp, before = b.hp; b.hp = Math.min(max, b.hp + ORB.heal); if (b === ally && ally.human) netEv('heal', ORB.heal);
         addPop('+' + Math.round(b.hp - before), 'pop cmweak', [b.pos[0], b.pos[1] + 2.1, b.pos[2]]); burst(o.p, 10, 3, [0.4, 1, 0.5]);
         mpEvent('orb_pickup', { actor_id: who, healed: +(b.hp - before).toFixed(1) }); ORBS.splice(i, 1); break;
       }
@@ -6956,7 +7179,7 @@ function allyOrbGoal() {                                     // hurt and nothing
   return best;
 }
 function allyStep(dt) {
-  if (!allyActive() || ally.whirl) return;
+  if (!allyActive()) return; if (ally.human) { netPartner(dt); return; } if (ally.whirl) return;
   mirrorSeen(); allySeenRecord();
   const A = ally; A.t += dt; A.flash = Math.max(0, A.flash - dt * 4); A.castAnim = Math.max(0, (A.castAnim || 0) - dt);
   for (const k in A.mCd) A.mCd[k] -= dt;
@@ -7072,11 +7295,11 @@ function drawAlly() {
   const A = ally;
   let root = chain(mT(A.pos[0], A.pos[1], A.pos[2]), mRY(A.facing));
   if (A.downed) root = chain(root, mT(0, 0.22, 0), mRX(-1.45));
-  drawRig(root, A.downed ? { yaw: 0, lean: 0, twist: 0, armL: [0.3, 0.6], armR: [0.3, -0.6], legL: [0, 0.1], legR: [0, -0.1] } : climbPose(A, allyPose()), ALLY_COL, A.flash * 0.6);
+  if (MXL.ok && MXL.tl) alDraw(); else drawRig(root, A.downed ? { yaw: 0, lean: 0, twist: 0, armL: [0.3, 0.6], armR: [0.3, -0.6], legL: [0, 0.1], legR: [0, -0.1] } : climbPose(A, allyPose()), ALLY_COL, A.flash * 0.6);
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
-  ball([A.pos[0], A.pos[1] + 1.0, A.pos[2]], 1.1, A.iframeT > 0 ? [1, 1, 1] : [1, 0.8, 0.3], 1, A.iframeT > 0 ? 0.3 : 0.12);   // ally rim-glow (gold; white in i-frames)
-  ball([A.pos[0], A.pos[1] + 2.45, A.pos[2]], 0.16, [1, 0.85, 0.35], 1, 0.9);                                            // overhead ◆ marker
-  if (A.downed) { const k = A.reviveT / ALLY_CFG.reviveT; ball([A.pos[0], A.pos[1] + 0.3, A.pos[2]], 0.5 + 1.5 * k, [1, 0.85, 0.35], 1, 0.15 + 0.4 * k); }   // revive progress
+  ball([A.pos[0], A.pos[1] + 1.0, A.pos[2]], 1.1, A.iframeT > 0 ? [1, 1, 1] : [0.3, 1, 0.9], 1, A.iframeT > 0 ? 0.22 : MXL.tl ? 0.03 : 0.12);   // ally rim-glow (gold; white in i-frames)
+  ball([A.pos[0], A.pos[1] + 2.45, A.pos[2]], 0.16, A.human ? [0.30, 1, 0.90] : [1, 0.85, 0.35], 1, 0.9);                                            // overhead ◆ marker
+  if (A.downed) { const k = A.reviveT / (A.human ? NCFG.rev : ALLY_CFG.reviveT); ball([A.pos[0], A.pos[1] + 0.3, A.pos[2]], 0.5 + 1.5 * k, [1, 0.85, 0.35], 1, 0.15 + 0.4 * k); }   // revive progress
   gl.depthMask(true); gl.disable(gl.BLEND);
   const top = A.pos[1] + 2.15, w = 0.8, f = Math.max(0, A.hp / A.maxHp);
   draw(chain(mT(A.pos[0], top, A.pos[2]), mRY(cam.yaw), mS(w + 0.04, 0.1, 0.02)), [0.08, 0.08, 0.1], 0, CUBE, 1);
@@ -7100,6 +7323,7 @@ function archStep(e, dt) {
   if (A.cloak && !(e.cloakAt > simTime) && e.state !== 'dead' && e.hp < e.maxHp * 0.75) { e.cloakAt = simTime + A.cloak; stCloud('toxic_miasma', [e.pos[0], e.pos[2]], 3.2, 4); }
   if (A.trail && e.grounded && (e.trailT -= dt) <= 0 && e.state === 'chase') { e.trailT = 1.6; stResidue(A.trail, [e.pos[0], e.pos[2]], 1.6); }
   if (e.fly) { flyStep(e, dt, TG, held); return; }
+  if (e.escapeAt && simTime >= e.escapeAt) { if (e.knockT > 0 || e.spin || e.whirl || e.reelT > 0) e.escapeAt = 0; else { angEscape(e, TG.pos); return; } }
   if (e.climb && (held || e.spin || e.whirl || e.reelT > 0 || e.knockT > 0 || e.state !== 'chase' || !v2On())) climbStop(e);
   if (e.climb) { climbStep(e, dt); return; }
   if (e.whirl) return;   // carried by a Gale whirlwind (galeStep moves it)
@@ -7120,10 +7344,11 @@ function archStep(e, dt) {
     archPhys(e, [0, 0], 0, dt, false); return;
   }
   // ── state machine ──
-  const S = e.state;
+  const S = e.state; if (A.jinn && (S === 'windup' || S === 'tele' && e.atk.k === 'charge') && e.t < 0.28 && jinnWatch(e)) return;
   if (S === 'windup' || S === 'cast' || S === 'tele') {          // telegraphs: committed, facing locked after the first 60%
     if (e.lunge2) e.facing = turnToward(e.facing, Math.atan2(dx, dz), 18 * dt); else if (e.t < e.curWindup * 0.6) e.facing = turnToward(e.facing, Math.atan2(dx, dz), 6 * dt);
     if (e.t >= e.curWindup) archRelease(e);
+    if (A.angel && S === 'windup' && e.anStep > 0 && d > 1.5) { archPhys(e, [dx / d, dz / d], 5.5, dt, false); return; }
     archPhys(e, [0, 0], 0, dt, false); return;
   }
   if (S === 'charging') {
@@ -7141,9 +7366,12 @@ function archStep(e, dt) {
     if (e.t > (e.atk.dashT || 1.0) || e.chargeBlocked) { e.state = 'recover'; e.t = 0; e.recover = 0.9; if (e.atk.el === 'fire') stResidue('fire', [e.pos[0], e.pos[2]], 2.4); }
     return;
   }
+  if (S === 'recover' && (A.jinn || A.angel) && jinnWatch(e)) return;
   if (S === 'recover') { if (e.t >= (e.recover || 0.6)) { e.state = 'chase'; e.t = 0; } archPhys(e, [0, 0], 0, dt, false); return; }
   if (S === 'evade') { archPhys(e, e.evadeV, 1, dt, false, true); if (e.t > 0.32) { e.state = 'chase'; e.t = 0; } return; }
   if (A.mirror) { mirrorStep(e, dt, speed); return; }
+  if ((A.jinn || A.angel) && jinnWatch(e)) return;
+  if (A.angel && v2On() && e.counter > simTime && e.grounded && d > 2.4 && d < 18) { e.counter = 0; archBegin(e, ANC); return; }
   if (A.flyer && flyTry(e, P, d)) return;
   // ── navigation goal by contract ──
   let goal = [P[0], P[2]], engage = true;
@@ -7230,7 +7458,7 @@ function archBegin(e, atk) {
   e.atk = atk; e.atkCd[atk.k] = atk.cd; e.lock = 0.5; e.t = 0; e.lunge2 = false;
   e.curWindup = atk.k === 'melee' ? e.T.windup : atk.windup;
   e.state = atk.k === 'melee' ? 'windup' : atk.k === 'bolt' ? 'cast' : 'tele';
-  e.resolved = false; e.comboLeft = 0;
+  e.resolved = false; e.comboLeft = 0; if (e.ar.angel) e.anStep = 0;
   const TB = e.tgt && e.tgt !== player && allyStanding() ? e.tgt : player, P = TB.pos, TV = TB === player ? [player.vel[0], player.vel[2]] : [TB.vel[0], TB.vel[1]];
   if (atk.k === 'lob' || atk.k === 'snare') e.mark = [{ p: [P[0] + TV[0] * 0.3, P[2] + TV[1] * 0.3], R: atk.R, y: TB === player ? (player.grounded ? player.pos[1] : archGroundAtP()) : TB.pos[1] }];
   if (atk.k === 'erupt') { e.mark = []; for (let i = 0; i < atk.n; i++) { const a = i * 2.1 + Math.random(), rr = i ? 2.6 : 0; e.mark.push({ p: [P[0] + Math.sin(a) * rr, P[2] + Math.cos(a) * rr], R: atk.R, y: archGroundAtP() }); } }
@@ -7246,8 +7474,9 @@ function archBegin(e, atk) {
 function archGroundAtP() { return cmGroundAt(player.pos[0], player.pos[2], player.pos[1] + 0.1); }
 function angRay(m) { if (GFX.max > 0) { const y = m.y || 0; for (let i = 0; i < 9; i++) gP('streak', [m.p[0] + gS() * m.R * 0.45, y + 0.8 + i * 0.75, m.p[1] + gS() * m.R * 0.45], [0, -9, 0], 0.42, 0.10, i % 2 ? [1, 0.95, 0.80] : [1, 0.80, 0.45], { st: 0.10, a: 1 }); gP('ring', [m.p[0], y + 0.08, m.p[1]], [0, 0, 0], 0.5, m.R, [1, 0.85, 0.5], { a: 0.8 }); gLight([m.p[0], y + 1.2, m.p[1]], [1, 0.85, 0.5], 0.7, 5, 0.3); } }
 function archRelease(e) {
-  if (e.ar.jinn && e.atk.k !== 'melee') jinnCast(e, e.atk);
+  if (e.ar.jinn && e.atk.k !== 'melee' && e.atk.k !== 'charge') jinnCast(e, e.atk);
   const atk = e.atk, P = player.pos, PT = (e.tgt && e.tgt !== player && allyStanding() ? e.tgt : player).pos;
+  if (atk.k === 'melee' && e.ar.angel && v2On()) { if (!angKick(e)) { e.state = 'recover'; e.t = 0; e.recover = 0.75; } return; }
   if (atk.k === 'melee') { e.state = 'windup'; const d0 = e.T.damage; if (e.home_adv || e.ar.infuse) e.T = Object.assign({}, e.T, { damage: d0 * (e.home_adv ? 1.3 : 1) * (e.ar.infuse || 1) }); const hp0 = player.hp; resolveEnemyAttack(e); if (e.ar.jinn && player.hp < hp0) jinnTouch(e.aff); e.T = ETYPES[e.arId]; e.state = 'recover'; e.t = 0; e.recover = 0.55; return; }
   if (atk.k === 'bolt') {
     const n = atk.volley || 1;
@@ -7333,6 +7562,7 @@ function archPhys(e, want, speed, dt, jump, dash, ballistic) {
 }
 // Volt Tactician dodges a spell it can see coming (one sidestep per 3 s); others never dodge
 function archOnPlayerCast(at) {
+  if (netPuppets()) return;
   for (const e of ENEMIES) {
     if (!e.alive || !e.ar || !e.ar.evade || e.evadeCd > 0 || !e.grounded) continue;
     if (['windup', 'cast', 'tele', 'charging'].includes(e.state) || (e.cm && e.cm.stun > 0)) continue;
@@ -7388,7 +7618,38 @@ const ENDLESS = [   // rounds 7+: rotating multi-boss squads, HP/armour keep sca
   { label: 'Grounded Current', spawn: [['arch_dynamo_tank', 1, 'zone_power_plant'], ['arch_cliff_caster_geo', 1], ['arch_gantry_caster_volt', 1], ['arch_quake_rusher', 2, 'zone_rock']] },
   { label: 'Riptide Bastion', spawn: [['arch_tidewall_tank', 1, 'zone_water'], ['arch_spire_caster_fire', 1], ['arch_gust_caster_aero', 1], ['arch_venom_rusher', 2, 'zone_magma']] },
 ];
-const waveDef = i => i < WAVES.length ? WAVES[i] : ENDLESS[(i - WAVES.length) % ENDLESS.length];
+const waveDef = i => SURV.mix && SURV.mix.w === i && mixOn() ? SURV.mix : i < WAVES.length ? WAVES[i] : ENDLESS[(i - WAVES.length) % ENDLESS.length];
+// ── random rounds (Founder, 23 Dec 21:17 / 21:18): any element from round 1, an angel and a Jinn every time, Mirror Maxel from round 3,
+// and always 60 % who fight with their bodies to 40 % who throw magic from range. A shuffled bag: nobody repeats until everybody of that kind has been met.
+const MIX = { bag: { p: [], m: [], t: [] }, phys: () => ARCH_IDS.filter(id => ARCH[id].role === 'melee' && !ARCH[id].mirror && !ARCH[id].miniBoss).concat(ARCH.arch_cinder_hound.role ? [] : ['arch_cinder_hound']), mage: () => ARCH_IDS.filter(id => ARCH[id].role === 'ranged' && !ARCH[id].jinn && !ARCH[id].angel), tank: () => ARCH_IDS.filter(id => ARCH[id].cls === 'tank') };
+function mixDraw(k, pool, not) { const B = MIX.bag[k]; if (!B.some(id => !not.includes(id))) { const L = pool(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } B.push(...L); } const i = Math.max(0, B.findIndex(id => !not.includes(id))); return B.splice(i, 1)[0]; }
+function mixWave(w) {
+  const N = Math.min(10, 5 + Math.floor(w * 0.85)), P = Math.round(N * 0.6), G = N - P, got = [], sp = [], add = (id, zone) => { got.push(id); sp.push([id, 1, zone]); };
+  const tanks = w < 1 ? 0 : w < 6 ? (Math.random() < 0.6 ? 1 : 0) : 1; for (let i = 0; i < P - tanks - (w > 1 ? 1 : 0); i++) add(mixDraw('p', MIX.phys, got)); for (let i = 0; i < tanks; i++) add(mixDraw('t', MIX.tank, got)); if (w > 1) add('arch_mirror_maxel', 'central_hub');
+  add('arch_jinn_dark_sorcerer'); add('arch_angel_4wing_commander'); for (let i = 2; i < G; i++) add(mixDraw('m', MIX.mage, got));
+  return { w, label: `${P} fighters · ${G} mages`, phys: P, mage: G, spawn: sp };
+}
+const mixOn = () => V2.on && !KH.on;
+function mixSpot(id) { const A = ARCH[id], z = A.tier2 ? null : A.zone ? v2Zone(A.zone, id) : null; if (A.tier2 && A.zone) return null; let zi = z ? ST.zones.findIndex(q => q.id === z) : -1; if (zi < 0) zi = Math.floor(Math.random() * ST.zones.length); return A.tier2 ? null : stZP(zi, (Math.random() - 0.5) * 34, 20 + Math.random() * 9); }
+// ── the angel up close (Founder, 23 Dec 21:38): hit her three times and she slips away, then strikes back at once; her own route is kick, kick, spinning back kick
+const ANK = [{ dmg: 6, w: 0.42 }, { dmg: 6, w: 0.28 }, { dmg: 12, w: 0.48 }], ANC = { k: 'bolt', el: 'light', dmg: 7, speed: 21, windup: 0.42, volley: 2 };
+function angHit(e) { e.hitRun = e.hitRunT > simTime ? (e.hitRun || 0) + 1 : 1; e.hitRunT = simTime + 1.4; if (e.hitRun >= 3 && !(e.escCd > simTime) && !e.fly) { e.escapeAt = simTime + 0.06; e.escCd = simTime + 3; e.hitRun = 0; } }
+function angEscape(e, src) { const dx = e.pos[0] - src[0], dz = e.pos[2] - src[2], l = Math.hypot(dx, dz) || 1, s = Math.random() < 0.5 ? 0.35 : -0.35, v = [dx / l - dz / l * s, dz / l + dx / l * s], q = Math.hypot(...v); e.escapeAt = 0; e.evadeV = [v[0] / q, v[1] / q]; e.state = 'evade'; e.t = -0.08; e.iframeT = 0.42; e.knockT = 0; e.mark = null; if (e.cm) { e.cm.stun = 0; e.cm.lift = 0; } e.dodgeCd = simTime + 0.9; e.dodges = (e.dodges || 0) + 1; e.escapes = (e.escapes || 0) + 1; e.counter = simTime + 1.6; e.flyAt = Math.max(e.flyAt || 0, simTime + 1.3); addPop('SLIPPED AWAY', 'pop cmres', [e.pos[0], e.pos[1] + 2.6, e.pos[2]]); }
+function angKick(e) {      // one blow of the route lands; true while there is another to come
+  const k = e.anStep || 0, K = ANK[k], TG = e.tgt && e.tgt !== player && allyStanding() ? e.tgt : player, T0 = e.T, hp = player.hp; e.T = Object.assign({}, T0, { damage: K.dmg }); e.kbHit = k === 2; e.state = 'windup'; resolveEnemyAttack(e); e.kbHit = false; e.T = T0;
+  if (k === 2 && TG === player && player.hp < hp) { const dx = player.pos[0] - e.pos[0], dz = player.pos[2] - e.pos[2], l = Math.hypot(dx, dz) || 1; player.vel[0] = dx / l * 13; player.vel[2] = dz / l * 13; player.staggerT = 0.6; fx.shake = 1.2; burst([player.pos[0], player.pos[1] + 1.1, player.pos[2]], CM.reduced ? 8 : 20, 6, [1, 0.88, 0.55]); }
+  if (e.state !== 'windup') return true; const d = Math.hypot(TG.pos[0] - e.pos[0], TG.pos[2] - e.pos[2]); if (k < 2 && d < 4 && Math.abs(TG.pos[1] - e.pos[1]) < 1.2) { e.anStep = k + 1; e.t = 0; e.curWindup = ANK[k + 1].w; return true; } if (k === 2) e.routes = (e.routes || 0) + 1; return false;
+}
+// ── the Jinn's footwork: he sees a blow or a spell coming and is often gone (never while he casts or lunges)
+function jinnDodge(e, src) {
+  const dx = e.pos[0] - src[0], dz = e.pos[2] - src[2], l = Math.hypot(dx, dz) || 1, s = Math.random() < 0.5 ? 1 : -1; e.evadeV = [(-dz * s * 0.85 + dx * 0.5) / l, (dx * s * 0.85 + dz * 0.5) / l]; const q = Math.hypot(...e.evadeV); e.evadeV = [e.evadeV[0] / q, e.evadeV[1] / q]; e.state = 'evade'; e.t = 0; e.iframeT = 0.30; e.dodgeCd = simTime + 1.1; e.dodges = (e.dodges || 0) + 1;
+}
+function jinnWatch(e) {
+  if (!v2On() || e.dodgeCd > simTime || !e.grounded || e.climb || !(e.state === 'chase' || e.state === 'recover' && e.t > 0.12 || e.state === 'windup' || e.state === 'tele' && e.atk.k === 'charge') || e.cm && (e.cm.stun > 0 || e.cm.slow < 0.8)) return false; const luck = e.dodgeLuck === undefined ? e.ar.angel ? 0.6 : 0.75 : e.dodgeLuck;
+  for (const c of CM.casts) if (!c.hit && c.jdg !== e && c.impactAt - c.t < 0.16 && (c.lockId === e.id || Math.hypot(c.to[0] - e.pos[0], c.to[2] - e.pos[2]) < CM_FORMS[c.id].aoe_radius_m + 0.6)) { c.jdg = e; if (Math.random() < luck) { jinnDodge(e, c.from); return true; } }
+  if (melee.active && e.seenBlow !== melee.attacks + melee.step * 0.1) { const d = Math.hypot(player.pos[0] - e.pos[0], player.pos[2] - e.pos[2]); if (d < 3.6) { e.seenBlow = melee.attacks + melee.step * 0.1; if (Math.random() < luck * 0.75) { jinnDodge(e, player.pos); return true; } } }
+  return false;
+}
 const roundHpMult = r => 1 + 0.18 * (r - 1), roundArmorMult = r => 1 + 0.15 * (r - 1);
 function cmRound() { return KH.on ? 1 + SURV.wave * 0.5 : SURV.on ? SURV.wave + 1 : (CM.trainRound || 1); }
 const SURV = { on: false, wave: 0, state: 'off', t: 0, result: null, bestWave: 0, startT: 0, upg: { atk: 0, def: 0, cd: 0, mag: 0 }, pick: false };
@@ -7399,7 +7660,7 @@ const upgOn = () => SURV.on && scene === 'arena';
 const upgAtk = () => upgOn() ? 1 + 0.15 * SURV.upg.atk : 1, upgMag = () => (upgOn() ? 1 + 0.15 * SURV.upg.mag : 1) * (evBoon() ? 1.25 : 1);
 const upgDef = () => upgOn() ? Math.pow(0.88, SURV.upg.def) : 1, upgCd = () => upgOn() ? Math.max(0.4, Math.pow(0.88, SURV.upg.cd)) * (evBoon() ? 0.6 : 1) : 1;
 function upgShow(on) { const el = document.getElementById('cmUpg'); if (!el) return; el.classList.toggle('on', on); if (on) for (const k of Object.keys(UPG)) document.querySelector('#cmUp-' + k + ' small').textContent = `now: ${SURV.upg[k] ? UPG[k].txt(SURV.upg[k]) : 'none'} → ${UPG[k].txt(SURV.upg[k] + 1)}`; }
-function upgPick(k) { if (!SURV.pick || !UPG[k]) return false; SURV.upg[k]++; SURV.pick = false; SURV.t = 0; upgShow(false); cmHint(`Upgrade: ${UPG[k].txt(SURV.upg[k])}${KH.on ? '' : ' — next wave in 4 s'}`); return true; }
+function upgPick(k) { if (netPuppets() && !NET.apply) { if (!SURV.pick || !UPG[k]) return false; netEv('pick', k); NET.pickAt = NET.now; SURV.pick = false; upgShow(false); return true; } if (!SURV.pick || !UPG[k]) return false; SURV.upg[k]++; SURV.pick = false; SURV.t = 0; upgShow(false); cmHint(`Upgrade: ${UPG[k].txt(SURV.upg[k])}${KH.on ? '' : ' — next wave in 4 s'}`); return true; }
 // ═══ KING OF THE HILL / Crown of Ascension (#76, SCARLETT + VIOLET, Founder-approved 23 Dec). Offline: solo or with the AI ally ═══
 // It runs on the Survival machinery (upgrades, surges, shrine, hero rules) with SURV.wave as the pressure tier. One clock: simTime steps.
 const KHC = { goal: 100, cap: 300, hold: 50, warn: 10, open: 8, productive: 15, r0: 4,
@@ -7441,6 +7702,7 @@ function khDraw() {                             // a shuffled bag of all seven: 
 }
 const khTier = () => { const n = Math.floor(KH.score + 1e-6); let t = 0; KHC.tiers.forEach((q, i) => { if (n >= q[0]) t = i; }); return t; };
 function kothStart(seed) {
+  if (netLive()) { cmHint('Online co-op is Survival only for now'); return; }
   if (!V2.on) v2Set(true); if (scene !== 'arena' || !ST.built) setScene('arena');
   kothReset(); survStart(0); KH.on = true; KH.phase = 'open'; KH.seed = (seed === undefined ? Math.random() * 4294967296 : seed) | 0; KH.hseed = KH.seed ^ 0x5bd1e995; KH.hill = null; KH.next = khDraw(); KH.slots = []; KH.stats = { spawned: 0, deaths: 0, retries: 0, held: 0, contested: 0, neutral: 0, maxAlive: 0, maxZone: 0, clear: 0 };
   document.body.classList.add('koth'); document.getElementById('cmPanel').classList.add('min'); cmHud(); cmHint(`First hill: ${KH.next.name}. Hold it alone to score — first to ${KHC.goal}`);
@@ -7564,28 +7826,30 @@ function survStart(wave = 0) {
   evReset(); archClear(); cmResetTargets(); ENEMIES.length = 0;             // survival: no practice dummies
   Object.assign(player, { hp: CFG.playerHp, dead: false, pos: [0, 0, -4], vel: [0, 0, 0], staggerT: 0 }); player.cmS = null;
   if (ally) { allySpawn([player.pos[0] + 2.5, player.pos[2] - 2.5]); }   // a fresh ally for a fresh run
-  CM.god = false; document.getElementById('cmEnd').classList.remove('on'); cmHud();
+  CM.god = false; document.getElementById('cmEnd').classList.remove('on'); cmHud(); if (netHosting()) netEv('go', wave);
 }
-function survStop() { kothReset(); SURV.on = false; SURV.state = 'off'; SURV.pick = false; upgShow(false); archClear(); cmSpawnArena(); document.getElementById('cmEnd').classList.remove('on'); cmHud(); }
+function survStop() { survStop0(); if (netHosting()) { ENEMIES.length = 0; netEv('stop', 0); } netUi(); }
+function survStop0() { kothReset(); SURV.on = false; SURV.state = 'off'; SURV.pick = false; upgShow(false); archClear(); cmSpawnArena(); document.getElementById('cmEnd').classList.remove('on'); cmHud(); }
 function survStep(dt) {
   if (!SURV.on) return;
   if (KH.on) { kothStep(dt); return; }
-  SURV.t += dt;
+  if (netPuppets()) netSurv(); else { if (NET.paused) return; SURV.t += dt;
   if (SURV.state === 'breather' && SURV.pick) SURV.t = 0;   // waiting for the upgrade pick
   if (SURV.state === 'breather' && !SURV.pick && SURV.t >= (SURV.wave === 0 ? 2 : 4)) {
     stResetAll();                                                 // terrain cleanup between waves
-    const W = waveDef(SURV.wave);
+    if (mixOn()) SURV.mix = mixWave(SURV.wave); const W = waveDef(SURV.wave), MW = mixOn();
     for (const [id, n, zone0, deck] of W.spawn) for (let i = 0; i < n; i++) {
       let at = null; const zone = v2Zone(zone0, id);
       if (zone === 'central_hub') { const a = Math.atan2(player.pos[0], player.pos[2]) + Math.PI + i * 0.8; at = [Math.sin(a) * 7, Math.cos(a) * 7]; }   // the rival appears across the hub from Maxel
       else if (zone) { const zi = ST.zones.findIndex(z => z.id === zone); at = stZP(zi, (i * 11) - 5, 24); }
+      else if (MW) at = mixSpot(id);
       archSpawn(id, at, true, deck || null);
     }
-    for (let i = 0; i < (SURV.wave > 5 ? 2 : 1); i++) archSpawn('arch_jinn_dark_sorcerer', stZP((SURV.wave * 2 + 3 + i * 3) % ST.zones.length, 6, 22), true);      // Founder: at least one Jinn in every round, two from round 7
-    if (V2.on && SURV.wave > 0) for (let i = 0; i < (SURV.wave > 6 ? 2 : 1); i++) archSpawn('arch_angel_4wing_commander', stZP((SURV.wave * 3 + 1 + i * 3) % ST.zones.length, -8, 20), true);      // the angel: from round 2, two from round 8
-    if (V2.on && SURV.wave > 0) for (let i = 0; i < (SURV.wave > 2 ? 2 : 1); i++) { const id = BEASTS[(SURV.wave * 2 + i) % 6], Z = ARCH[id].zone; archSpawn(id, stZP(ST.zones.findIndex(z => z.id === Z), 14 - i * 28, 26), true); }   // V2: a beast from wave 2, a pair from wave 4
+    if (!MW) for (let i = 0; i < (SURV.wave > 5 ? 2 : 1); i++) archSpawn('arch_jinn_dark_sorcerer', stZP((SURV.wave * 2 + 3 + i * 3) % ST.zones.length, 6, 22), true);      // Founder: at least one Jinn in every round, two from round 7
+    if (V2.on && !MW && SURV.wave > 0) for (let i = 0; i < (SURV.wave > 6 ? 2 : 1); i++) archSpawn('arch_angel_4wing_commander', stZP((SURV.wave * 3 + 1 + i * 3) % ST.zones.length, -8, 20), true);      // the angel: from round 2, two from round 8
+    if (V2.on && !MW && SURV.wave > 0) for (let i = 0; i < (SURV.wave > 2 ? 2 : 1); i++) { const id = BEASTS[(SURV.wave * 2 + i) % 6], Z = ARCH[id].zone; archSpawn(id, stZP(ST.zones.findIndex(z => z.id === Z), 14 - i * 28, 26), true); }   // V2: a beast from wave 2, a pair from wave 4
     if (MP.coop && ally) {                                         // VIOLET §2: +1 spawn per 4 solo spawns (a copy of the wave's most numerous regular unit)
-      const solo = W.spawn.reduce((a, q) => a + q[1], 0), extra = Math.floor(solo / 4), reg = W.spawn.filter(q => !ARCH[q[0]].miniBoss).sort((a, b) => b[1] - a[1])[0];
+      const solo = W.spawn.reduce((a, q) => a + q[1], 0), extra = Math.floor(solo / (ally.human ? 3 : 4)), reg = W.spawn.filter(q => !ARCH[q[0]].miniBoss).sort((a, b) => b[1] - a[1])[0];
       for (let i = 0; i < extra && reg; i++) { const zi = reg[2] && reg[2] !== 'central_hub' ? ST.zones.findIndex(z => z.id === v2Zone(reg[2], reg[0])) : -1; archSpawn(reg[0], zi >= 0 ? stZP(zi, 12 + i * 6, 26) : null, true, reg[3] || null); }
       mpEvent('wave_sync', { wave: SURV.wave + 1, solo, extra });
     }
@@ -7596,13 +7860,13 @@ function survStep(dt) {
     if (!alive.length) {
       SURV.bestWave = Math.max(SURV.bestWave, SURV.wave + 1);
       if (SURV.wave === WAVES.length - 1 && !SURV.cleared) { SURV.cleared = true; SURV.clearT = Math.round(simTime - SURV.startT); }
-      SURV.wave++; SURV.state = 'breather'; SURV.t = 0; player.hp = Math.min(CFG.playerHp, player.hp + 25); allyWaveCleared();
+      SURV.wave++; SURV.state = 'breather'; SURV.t = 0; if (netHosting()) { netEv('clear', 0); netCleared(); } else player.hp = Math.min(CFG.playerHp, player.hp + 25); allyWaveCleared();
       cmHint(SURV.wave === WAVES.length ? `ASCENSION CLEARED · ${SURV.clearT} s — endless rounds begin` : 'Wave cleared — choose an upgrade');
       SURV.pick = true; upgShow(true);
       cmHud();
     }
-    if (player.dead) { SURV.state = 'lost'; SURV.result = 'lost'; survEnd(`Fallen on wave ${SURV.wave + 1}`); }
-  }
+    if (netHosting() ? netRunLost() : player.dead) { SURV.state = 'lost'; SURV.result = 'lost'; survEnd(`Fallen on wave ${SURV.wave + 1}`); }
+  } }
   const el = document.getElementById('cmWave');
   if (el) { const n = ENEMIES.filter(e => e.ar && e.alive).length; const tag = SURV.wave < WAVES.length ? `WAVE ${SURV.wave + 1}/${WAVES.length}` : `ROUND ${SURV.wave + 1} · ENDLESS`, hp = SURV.wave ? ` · HP ×${roundHpMult(SURV.wave + 1).toFixed(2)}` : ''; el.textContent = SURV.state === 'fight' ? `${tag} · ${waveDef(SURV.wave).label.toUpperCase()} · ${n} LEFT${hp}` : SURV.state === 'breather' ? `${tag} · GET READY` : ''; }
 }
@@ -8080,10 +8344,11 @@ const MXJ = [   // joint: [parent, x, y, z] in the bind pose (facing +z, his lef
   [-1, 0, 0.88, 0], [0, 0, 1.00, 0], [1, 0, 1.40, 0.005], [1, 0.165, 1.30, 0], [3, 0.172, 1.075, 0], [4, 0.172, 0.865, 0], [1, -0.165, 1.30, 0], [6, -0.172, 1.075, 0], [7, -0.172, 0.865, 0],
   [0, 0.080, 0.86, 0], [9, 0.085, 0.475, 0], [10, 0.085, 0.095, 0], [0, -0.080, 0.86, 0], [12, -0.085, 0.475, 0], [13, -0.085, 0.095, 0],
   [1, 0, 1.30, -0.10], [1, 0, 1.30, 0.10], [0, -0.17, 0.93, 0.05], [5, 0.172, 0.785, 0.005], [8, -0.172, 0.785, 0.005]];
-function mxBuild(cy = false) {
+function mxBuild(cy = false, teal = false) {
   const V = [], I = []; let sd = 9137; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, S = () => R() * 2 - 1;
   const mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)], sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const C = { plum: [0.44, 0.205, 0.265], plumD: [0.27, 0.115, 0.165], thread: [0.80, 0.55, 0.42], wool: [0.66, 0.55, 0.45], woolD: [0.47, 0.37, 0.30], coal: [0.215, 0.185, 0.205], coalD: [0.13, 0.11, 0.125], wrap: [0.46, 0.415, 0.42], leather: [0.255, 0.180, 0.150], leatherL: [0.36, 0.255, 0.205], sole: [0.36, 0.26, 0.19], brass: [0.62, 0.47, 0.30], skin: [0.90, 0.665, 0.54], skinD: [0.78, 0.50, 0.40], hair: [0.215, 0.158, 0.170], hairL: [0.40, 0.295, 0.295], glove: [0.225, 0.195, 0.21], patch: [0.42, 0.31, 0.27], steel: [0.50, 0.53, 0.60], steelD: [0.20, 0.21, 0.25], red: [1.0, 0.09, 0.11] };
+  if (teal) Object.assign(C, { plum: [0.070, 0.385, 0.385], plumD: [0.035, 0.225, 0.240], thread: [0.62, 0.86, 0.76] });      // the partner's poncho
   if (cy) Object.assign(C, { plum: [0.150, 0.140, 0.180], plumD: [0.075, 0.070, 0.098], thread: [0.80, 0.09, 0.12], wool: [0.27, 0.275, 0.32], woolD: [0.14, 0.145, 0.18], coal: [0.125, 0.125, 0.155], coalD: [0.065, 0.065, 0.085], wrap: [0.30, 0.30, 0.35], leather: [0.13, 0.13, 0.16], leatherL: [0.22, 0.22, 0.26], sole: [0.08, 0.08, 0.10], brass: [0.60, 0.63, 0.70], skin: [0.82, 0.73, 0.73], skinD: [0.62, 0.50, 0.53], hair: [0.40, 0.41, 0.48], hairL: [0.68, 0.70, 0.79], glove: [0.115, 0.115, 0.145], patch: [0.42, 0.44, 0.50] });   // Mirror Maxel
   // a (rows × cols) surface with smooth normals; f(u, v) → { p, c, m, b: [bone, bone2, weight2] }
   function surf(rows, cols, f, closed = true) {
@@ -8291,8 +8556,9 @@ const JNC = { fire: [1.0, 0.20, 0.08], earth: [0.95, 0.52, 0.12], water: [0.12, 
 function jnDraw(e, root, P) {
   let X = MXE.get(e); if (!X) MXE.set(e, X = { cur: null, last: simTime, dbg: {}, mats: new Float32Array(20 * 16), drop: 0, lp: e.pos.slice(), lt: simTime, v: [0, 0, 0], ph: 0 });
   const dt = simTime - X.lt; if (dt > 0) { const k = 1 - Math.exp(-14 * dt); for (let i = 0; i < 3; i++) { const v = Math.max(-9, Math.min(9, (e.pos[i] - X.lp[i]) / dt)); X.v[i] += (v - X.v[i]) * k; } X.lp = e.pos.slice(); X.lt = simTime; X.ph += Math.hypot(X.v[0], X.v[2]) * dt * 1.9; }
-  const S = e.state, a = e.atk || {}, stun = e.cm && e.cm.stun > 0, spd = Math.hypot(X.v[0], X.v[2]), casting = (S === 'tele' || S === 'cast') && a.k !== 'melee', w = casting ? Math.min(1, e.t / (e.curWindup || 0.6)) : 0, conv = casting && a.conv, hit = S === 'windup' || S === 'recover' && a.k === 'melee' && e.t < 0.25;
+  const S = e.state, a = e.atk || {}, stun = e.cm && e.cm.stun > 0, spd = Math.hypot(X.v[0], X.v[2]), casting = (S === 'tele' || S === 'cast') && a.k !== 'melee' && a.k !== 'charge', w = casting ? Math.min(1, e.t / (e.curWindup || 0.6)) : 0, conv = casting && a.conv, hit = S === 'windup' || S === 'recover' && a.k === 'melee' && e.t < 0.25;
   const pl = { vel: spd < 0.35 ? [0, X.v[1], 0] : X.v, facing: e.facing, grounded: e.grounded !== false && !conv, hang: null, staggerT: S === 'stagger' || stun ? 1 : 0, dodgeT: -1, parryUsed: !(casting && a.guard), parryAt: simTime, dead: S === 'dead' || S === 'down' };
+  { const c = a.k === 'charge', k = cl01(e.t / (S === 'charging' ? a.dashT || 0.36 : e.curWindup || 0.45)); X.ovr = S === 'evade' ? { air: 1, rate: 40, sp: [0.45, 0.4, 0], hd: [-0.35, -0.2, 0], lL: [-0.9, 0.25], kL: 1.2, lR: [0.5, -0.2], kR: 0.6, aL: [0.5, 0.8], aR: [-0.6, -0.5], eL: -0.6, eR: -0.9 } : c && S === 'tele' ? { air: 0, rate: 26, sp: [0.55, 0, 0], hd: [-0.5, 0, 0], lL: [-1.05, 0.18], kL: 1.5, lR: [0.55, -0.18], kR: 0.9, aL: [0.8, 0.45], aR: [0.8, -0.45], eL: -0.7, eR: -0.7 } : c && S === 'charging' ? { air: 1, rate: 40, pel: [0.35, 0, 0], sp: [0.35, 0, 0], hd: [-0.6, 0, 0], lL: [0.35, 0.05], kL: 0.4, lR: [-0.75, -0.05], kR: 1.2, aL: [-1.75, 0.35], aR: [-1.75, -0.35], eL: -0.25, eR: -0.25, cL: 0.4, cR: 0.4, up: 0.18 * Math.sin(k * Math.PI) } : null; }
   const M = conv ? chain(root, mT(0, 0.45 * sm01(0, 0.3, w), 0)) : root, A1 = ATTACKS[1];
   mxDraw(M, P, Math.min(0.32, e.flash * e.flash * 0.4), X, pl, { phase: X.ph, castT: casting && !a.guard || S === 'recover' && a.k !== 'melee' && e.t < 0.25 ? 1 : 0 }, { active: hit, step: 1, t: S === 'windup' ? Math.min(1, e.t / (e.curWindup || 0.5)) * A1.windup * 0.98 : A1.windup + e.t * 0.5, air: null, lunging: false }, 2);
   if (!e.alive || S === 'dead' || S === 'down') return;
@@ -8389,38 +8655,43 @@ function anWingDraw() {      // after every solid body: light adds to what is be
 // poses: liftoff, floating, casting, the drop kick, slammed, and the kneeling landing of VIOLET's sheet 08
 function anPose(e, X, w) {
   const f = e.fly, k = e.atk && e.atk.k, b = Math.sin(simTime * 2.1), cast = e.state === 'tele' || e.state === 'cast';
-  if (!f) { if (e.landT > simTime - 0.75 && e.alive) { const q = 1 - sm01(0.45, 0.75, simTime - e.landT); return { air: 0, rate: 26, sp: [0.62 * q, 0.10 * q, 0], hd: [-0.42 * q, 0, 0], lL: [-1.55 * q, 0.14], kL: 1.95 * q + 0.1, lR: [0.10 * q, -0.16], kR: 1.75 * q + 0.1, aL: [-0.75 * q, 0.30], eL: -0.2, aR: [-0.85 * q, -0.35], eR: -0.15, cL: 0.1, cR: 0.1 }; } return null; }
+  if (!f) { if (e.landT > simTime - 0.75 && e.alive) { const q = 1 - sm01(0.45, 0.75, simTime - e.landT); return { air: 0, rate: 26, sp: [0.62 * q, 0.10 * q, 0], hd: [-0.42 * q, 0, 0], lL: [-1.55 * q, 0.14], kL: 1.95 * q + 0.1, lR: [0.10 * q, -0.16], kR: 1.75 * q + 0.1, aL: [-0.75 * q, 0.30], eL: -0.2, aR: [-0.85 * q, -0.35], eR: -0.15, cL: 0.1, cR: 0.1 }; } return e.alive ? anKickPose(e, X) : null; }
   if (f.ph === 'slam' || f.ph === 'fall') return { air: 1, rate: 22, pel: [-0.95, 0, 0.12], sp: [-0.35, 0.2, 0], hd: [0.35, 0, 0], aL: [-1.5, 0.7], aR: [-1.3, -0.8], eL: -0.4, eR: -0.5, lL: [-0.9, 0.15], kL: 0.7, lR: [-0.5, -0.2], kR: 0.9 };
   if (f.ph === 'kick') return { air: 1, rate: 40, pel: [-0.80, 0, 0], sp: [0.34, -0.15, 0], hd: [0.25, 0.05, 0], lR: [-0.74, -0.02], kR: 0.02, fR: -0.30, lL: [-0.82, 0.03], kL: 0.16, fL: -0.30, aL: [0.75, 0.75], aR: [0.85, -0.55], eL: -0.45, eR: -0.7, cL: 1.3, cR: 1.3 };
   if (f.ph === 'aim') return { air: 1, rate: 16, pel: [0.10, 0, 0], sp: [0.32, 0.25, 0], hd: [0.05, -0.2, 0], lR: [-1.70, 0], kR: 2.05, lL: [-0.55, 0.05], kL: 1.10, fL: 0.6, aL: [-0.5, 0.95], aR: [0.55, -0.85], eL: -0.7, eR: -0.7, cL: 1.2, cR: 1.2 };
   if (f.ph === 'up') return { air: 1, rate: 18, sp: [f.n > 1 ? -0.16 : 0.10, 0, 0], hd: [-0.28, 0, 0], lL: [f.n > 1 ? 0.08 : -0.85, 0.03], kL: f.n > 1 ? 0.25 : 1.25, lR: [f.n > 1 ? -0.10 : 0.25, -0.03], kR: f.n > 1 ? 0.45 : 0.5, fL: 0.8, fR: 0.8, aL: [0.35, f.n > 1 ? 0.55 : 0.35], aR: [0.35, f.n > 1 ? -0.55 : -0.35], eL: -0.25, eR: -0.25, cL: 0.3, cR: 0.3 };
   const P = { air: 1, rate: 9, pel: [0.03, 0, 0], sp: [-0.07 + 0.02 * b, 0, 0], hd: [0.16, 0, 0], lL: [0.10 + 0.03 * b, 0.02], kL: 0.22, lR: [-0.14 - 0.03 * b, -0.01], kR: 0.48, fL: 0.85, fR: 0.85, aL: [0.10, 0.42 + 0.05 * b], aR: [0.10, -0.42 - 0.05 * b], eL: -0.30, eR: -0.30, cL: 0.25, cR: 0.25 };
   if (e.state === 'stagger') Object.assign(P, { rate: 30, sp: [-0.35, 0.2, 0], hd: [-0.2, 0, 0], aL: [-0.4, 0.9], aR: [-0.4, -0.9], eL: -0.8, eR: -0.8 });
-  else if (cast && k === 'erupt') Object.assign(P, { rate: 14, sp: [-0.16, 0, 0], hd: [0.05, 0, 0], aL: [-2.55 * w - 0.2, 0.42], aR: [-2.55 * w - 0.2, -0.42], eL: -0.25, eR: -0.25, cL: 0, cR: 0 }); else if (e.state === 'recover' && k === 'erupt') Object.assign(P, { rate: 26, sp: [0.22, 0, 0], aL: [-0.55, 0.55], aR: [-0.55, -0.55], eL: -0.1, eR: -0.1, cL: 0, cR: 0 });
+  else if (cast && (k === 'erupt' || k === 'strike')) Object.assign(P, { rate: 14, sp: [-0.16, 0, 0], hd: [0.05, 0, 0], aL: [-2.55 * w - 0.2, 0.42], aR: [-2.55 * w - 0.2, -0.42], eL: -0.25, eR: -0.25, cL: 0, cR: 0 }); else if (e.state === 'recover' && (k === 'erupt' || k === 'strike')) Object.assign(P, { rate: 26, sp: [0.22, 0, 0], aL: [-0.55, 0.55], aR: [-0.55, -0.55], eL: -0.1, eR: -0.1, cL: 0, cR: 0 });
   else if (cast || e.state === 'recover' && k === 'bolt' && e.t < 0.3) Object.assign(P, { rate: 16, sp: [0.02, 0.30, 0], hd: [0.18, -0.25, 0], aR: [-1.42, -0.08], eR: -0.08, cR: 0, aL: [0.30, 0.75], eL: -0.35 });
   return P;
+}
+function anKickPose(e, X) {      // chamber the knee, then drive it out; the third turns her right round
+  X.spin = 0; const S = e.state; if (S === 'evade') return { air: 1, rate: 40, sp: [-0.30, 0.3, 0], hd: [0.15, -0.2, 0], lL: [-0.75, 0.15], kL: 0.9, lR: [0.45, -0.12], kR: 0.5, aL: [-0.5, 0.9], aR: [-0.5, -0.9], eL: -0.6, eR: -0.6 }; const on = S === 'windup' || S === 'recover' && e.atk && e.atk.k === 'melee' && e.t < 0.28; if (!on) return null;
+  const k = e.anStep || 0, w = S === 'windup' ? Math.min(1, e.t / (e.curWindup || 0.4)) : 1, c = sm01(0, 0.55, w), x = sm01(0.66, 1, w), leg = [-1.52 * c, -0.10 - 0.22 * x], kn = 1.95 * c * (1 - x) + 0.03, o = { air: 0, rate: 48, sp: [-0.34 * x, 0.35 * x, 0], hd: [0.2 * x, -0.3 * x, 0], aL: [-0.75, 0.35], aR: [-0.75, -0.35], eL: -1.6, eR: -1.6, cL: 1.3, cR: 1.3 };
+  if (k === 1) Object.assign(o, { lL: [leg[0], -leg[1]], kL: kn, lR: [0.12, -0.08], kR: 0.18, sp: [-0.34 * x, -0.35 * x, 0], hd: [0.2 * x, 0.3 * x, 0] }); else Object.assign(o, { lR: leg, kR: kn, lL: [0.12, 0.08], kL: 0.18 }); if (k === 2) { X.spin = 2 * Math.PI * sm01(0.05, 0.92, w); o.sp = [0.30 * c - 0.62 * x, 0, 0]; o.aL = [-0.3, 0.9]; o.aR = [0.5, -0.8]; } return o;
 }
 function anDraw(e, root, P) {
   let X = MXE.get(e); if (!X) MXE.set(e, X = { cur: null, last: simTime, dbg: {}, mats: new Float32Array(20 * 16), drop: 0, lp: e.pos.slice(), lt: simTime, v: [0, 0, 0], ph: 0, w: 0, wm: null });
   const dt = simTime - X.lt; if (dt > 0) { const k = 1 - Math.exp(-14 * dt); for (let i = 0; i < 3; i++) { const v = Math.max(-9, Math.min(9, (e.pos[i] - X.lp[i]) / dt)); X.v[i] += (v - X.v[i]) * k; } X.lp = e.pos.slice(); X.lt = simTime; X.ph += Math.hypot(X.v[0], X.v[2]) * dt * 1.75; }
   const S = e.state, f = e.fly, a = e.atk || {}, stun = e.cm && e.cm.stun > 0, spd = Math.hypot(X.v[0], X.v[2]), casting = S === 'tele' || S === 'cast', w = casting ? Math.min(1, e.t / (e.curWindup || 0.6)) : 0, hit = !f && (S === 'windup' || S === 'recover' && a.k === 'melee' && e.t < 0.25), q = GFX.max > 0, sc = e.T.scale;
   const pl = { vel: spd < 0.35 ? [0, X.v[1], 0] : X.v, facing: e.facing, grounded: !f && e.grounded !== false, hang: null, staggerT: !f && (S === 'stagger' || stun) ? 1 : 0, dodgeT: -1, parryUsed: true, parryAt: -9, dead: !f && (S === 'dead' || S === 'down') };
-  X.ovr = anPose(e, X, w); mxDraw(root, P, Math.min(0.32, e.flash * e.flash * 0.4), X, pl, { phase: X.ph, castT: casting ? 1 : 0 }, { active: hit, step: 2, t: S === 'windup' ? Math.min(1, e.t / (e.curWindup || 0.5)) * ATTACKS[2].windup * 0.98 : ATTACKS[2].windup + e.t * 0.5, air: null, lunging: false }, 3);
+  X.spin = 0; X.ovr = anPose(e, X, w); if (X.spin) root = chain(root, mRY(X.spin)); mxDraw(root, P, Math.min(0.32, e.flash * e.flash * 0.4), X, pl, { phase: X.ph, castT: casting ? 1 : 0 }, { active: hit && !v2On(), step: 2, t: S === 'windup' ? Math.min(1, e.t / (e.curWindup || 0.5)) * ATTACKS[2].windup * 0.98 : ATTACKS[2].windup + e.t * 0.5, air: null, lunging: false }, 3);
   // the wings: only while she floats. They unfold in a third of a second and dissolve from the tips when she comes down
   const on = !!(f && f.wings) && e.alive, d2 = Math.min(0.1, Math.max(0, simTime - (X.wt || simTime))); X.wt = simTime; if (on && X.w <= 0 && q) for (let i = 0; i < 26; i++) gP('glow', [e.pos[0] + gS() * 0.5, e.pos[1] + 1.55 + gS() * 0.5, e.pos[2] + gS() * 0.5], [gS() * 3.2, gS() * 2.2, gS() * 3.2], 0.55, 0.07, [1, 0.84, 0.50], { a: 0.9 });
   X.w = on ? Math.min(1, X.w + d2 / 0.34) : Math.max(0, X.w - d2 / 0.50); if (X.w > 0) { const u = X.w, un = on ? 0.25 + 0.75 * sm01(0, 1, u) : 0.65 + 0.35 * u, K = f && f.ph === 'kick' ? 1 : 0, T = simTime, D = Math.PI / 180, B = chain(root, X.mats.slice(16, 32), mT(0, 1.56 / 1.25, -0.11 / 1.25), mS(0.8, 0.8, 0.8)); X.dash = (X.dash || 0) + (K - (X.dash || 0)) * Math.min(1, d2 * 10);
     const M = ANW.pv.map(([lo, s, p, ry, rz]) => { const ph = T * 1.9 + (lo ? 0.55 : 0), h = 1 - X.dash, y = ry + s * (Math.sin(ph) * 4.5 * h + (lo ? 22 : 26) * X.dash + (1 - u) * (on ? 32 : 18)), z = rz + s * ((lo ? -1 : 1) * Math.sin(ph) * 5.0 * h + (lo ? 6 : -10) * X.dash + (on ? (lo ? 14 : -14) * (1 - u) : 0)); return chain(B, mT(...p), mRY(y * D), mRZ(z * D), mS(un * s, 0.4 + 0.6 * un, 1)); });
     ANW.q.push({ M, a: (0.92 + 0.08 * Math.sin(T * 3.1)) * (on ? sm01(0, 0.7, u) : Math.min(1, u * 1.6)), gone: on ? 0 : 1 - u }); X.wn = M.length; if (q) M.forEach((m, i) => { const lo = ANW.pv[i][0], c = apply(m, [lo ? 0.5 : 0.65, 0.02, 0]); gNow('glow', c, lo ? 0.55 : 0.72, [1, 0.80, 0.46], 0.10 * u); if (!on || gR() < 0.10) for (let n = on ? 1 : 2; n--;) { const vs = ANW.tips[lo], p = apply(m, vs[Math.floor(gR() * vs.length)]); gP('glow', p, [gS() * 0.5, on ? -0.3 : 0.5 + gR() * 0.9, gS() * 0.5], on ? 0.7 : 0.95, 0.045, [1, 0.82, 0.46], { a: 0.95 }); } }); } else X.wn = 0;
   if (!q || !X.hd || !e.alive) return; const h = mul(root, X.hd), at = p => { const r = apply(h, p); r[1] -= X.drop * sc; return r; }; for (const s of [1, -1]) gNow('glow', at([s * 0.033, 0.1605, 0.100]), 0.050, [1, 0.80, 0.42], 0.75);
-  if (casting && a.k === 'bolt') { const p = [e.pos[0] + Math.sin(e.facing) * 0.8, e.pos[1] + 1.62, e.pos[2] + Math.cos(e.facing) * 0.8]; gNow('glow', p, 0.20 + 0.40 * w, [1, 0.82, 0.48], 0.75); const cx = Math.cos(e.facing), cz = -Math.sin(e.facing); for (let n = 0; n < 3; n++) { const R = (0.18 + 0.17 * n) * (0.35 + 0.65 * w); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) gNow('streak', [p[0] + cx * R * i * 0.5, p[1] + R * j * 0.5, p[2] + cz * R * i * 0.5], 0.012, [1, 0.86, 0.55], 0.95 * w, [cx * R * i, -R * j, cz * R * i]); } } else if (casting && a.k === 'erupt') { const p = [e.pos[0], e.pos[1] + 2.75, e.pos[2]]; gNow('glow', p, 0.25 + 0.65 * w, [1, 0.84, 0.50], 0.8); } if (f && f.ph === 'kick') for (let i = 0; i < 4; i++) gNow('streak', [e.pos[0] - X.v[0] * 0.02 * i + gS() * 0.2, e.pos[1] + 0.5 + gS() * 0.4, e.pos[2] - X.v[2] * 0.02 * i + gS() * 0.2], 0.05, [1, 0.86, 0.55], 0.7, [f.dir[0] * 0.7, f.dir[1] * 0.7, f.dir[2] * 0.7]);
+  if (casting && a.k === 'bolt') { const p = [e.pos[0] + Math.sin(e.facing) * 0.8, e.pos[1] + 1.62, e.pos[2] + Math.cos(e.facing) * 0.8]; gNow('glow', p, 0.20 + 0.40 * w, [1, 0.82, 0.48], 0.75); const cx = Math.cos(e.facing), cz = -Math.sin(e.facing); for (let n = 0; n < 3; n++) { const R = (0.18 + 0.17 * n) * (0.35 + 0.65 * w); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) gNow('streak', [p[0] + cx * R * i * 0.5, p[1] + R * j * 0.5, p[2] + cz * R * i * 0.5], 0.012, [1, 0.86, 0.55], 0.95 * w, [cx * R * i, -R * j, cz * R * i]); } } else if (casting && (a.k === 'erupt' || a.k === 'strike')) { const p = [e.pos[0], e.pos[1] + 2.75, e.pos[2]]; gNow('glow', p, 0.25 + 0.65 * w, a.k === 'strike' ? [0.75, 0.85, 1] : [1, 0.84, 0.50], 0.8); if (a.k === 'strike') for (let i = 0; i < 4; i++) gNow('streak', [p[0] + gS() * 0.4, p[1] + gS() * 0.4, p[2] + gS() * 0.4], 0.03, [0.85, 0.90, 1], 0.9 * w, [gS() * 0.7, gS() * 0.7, gS() * 0.7]); } if (f && f.ph === 'kick') for (let i = 0; i < 4; i++) gNow('streak', [e.pos[0] - X.v[0] * 0.02 * i + gS() * 0.2, e.pos[1] + 0.5 + gS() * 0.4, e.pos[2] - X.v[2] * 0.02 * i + gS() * 0.2], 0.05, [1, 0.86, 0.55], 0.7, [f.dir[0] * 0.7, f.dir[1] * 0.7, f.dir[2] * 0.7]);
 }
 function mxInit() {
   if (!IS_GL2) return;
   try {
-    const t0 = performance.now(), mk = cy => { const M = cy === 3 ? anBuild() : cy === 2 ? jnBuild() : mxBuild(cy), o = {}; if (M.V.length / 13 > 65535) throw new Error('mesh too large');
+    const t0 = performance.now(), mk = cy => { const M = cy === 4 ? mxBuild(false, true) : cy === 3 ? anBuild() : cy === 2 ? jnBuild() : mxBuild(cy), o = {}; if (M.V.length / 13 > 65535) throw new Error('mesh too large');
     o.va = gl.createVertexArray(); gl.bindVertexArray(o.va); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, M.V, gl.STATIC_DRAW); [[3, 0], [3, 12], [3, 24], [1, 36], [3, 40]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 52, o); });
     const e = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, M.I, gl.STATIC_DRAW); gl.bindVertexArray(null); o.n = M.I.length;
-    o.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cy === 3 ? anFace() : cy === 2 ? jnFace() : mxFace(cy)); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindTexture(gl.TEXTURE_2D, null);
+    o.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cy === 3 ? anFace() : cy === 2 ? jnFace() : mxFace(cy === true)); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindTexture(gl.TEXTURE_2D, null);
       return o; };
     const SK = `attribute vec3 aPos, aNor, aCol; attribute float aMat; attribute vec3 aBon; uniform mat4 uB[20], uM, uVP, uSVP;`;
     const VS2 = SK + `varying vec3 vN, vW, vS, vC, vP, vQ; varying float vMat;
@@ -8448,7 +8719,7 @@ void main(){ mat4 b = uM * (uB[int(aBon.x + 0.5)] * (1.0 - aBon.z) + uB[int(aBon
     const at = ['aPos', 'aNor', 'aCol', 'aMat', 'aBon'];
     MXL.pr = gfxProg(VS2, F, at, ['uB', 'uM', 'uVP', 'uSVP', 'uCam', 'uSky', 'uShadow', 'uFloor', 'uEmit', 'uAlpha', 'uLit', 'uTime', 'uShOn', 'uPL', 'uPC', 'uSM', 'uFlash', 'uRoots', 'uFace', 'uCy']);
     MXL.sh = gfxProg(SK + `void main(){ gl_Position = uSVP * uM * ((uB[int(aBon.x + 0.5)] * (1.0 - aBon.z) + uB[int(aBon.y + 0.5)] * aBon.z) * vec4(aPos, 1.0)); }`, `precision mediump float; void main(){ gl_FragColor = vec4(1.0); }`, at, ['uB', 'uM', 'uSVP']);
-    Object.assign(MXL, mk(false)); MXL.cy = mk(true); MXL.jn = mk(2); MXL.an = mk(3); anWingInit();
+    Object.assign(MXL, mk(false)); MXL.cy = mk(true); MXL.jn = mk(2); MXL.an = mk(3); anWingInit(); MXL.mk = mk;
     MXL.ok = true; MXL.ms = Math.round(performance.now() - t0);
   } catch (err) { console.error('Maxel model off: ' + err.message); MXL.ok = false; gl.bindVertexArray(null); }
   cmRestoreGL();
@@ -8502,7 +8773,7 @@ function mxPose(P, X, player, anim, melee) {
 }
 MXL.drop = 0;
 function mxDraw(root, P, flash, X, pl, an, me, cy = false) {
-  mxPose(P, X, pl, an, me); const L = cy === 3 ? MXL.an : cy === 2 ? MXL.jn : cy ? MXL.cy : MXL, u = MXL.pr.u; MXL.seen.push([X.mats, root, L]); gl.useProgram(MXL.pr.p); gl.bindVertexArray(L.va);
+  mxPose(P, X, pl, an, me); const L = cy === 4 ? MXL.tl : cy === 3 ? MXL.an : cy === 2 ? MXL.jn : cy ? MXL.cy : MXL, u = MXL.pr.u; MXL.seen.push([X.mats, root, L]); gl.useProgram(MXL.pr.p); gl.bindVertexArray(L.va);
   gl.uniformMatrix4fv(u.uB, false, X.mats); gl.uniformMatrix4fv(u.uM, false, root); gl.uniformMatrix4fv(u.uVP, false, lastVP); gl.uniformMatrix4fv(u.uSVP, false, gfxSVP); gl.uniform3fv(u.uCam, MXL.eye || cam.pos); const lit = GFX.max > 0 && scene === 'arena'; gl.uniform3fv(u.uSky, lit ? GFX_FOG : SKY);
   gl.uniform4fv(u.uShadow, [0, -999, 0, 1]); gl.uniform1f(u.uFloor, 0); gl.uniform1f(u.uEmit, 0); gl.uniform1f(u.uAlpha, drawAlpha); gl.uniform1f(u.uLit, lit ? 1 : 0); gl.uniform1f(u.uTime, simTime % 1000); gl.uniform1f(u.uShOn, MXL.shOn ? 1 : 0); gl.uniform1f(u.uFlash, flash); gl.uniform1f(u.uCy, cy === true ? 1 : 0); gl.uniform1f(u.uRoots, cy || (typeof quest !== 'undefined' && quest.hairDyed) || scene !== 'district' ? 0 : 0.5);
   if (lit) { gl.uniform4fv(u.uPL, gfxPL); gl.uniform3fv(u.uPC, gfxPC); } else if (scene === 'district') { gl.uniform4fv(u.uPL, artLP.subarray(0, 24)); gl.uniform3fv(u.uPC, artLC.subarray(0, 18)); } else gl.uniform3fv(u.uPC, new Float32Array(18));
@@ -8518,6 +8789,17 @@ function mxMirror(e, root, P) {
   const pl = { vel: spd < 0.35 ? [0, X.v[1], 0] : X.v, facing: e.facing, grounded: e.grounded !== false, hang: null, staggerT: st === 'stagger' || stun ? 1 : 0, dodgeT: st === 'mdodge' ? 0.01 : -1, parryUsed: st !== 'guard', parryAt: simTime, dead: st === 'dead' || st === 'down' };
   mxDraw(root, P, Math.min(0.32, e.flash * e.flash * 0.4), X, pl, { phase: X.ph, castT: st === 'tele' || st === 'cast' || (e.castAnim || 0) > 0 ? 1 : 0 }, { active: !!(combo || feint), step: combo ? e.combo.step : 1, t: combo ? e.t : Math.min(e.t, ATTACKS[1].windup * 0.95), air: null, lunging: false }, true);
   if (GFX.max > 0 && X.hd && e.alive) { const h = mul(root, X.hd), at = p => apply(h, p); const E = at([0.044, 0.140, 0.125]); E[1] -= X.drop; gNow('glow', E, 0.075, [1, 0.10, 0.12], 0.85); if (spd > 3) gNow('streak', [E[0] - X.v[0] * 0.02, E[1], E[2] - X.v[2] * 0.02], 0.016, [1, 0.12, 0.14], 0.7, [-X.v[0] * 0.05, 0, -X.v[2] * 0.05]); }
+}
+// the partner on screen, AI or human: Maxel's own model in a teal poncho (Founder, 23 Dec 21:06)
+function alMesh() { if (MXL.ok && !MXL.tl && MXL.mk) { try { MXL.tl = MXL.mk(4); } catch (_) { MXL.tl = null; } cmRestoreGL(); } }
+function alDraw() {
+  const A = ally; let X = MXE.get(A); if (!X) MXE.set(A, X = { cur: null, last: simTime, dbg: {}, mats: new Float32Array(20 * 16), drop: 0, lt: simTime, ph: 0, flip: -9 }); const dt = Math.max(0, Math.min(0.1, simTime - X.lt)); X.lt = simTime; X.ph += Math.hypot(A.vel[0], A.vel[1]) * dt * 1.9;
+  const n = A.human ? A.n : null, f = n ? n.f : 0, C = A.climb, combo = !n && A.state === 'combo' && A.combo, M = n && n.M; if (f & 1024 && !X.fl) X.flip = simTime; X.fl = !!(f & 1024); const fk = (simTime - X.flip) / 0.42, spin = fk >= 0 && fk < 1 ? 2 * Math.PI * fk : 0;
+  const pl = { vel: [A.vel[0], n ? A.vy : A.grounded ? 0 : A.vy, A.vel[1]], facing: A.facing, grounded: A.grounded !== false && !C, hang: n && n.hang !== null ? { climbT: n.hang } : C && C.hang && C.t > C.T1 ? { climbT: C.t < C.T1 + C.T2 ? -1 : C.t - C.T1 - C.T2 } : null, staggerT: A.staggerT > 0 || !n && A.cm && A.cm.stun > 0 ? 1 : 0, dodgeT: n ? n.dodge : A.state === 'mdodge' ? 0.01 : -1, parryUsed: !(A.guardT > 0), parryAt: simTime, dead: A.downed };
+  const root = chain(mT(A.pos[0], A.pos[1], A.pos[2]), mRY(A.facing), mT(0, 0.85, 0), mRX(spin), mT(0, -0.85, 0)), P = allyPose(); mxDraw(root, P, Math.min(0.32, A.flash * A.flash * 0.4), X, pl, { phase: X.ph, castT: n ? (f & 256 ? 1 : 0) : A.castAnim > 0 ? 1 : 0 }, M ? { active: true, step: M[0], t: M[1], air: M[2] || null, lunging: !!(f & 64) } : { active: !!combo, step: combo ? A.combo.step : 0, t: combo ? A.t : 0, air: null, lunging: !!(combo && A.combo.lunge) }, 4);
+}
+function netDraw() {      // Bliss is a bubble here: whoever is inside it, enemy or shot, slows down
+  if (!netLive() || scene !== 'arena') return; for (const p of [bliss.active ? player.pos : null, ally && ally.bliss ? ally.pos : null]) { if (!p) continue; if (GFX.max > 0) for (let i = 0; i < 28; i++) { const a = i / 28 * 6.2832 + simTime * 0.5; gNow('glow', [p[0] + Math.cos(a) * NCFG.bubble, p[1] + 0.25, p[2] + Math.sin(a) * NCFG.bubble], 0.20, [1, 0.82, 0.35], 0.7); } gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); ball([p[0], p[1] + 0.4, p[2]], NCFG.bubble * 2, [1, 0.78, 0.30], 1, 0.05); gl.depthMask(true); gl.disable(gl.BLEND); }
 }
 function mxShadow() {
   const S = MXL.seen; MXL.seen = []; if (!MXL.ok || !S.length) return; const u = MXL.sh.u; gl.useProgram(MXL.sh.p); gl.disable(gl.CULL_FACE); gl.uniformMatrix4fv(u.uSVP, false, gfxSVP);
@@ -9031,6 +9313,7 @@ function render() {
   for (const e of ENEMIES) if (scene !== 'arena' || stInView(e.pos[0], e.pos[2], 1.5, 3)) drawEnemy(e);
   anWingDraw();
   if (scene === 'arena' && ally) drawAlly();
+  netDraw();
   if (scene === 'arena' && ORBS.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); for (const o of ORBS) { const y = o.p[1] + 0.15 * Math.sin(simTime * 4 + o.t0), fade = Math.min(1, (ORB.life - (simTime - o.t0)) / 3); ball([o.p[0], y, o.p[2]], 0.22, [0.45, 1, 0.55], 1, 0.9 * fade); ball([o.p[0], y, o.p[2]], 0.55, [0.3, 1, 0.45], 1, 0.25 * fade); } gl.depthMask(true); gl.disable(gl.BLEND); }   // health orbs
   SPORES.forEach((sp, si) => { if (sp.got) return;   // glowing spores, bobbing (v0.12 fix: district ids are strings — 'D0' made the bob NaN, so they were invisible since v0.9)
     const y = sp.pos[1] + 0.12 * Math.sin(simTime * 2.5 + si * 1.7);
@@ -10095,13 +10378,14 @@ function frame(now) {
   render(); frames++; cmHudTick();
   requestAnimationFrame(frame);
 }
-gfxInit(); mxInit(); bxInit();
+gfxInit(); mxInit(); bxInit(); netInit();
 requestAnimationFrame(frame);
 
 // ───────────────────────── test hooks (read-only state + deterministic clock) ─────────────────────────
 window.__mycelium = {
   v2: { h: (x, z) => v2H(x, z), on: () => V2.on, set: on => { v2Set(on); setScene('arena'); }, ev: () => ({ act: EV.act && { z: EV.act.z, form: EV.act.form, marks: EV.act.marks.map(m => m.slice()), t: +(simTime - EV.act.t0).toFixed(2) }, n: EV.n, shrine: EV.shrine && { p: EV.shrine.p, y: EV.shrine.y, hold: EV.shrine.hold }, claims: EV.claims, boon: evBoon(), mag: upgMag(), cd: upgCd() }), evSet: o => Object.assign(EV, o), water: () => ST.cells.filter(c => c.sd).map(c => ({ id: c.id, kind: c.kind, p: c.p.slice(), r: c.r, state: c.state, muddy: +muddyK(c).toFixed(2), links: c.links.map(n => n.id) })), nav: () => ({ nodes: NAV.X && NAV.X.length, links: NAV.links, ms: NAV.ms, builds: NAV.builds, solves: NAV.solves, grabs: CM.enemyGrabs || 0, e: ENEMIES.filter(e => e.alive && e.ar).map(e => ({ id: e.id, why: e.nav && e.nav.why, left: e.nav && e.nav.left, climb: !!e.climb, grabs: e.grabs || 0, climbs: e.climbs || 0, jumps: e.jumps })), solve: () => { const t = performance.now(); NAV.fields.clear(); for (let i = 0; i < 10; i++) { NAV.fields.clear(); navField(i * 97); } return +((performance.now() - t) / 10).toFixed(2); } }), gale: () => ({ cells: ST.cells.filter(c => ['gust', 'whirl'].includes(c.kind) || c.kind === 'updraft' && c.id.includes('gale')).map(c => ({ id: c.id, kind: c.kind, p: c.p.slice(), r: c.r, dir: c.dir, L: c.L, phase: c.kind === 'gust' ? gustPhase(c) : null, inf: infused(c), by: c.infBy || null })), gusts: ST.gusts || 0, whirls: ST.whirls || 0, infusions: ST.infusions || 0, hits: ST.windHits || 0, inWhirl: !!player.whirl }), pools: () => V2.pools.map(p => ({ ...p })), free: (x, z, r = 0.42) => v2Free(x, z, r, v2H(x, z) + 0.45), ground: (x, z, y) => v2Ground(x, z, y), look: (y, p) => { cam.yaw = y; cam.pitch = p; } },
   beasts: o => { if (o) Object.assign(BXL.dbg, o); return { ok: BXL.ok, ms: { ...BXL.ms }, tris: Object.fromEntries(Object.entries(BXL.kinds).map(([k, v]) => [k, v.n / 3])) }; },
+  net: () => ({ role: NET.role, st: NET.st, code: NET.code, msg: NET.msg, ping: NET.ping, stats: { ...NET.stats }, buf: NET.buf.length, ev: NET.ev.length, down: { ...NET.down }, bled: NET.bled, paused: NET.paused, lag: NET.off === null ? null : +(NET.D).toFixed(2), human: !!(ally && ally.human) }), netDo: { hud: () => netHudTick(), host: netHostRoom, join: netJoin, long: netLong, longCode: () => NET.long, leave: netLeave, cfg: NCFG, drop: () => { netClosePeer(); netLost(); }, mute: on => { NET.r.onmessage = on ? null : netIn('r'); NET.u.onmessage = on ? null : netIn('u'); }, sim: q => { NET.sim = q; } },
   mirrorCam: d => { MXL.mcam = d; },
   maxel: o => { if (o) Object.assign(MXL.dbg, o); return { ok: MXL.ok, tris: MXL.n / 3, jinn: MXL.jn && MXL.jn.n / 3, angel: MXL.an && MXL.an.n / 3, wings: ANW.tris, buildMs: MXL.ms, drop: MXL.drop, lo: MXL.lo, pose: MXL.cur }; },
   gfx: () => ({ ok: GFX.ok, level: GFX.level, max: GFX.max, particles: GFX.n, lights: GFX.lights.length, shadowDraws: GFX.shadowDraws, draws: perf.draws, noSh: !!GFX.noSh }),
@@ -10158,7 +10442,7 @@ window.__mycelium = {
     clearEnemies: () => archClear(), arch: () => ARCH_IDS.slice(),
     godBlocked: () => CM.godBlocked || 0, mult: (id, form) => archMult({ ar: ARCH[id] }, form), baseWeak: () => ({ ...BASE_WEAK }), archInfo: () => ARCH_IDS.map(id => ({ id, cls: ARCH[id].cls || (ARCH[id].elemental ? 'elemental' : ARCH[id].mirror ? 'rival' : 'base'), aff: ARCH[id].aff, tier2: !!ARCH[id].tier2, zone: ARCH[id].zone, resist: ARCH[id].resist.slice(), weak: ARCH[id].weak.slice(), immune: (ARCH[id].immune || []).slice() })),
     armorHit: (id, form, dmg) => { const e = { ar: ARCH[id], mArmorMax: 100, mArmor: 100, shatterT: 0 }; cmArmorHit(e, form, dmg); return +(100 - e.mArmor).toFixed(4); },
-    enemies: () => ENEMIES.filter(e => e.ar).map(e => ({ id: e.id, arch: e.arId, ai: e.ar.ai, alive: e.alive, hp: +e.hp.toFixed(2), maxHp: e.maxHp, state: e.state, atk: e.atk ? e.atk.k : null, fly: e.ar.flyer ? { ph: e.fly ? e.fly.ph : null, wings: !!(e.fly && e.fly.wings), drawn: (MXE.get(e) || {}).wn || 0, flights: e.flights || 0, doubles: e.doubles || 0, slams: e.slams || 0, kicks: e.kicks || 0, landings: e.landings || 0, casts: e.fly ? e.fly.casts : 0, at: e.flyAt } : null, jinn: e.ar.jinn ? { el: e.aff, spells: e.spells || 0, leaps: e.leaps || 0, guarded: e.guarded || 0, broken: e.broken || 0, cd: e.jcd || 0, conv: !!(e.atk && e.atk.conv), form: e.atk && e.atk.form || null } : null, pos: e.pos.map(v => +v.toFixed(2)), zone: stZoneAt(e.pos[0], e.pos[2]), grounded: e.grounded, jumps: e.jumps, attacks: e.attacksStarted || 0, outcome: e.lastOutcome || null, lunges2: e.lunges2 || 0, evades: e.evades || 0, role: e.ar.role, mArmor: e.mArmorMax ? +e.mArmor.toFixed(1) : null, mArmorMax: e.mArmorMax || null, shatterT: +(e.shatterT || 0).toFixed(2), shatters: e.shatters || 0, deflects: e.deflects || 0, reeled: e.reeled || 0, pushed: e.pushed || 0, splats: e.splats || 0, spinning: !!e.spin, spun: e.spun || 0, launched: e.launched || 0, tripped: e.tripped || 0, airborne: !e.grounded, countered: e.countered || 0, falls: e.falls || 0, chemAim: e.chemAim || 0, tier2: !!e.ar.tier2, onPerch: !!stPerchOf(e.pos[0], e.pos[2], e.pos[1]), rerouted: e.rerouted || 0, elemental: !!e.ar.elemental, homeAdv: !!e.home_adv, elHeal: +(e.elHeal || 0).toFixed(2), returning: !!e.returning, armorBroken: e.armorBroken > simTime, stun: e.cm ? +e.cm.stun.toFixed(2) : 0, taken: e.cmTaken || 0, detours: e.detours || 0, round: e.round || 1, speed: e.T.speed, mArmorMax: e.mArmorMax || null, deckZone: e.deckZone || null,
+    enemies: () => ENEMIES.filter(e => e.ar).map(e => ({ id: e.id, arch: e.arId, ai: e.ar.ai, alive: e.alive, hp: +e.hp.toFixed(2), maxHp: e.maxHp, state: e.state, atk: e.atk ? e.atk.k : null, ang: e.ar.angel ? { dodges: e.dodges || 0, escapes: e.escapes || 0, routes: e.routes || 0, step: e.anStep || 0 } : null, fly: e.ar.flyer ? { ph: e.fly ? e.fly.ph : null, wings: !!(e.fly && e.fly.wings), drawn: (MXE.get(e) || {}).wn || 0, flights: e.flights || 0, doubles: e.doubles || 0, slams: e.slams || 0, kicks: e.kicks || 0, landings: e.landings || 0, casts: e.fly ? e.fly.casts : 0, at: e.flyAt } : null, jinn: e.ar.jinn ? { dodges: e.dodges || 0, lunges2: e.lunges2 || 0, el: e.aff, spells: e.spells || 0, leaps: e.leaps || 0, guarded: e.guarded || 0, broken: e.broken || 0, cd: e.jcd || 0, conv: !!(e.atk && e.atk.conv), form: e.atk && e.atk.form || null } : null, pos: e.pos.map(v => +v.toFixed(2)), zone: stZoneAt(e.pos[0], e.pos[2]), grounded: e.grounded, jumps: e.jumps, attacks: e.attacksStarted || 0, outcome: e.lastOutcome || null, lunges2: e.lunges2 || 0, evades: e.evades || 0, role: e.ar.role, mArmor: e.mArmorMax ? +e.mArmor.toFixed(1) : null, mArmorMax: e.mArmorMax || null, shatterT: +(e.shatterT || 0).toFixed(2), shatters: e.shatters || 0, deflects: e.deflects || 0, reeled: e.reeled || 0, pushed: e.pushed || 0, splats: e.splats || 0, spinning: !!e.spin, spun: e.spun || 0, launched: e.launched || 0, tripped: e.tripped || 0, airborne: !e.grounded, countered: e.countered || 0, falls: e.falls || 0, chemAim: e.chemAim || 0, tier2: !!e.ar.tier2, onPerch: !!stPerchOf(e.pos[0], e.pos[2], e.pos[1]), rerouted: e.rerouted || 0, elemental: !!e.ar.elemental, homeAdv: !!e.home_adv, elHeal: +(e.elHeal || 0).toFixed(2), returning: !!e.returning, armorBroken: e.armorBroken > simTime, stun: e.cm ? +e.cm.stun.toFixed(2) : 0, taken: e.cmTaken || 0, detours: e.detours || 0, round: e.round || 1, speed: e.T.speed, mArmorMax: e.mArmorMax || null, deckZone: e.deckZone || null,
       mirror: e.ar.mirror ? { mode: e.mode, combos: e.combos, maxStep: e.maxStep, hitsThrown: e.hitsThrown, hitsLanded: e.hitsLanded, dodges: e.dodges, guards: e.guards, parries: e.parries, feints: e.feints, punishes: e.punishes, dodgedHits: e.dodgedHits, castN: e.castN, formsCast: { ...e.formsCast }, chemCasts: e.chemCasts, minGap: e.minGap === undefined ? null : +e.minGap.toFixed(3), reactLags: e.reactLags.slice(-6), iframeT: +e.iframeT.toFixed(2), lastOutcome: e.lastOutcome || null } : null })),
     spawnArchAt: (id, x, z) => { const e = archSpawn(id, [x, z], true); return e ? { id: e.id, pos: e.pos.slice() } : null; },
     placeArch: (id, x, y, z) => { const e = ENEMIES.find(q => q.id === id); e.pos = [x, y, z]; e.vel = [0, 0]; e.vy = 0; e.center = [x, y + 1, z]; },
@@ -10189,6 +10473,7 @@ window.__mycelium = {
     marksDrawn: () => MARKS_DRAWN.n,
     markEls: () => MARKS_DRAWN.last,
     v2Last: () => ST.v2Last,
+    role: id => ARCH[id].role, uiClick: id => cmUiClick(id),
     allyOn: (on, x, z) => { if (on) allySpawn(x !== undefined ? [x, z] : null); else allyRemove(); cmHud(); return !!ally; },
     ally: () => ally ? { pos: ally.pos.map(v => +v.toFixed(2)), hp: +ally.hp.toFixed(1), maxHp: ally.maxHp, state: ally.state, downed: ally.downed, alive: ally.alive, tgt: ally.tgt ? ally.tgt.id : null, why: ally.tgtWhy || null, flankSide: ally.flankSide,
       iframeT: +ally.iframeT.toFixed(2), returning: !!ally.returning, autoRecov: ally.autoRecov, downs: ally.downs, reviveT: +ally.reviveT.toFixed(2), closeT: +ally.closeT.toFixed(2), st: JSON.parse(JSON.stringify(ally.st)), mCd: Object.fromEntries(Object.entries(ally.mCd).map(([k, v]) => [k, +v.toFixed(2)])) } : null,
@@ -10214,7 +10499,7 @@ window.__mycelium = {
     kothHills: () => HILLS.map(H => ({ id: H.id, p: khPos(H).slice(), R: H.R, y: H.y, z: H.z })), kothStart: s => kothStart(s), kothIn: (id, p) => khIn(HILLS.find(h => h.id === id), p), kothSet: o => { if (o.hill) { KH.hill = HILLS.find(h => h.id === o.hill); for (const e of ENEMIES) e.kSpot = null; } for (const k of ['score', 't', 'match']) if (o[k] !== undefined) KH[k] = o[k]; if (o.next === null) KH.next = null; }, kothBlock: on => { KH.block = on; }, kothHurt: n => damagePlayer(n, [0, 0, 0]), kothCfg: () => KHC, kothRoles: () => ENEMIES.filter(e => e.alive && e.ar).map(e => ({ id: e.id, arch: e.arId, r: e.kr, hp: e.hp, pos: e.pos.slice(), home: e.home.slice(), zone: stZoneAt(e.pos[0], e.pos[2]), hz: spawnHazardAt(e.ar, e.pos[0], e.pos[2]) })),
     kothReach: () => { navReady(); return HILLS.map(H => { const p = khPos(H), G = navNode(p[0], p[1], H.y), F = navField(G), inRing = NAV.X.map((x, i) => khIn(H, [x, NAV.Y[i] + 0.02, NAV.Z[i]]) ? i : -1).filter(i => i >= 0); let bad = 0; const zone = {}; for (let i = 0; i < NAV.X.length; i++) if (F.dist[i] >= 1e9) bad++; else { const z = stZoneAt(NAV.X[i], NAV.Z[i]); zone[z] = 1; } return { id: H.id, y: NAV.Y[G], ring: inRing.length, bad, zones: Object.keys(zone).length }; }); },
     strike: () => { melee.pressedAt = simTime; }, jumpKey: () => { player.jumpPressedAt = simTime; }, dodgeKey: () => { player.dodgePressedAt = simTime; }, parryKey: () => { player.parryAt = simTime; player.parryUsed = false; }, cds: () => ({ gcd: CM.gcd, cd: { ...CM.cd } }), marks: () => { const L = []; if (EV.act) for (const p of EV.act.marks) L.push([p[0], p[1], (FUSE_FX[EV.act.form] || {}).r || 3]); for (const e of ENEMIES) if (e.alive && e.mark) for (const q of e.mark) L.push([q.p[0], q.p[1], q.R]); return L; }, route: (x, z, y) => { KH.bot = KH.bot || {}; Object.assign(KH.bot, { pos: player.pos, r: CFG.radius, grounded: player.grounded }); const o = navSteer(KH.bot, x, z, y); return o && { x: o.x, z: o.z, up: o.up === undefined ? null : [NAV.X[o.up], NAV.Y[o.up], NAV.Z[o.up]], left: KH.bot.nav.left }; }, survRaw: () => SURV, upgrade: k => upgPick(k), upg: () => ({ stacks: { ...SURV.upg }, pick: SURV.pick, shown: document.getElementById('cmUpg').classList.contains('on'), mult: { atk: upgAtk(), def: upgDef(), cd: upgCd(), mag: upgMag() } }),
-    surv: () => ({ on: SURV.on, wave: SURV.wave, state: SURV.state, pick: SURV.pick, result: SURV.result, best: SURV.bestWave, cleared: !!SURV.cleared, round: cmRound(), label: waveDef(SURV.wave).label }), survStart: w => survStart(w || 0), survStop: () => survStop(),
+    surv: () => ({ on: SURV.on, wave: SURV.wave, state: SURV.state, pick: SURV.pick, result: SURV.result, best: SURV.bestWave, cleared: !!SURV.cleared, round: cmRound(), label: waveDef(SURV.wave).label, mix: SURV.mix ? { p: SURV.mix.phys, m: SURV.mix.mage } : null }), survStart: w => survStart(w || 0), survStop: () => survStop(),
     shots: () => eShots.map(s => ({ el: s.el || null, lob: !!s.lob, p: s.p.map(v => +v.toFixed(2)) })),
     castAt: (id, x, y, z) => { CM.sel = id; CM.cd = {}; CM.gcd = 0; CM.forceAim = [x, y, z]; return cmCastSelected(); },
     hurtMe: n => damagePlayer(n, [player.pos[0], 0, player.pos[2] - 1]),
@@ -10279,6 +10564,6 @@ window.__mycelium = {
 };
 })();
 </script>
-<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V2.7 · b133db5</div>
+<div id="buildTag" style="position:fixed;left:6px;bottom:4px;font:11px system-ui;color:#fff8;pointer-events:none;z-index:99">PLAYTEST · Arena V3.0 · fd84aa0</div>
 </body>
 </html>
